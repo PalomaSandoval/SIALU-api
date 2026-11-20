@@ -150,8 +150,9 @@ class MonthlyCaptureRepository
     }
 
     /**
-     * Writes the whole capture and closes it in one transaction. The first complete, valid capture selects its
-     * «Last Month»; later captures remain available for audit without changing the closed month's report.
+     * Writes the whole capture and closes it in one transaction. A complete, valid capture whose values pass the
+     * checks becomes the current report of its «Last Month» (see promote()); every earlier capture and selection is
+     * kept for audit.
      *
      * @param  array  $capture  see MonthlyCaptureRunner::collect()
      * @return array{estado: string, valida: bool, motivos: list<string>, hash: string, seleccionada: bool}
@@ -224,22 +225,27 @@ class MonthlyCaptureRepository
                 'SesionCerrada' => $capture['sesion_cerrada'], 'Advertencias' => $capture['advertencias'] === [] ? null : json_encode($capture['advertencias'], JSON_UNESCAPED_UNICODE),
                 'Evidencia' => $capture['evidencia'] ?? $row->Evidencia, 'MensajeError' => $capture['error'] === null ? null : mb_substr($capture['error'], 0, 500),
             ]);
+            // Stored «Last Month» values must be those of each node's own Orion answer, and the averages must follow.
+            if ($state === 'COMPLETA') {
+                [$problems, $expected] = MonthlySelectionCheck::nodes($this->db->table('dbo.movdDispCapturaNodo')->where('IdCaptura', $id)->orderBy('NodoOrigen')
+                    ->get(['NodoOrigen', 'Estado', 'RespuestaOrion', 'TextoMesAnterior', 'DispMesAnterior']));
+                $problems = array_merge($problems, MonthlySelectionCheck::summaries($this->builderNodes($id, 'anterior'), $expected,
+                    $this->stored($id, $capture['mes_anterior'])['resumen']));
+                if ($problems !== []) {
+                    $reasons[] = 'Comprobación de valores: '.implode(' ', array_slice($problems, 0, 5));
+                    $valid = false;
+                }
+            }
             $hash = hash('sha256', $this->canonical($id));
             $this->db->table('dbo.movdDispCaptura')->where('IdCaptura', $id)->update([
                 'Estado' => $state, 'Valida' => $valid, 'MotivosInvalidez' => $reasons === [] ? null : json_encode($reasons, JSON_UNESCAPED_UNICODE),
                 'HashContenido' => $hash, 'FechaFin' => self::now(), 'Latido' => self::now(),
             ]);
 
-            $selected = false;
-            if ($valid && $this->selection($capture['mes_anterior']) === null) {
-                $this->db->table('dbo.movdDispSeleccionMes')->insert([
-                    'Mes' => $capture['mes_anterior'], 'IdCaptura' => $id, 'IdCapturaAnterior' => null,
-                    'FechaSeleccion' => self::now(), 'Motivo' => 'Primera captura completa y validada del mes cerrado.',
-                ]);
-                $selected = true;
-            }
+            $selection = $valid ? $this->promote($id, $capture['mes_anterior']) : ['seleccionada' => false, 'motivo' => null, 'problemas' => []];
 
-            return ['estado' => $state, 'valida' => $valid, 'motivos' => $reasons, 'hash' => $hash, 'seleccionada' => $selected];
+            return ['estado' => $state, 'valida' => $valid, 'motivos' => array_merge($reasons, $selection['problemas']), 'hash' => $hash,
+                'seleccionada' => $selection['seleccionada'], 'motivo_seleccion' => $selection['motivo']];
         });
     }
 
@@ -283,25 +289,157 @@ class MonthlyCaptureRepository
         return [$state, $state === 'COMPLETA' && $reasons === [], $reasons];
     }
 
-    /** @return ?array{id_captura:int, fecha:string, id_seleccion:int} */
+    /**
+     * The CURRENT selection of a closed month: the most recent row of its history (migration 020). Earlier rows stay
+     * for audit and are never changed or deleted.
+     *
+     * @return ?array{id_captura:int, fecha:string, id_seleccion:int, id_captura_anterior:?int, motivo:string, total:int}
+     */
     public function selection(string $month): ?array
     {
-        $row = $this->db->table('dbo.movdDispSeleccionMes')->where('Mes', $month)->orderBy('IdSeleccion')->first();
+        $row = $this->db->table('dbo.movdDispSeleccionMes')->where('Mes', $month)->orderByDesc('IdSeleccion')->first();
 
-        return $row === null ? null : ['id_captura' => (int) $row->IdCaptura, 'fecha' => self::iso($row->FechaSeleccion), 'id_seleccion' => (int) $row->IdSeleccion];
+        return $row === null ? null : ['id_captura' => (int) $row->IdCaptura, 'fecha' => self::iso($row->FechaSeleccion), 'id_seleccion' => (int) $row->IdSeleccion,
+            'id_captura_anterior' => $row->IdCapturaAnterior === null ? null : (int) $row->IdCapturaAnterior, 'motivo' => (string) $row->Motivo,
+            'total' => (int) $this->db->table('dbo.movdDispSeleccionMes')->where('Mes', $month)->count()];
     }
 
+    /** Full selection history, oldest first; `vigente` marks the current one (the last). */
     public function selections(string $month): array
     {
-        return $this->db->table('dbo.movdDispSeleccionMes')->where('Mes', $month)->orderBy('IdSeleccion')->get()
+        $rows = $this->db->table('dbo.movdDispSeleccionMes')->where('Mes', $month)->orderBy('IdSeleccion')->get()
             ->map(fn ($r) => ['id_seleccion' => (int) $r->IdSeleccion, 'id_captura' => (int) $r->IdCaptura,
                 'id_captura_anterior' => $r->IdCapturaAnterior === null ? null : (int) $r->IdCapturaAnterior,
-                'fecha' => self::iso($r->FechaSeleccion), 'motivo' => $r->Motivo])->all();
+                'fecha' => self::iso($r->FechaSeleccion), 'motivo' => $r->Motivo, 'vigente' => false])->all();
+        if ($rows !== []) {
+            $rows[count($rows) - 1]['vigente'] = true;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Update policy of a closed month M (Orion offers M as «Last Month» only during M+1):
+     * a COMPLETE and VALID capture whose Orion answers are later than those of the current one becomes the current
+     * report of M, after checking that (1) every node's stored percentage is the «Last Month» of its own Orion answer,
+     * (2) the stored group/area/general averages recompute from those values and (3) the report and its PDF are
+     * built from that capture with those values. A new selection row is appended (IdCapturaAnterior = the one it
+     * replaces) with the reason, so every earlier report remains auditable. Must run inside a transaction holding the
+     * close lock. Nothing is selected when a check fails; `$dryRun` runs every check without writing.
+     *
+     * @return array{seleccionada: bool, motivo: string, problemas: list<string>, nodos_cambiados: list<int>, id_captura_anterior: ?int}
+     */
+    public function promote(int $id, string $month, bool $dryRun = false): array
+    {
+        $current = $this->selection($month);
+        $result = fn (bool $ok, string $why, array $problems = [], array $changed = []) => ['seleccionada' => $ok, 'motivo' => $why,
+            'problemas' => $problems, 'nodos_cambiados' => $changed, 'id_captura_anterior' => $current['id_captura'] ?? null];
+        $capture = $this->find($id);
+        if ($capture === null || $capture->Estado !== 'COMPLETA' || ! (bool) $capture->Valida || $capture->MesAnterior !== $month) {
+            return $result(false, "La captura $id no es completa y válida con «Last Month» = $month.");
+        }
+        if ($current !== null && $current['id_captura'] === $id) {
+            return $result(false, "La captura $id ya es la vigente de $month.");
+        }
+        if ($current !== null) {
+            $new = $this->consultedRange($id)['hasta'];
+            $old = $this->consultedRange($current['id_captura'])['hasta'];
+            if ($new === null || ($old !== null && CarbonImmutable::parse($new)->lte(CarbonImmutable::parse($old)))) {
+                return $result(false, "Orion respondió la captura $id antes que la vigente {$current['id_captura']}; no la reemplaza.");
+            }
+        }
+        [$problems, $expected] = MonthlySelectionCheck::nodes($this->db->table('dbo.movdDispCapturaNodo')->where('IdCaptura', $id)->orderBy('NodoOrigen')
+            ->get(['NodoOrigen', 'Estado', 'RespuestaOrion', 'TextoMesAnterior', 'DispMesAnterior']));
+        $problems = array_merge($problems, MonthlySelectionCheck::summaries($this->builderNodes($id, 'anterior'), $expected, $this->stored($id, $month)['resumen']));
+        if ($problems !== []) {
+            return $result(false, 'No pasó las comprobaciones previas a la selección.', $problems);
+        }
+        $changed = $current === null ? [] : $this->changedNodes($current['id_captura'], $id);
+        $why = mb_substr(match (true) {
+            $current === null => 'Primera captura completa y validada del mes cerrado.',
+            $changed !== [] => 'Orion cambió «Last Month» en '.count($changed)." nodo(s) respecto de la captura {$current['id_captura']}; se actualiza el reporte.",
+            default => "Nueva captura validada; Orion confirmó las cifras de la captura {$current['id_captura']}.",
+        }, 0, 200);
+
+        // The report and PDF it would produce, checked before anything is written.
+        $service = new MonthlyReportService($this);
+        $report = $service->preview($month, $id);
+        $problems = MonthlySelectionCheck::report($report, $id, $expected, MonthlyReportPdf::rows($report), MonthlyReportPdf::fields($report));
+        if ($problems !== []) {
+            return $result(false, 'El reporte o el PDF no corresponderían a la captura.', $problems, $changed);
+        }
+        if ($dryRun) {
+            return $result(false, 'Simulación: pasa todas las comprobaciones. '.$why, [], $changed);
+        }
+        try {
+            $this->db->transaction(function () use ($id, $month, $current, $why, $service): void {
+                $this->db->table('dbo.movdDispSeleccionMes')->insert([
+                    'Mes' => $month, 'IdCaptura' => $id, 'IdCapturaAnterior' => $current['id_captura'] ?? null,
+                    'FechaSeleccion' => self::now(), 'Motivo' => $why,
+                ]);
+                // The report users get now must be backed by this capture (savepoint rolled back otherwise).
+                $shown = $service->report($month)['captura']['id'] ?? null;
+                if ($shown !== $id) {
+                    throw new SelectionRejected(["Tras seleccionarla, el reporte del mes muestra la captura $shown."]);
+                }
+            });
+        } catch (SelectionRejected $e) {
+            return $result(false, 'La selección no quedó vigente.', $e->problems, $changed);
+        }
+
+        return $result(true, $why, [], $changed);
+    }
+
+    /** Applies the update policy to the stored captures of $month: the valid capture with the latest Orion answers. */
+    public function reselect(string $month, bool $dryRun = false): array
+    {
+        return $this->db->transaction(function () use ($month, $dryRun): array {
+            $this->lock('SIALU:disp-mensual:cierre');
+            $latest = null;
+            $latestAt = null;
+            foreach ($this->db->table('dbo.movdDispCaptura')->where('MesAnterior', $month)->where('Estado', 'COMPLETA')->where('Valida', true)->pluck('IdCaptura') as $id) {
+                $at = $this->consultedRange((int) $id)['hasta'];
+                if ($at !== null && ($latestAt === null || CarbonImmutable::parse($at)->gt($latestAt))) {
+                    [$latest, $latestAt] = [(int) $id, CarbonImmutable::parse($at)];
+                }
+            }
+            if ($latest === null) {
+                return ['id_captura' => null, 'seleccionada' => false, 'motivo' => "No hay capturas completas y válidas de $month.", 'problemas' => [], 'nodos_cambiados' => [], 'id_captura_anterior' => null];
+            }
+
+            return ['id_captura' => $latest] + $this->promote($latest, $month, $dryRun);
+        });
+    }
+
+    /** NodeIDs whose state or «Last Month» text differs between two captures. @return list<int> */
+    public function changedNodes(int $from, int $to): array
+    {
+        $read = fn (int $id) => $this->db->table('dbo.movdDispCapturaNodo')->where('IdCaptura', $id)->get(['NodoOrigen', 'Estado', 'TextoMesAnterior'])
+            ->mapWithKeys(fn ($n) => [(int) $n->NodoOrigen => $n->Estado.'|'.$n->TextoMesAnterior])->all();
+        [$a, $b] = [$read($from), $read($to)];
+        $ids = array_unique(array_merge(array_keys($a), array_keys($b)));
+        sort($ids);
+
+        return array_values(array_filter($ids, fn ($nid) => ($a[$nid] ?? null) !== ($b[$nid] ?? null)));
     }
 
     public function find(int $id): ?object
     {
         return $this->db->table('dbo.movdDispCaptura')->where('IdCaptura', $id)->first();
+    }
+
+    /**
+     * When Orion actually answered GetAvailabilityStats for this capture: first and last ConsultadoEn of its nodes.
+     * Not FechaInicio, which for an evidence import (RESGUARDO) is the import time, not the time Orion was queried.
+     *
+     * @return array{desde: ?string, hasta: ?string} ISO-8601 UTC
+     */
+    public function consultedRange(int $id): array
+    {
+        $row = $this->db->table('dbo.movdDispCapturaNodo')->where('IdCaptura', $id)->whereNotNull('ConsultadoEn')
+            ->selectRaw('MIN(ConsultadoEn) AS Desde, MAX(ConsultadoEn) AS Hasta')->first();
+
+        return ['desde' => self::iso($row?->Desde), 'hasta' => self::iso($row?->Hasta)];
     }
 
     /** Captures that contain $month, newest first. */

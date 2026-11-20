@@ -7,8 +7,10 @@ use InvalidArgumentException;
 
 /**
  * The single report of one month, read only from stored captures (never from Orion). Which capture backs it is
- * decided here, not by the user: the first complete and validated capture selected for the closed month.
- * Later captures remain stored for audit and do not change that report.
+ * decided here, not by the user: the CURRENT selection of the closed month, i.e. the most recent row of
+ * movdDispSeleccionMes. While Orion offers the month as «Last Month» (month M+1) each new complete and validated
+ * capture with later Orion answers becomes current after its checks (MonthlyCaptureRepository::promote()), so the
+ * report follows Orion's revisions; earlier captures and selections stay stored and listed for audit.
  *
  * estado_mes:
  * - validado: closed month with a selected capture (complete and validated);
@@ -54,6 +56,14 @@ class MonthlyReportService
         return $capture === null ? $this->unavailable($month, $state, $auto) : $this->build($month, $capture, $state, $auto);
     }
 
+    /** The report $month would show if capture $id were its current selection (checks before selecting it). */
+    public function preview(string $month, int $id, ?CarbonImmutable $now = null): array
+    {
+        $capture = $this->repository->find($id) ?? throw new InvalidArgumentException("La captura $id no existe.");
+
+        return $this->build($month, $capture, 'validado', $this->planner->status($month, $now ?? CarbonImmutable::now('UTC')));
+    }
+
     private function unavailable(string $month, string $state, array $auto): array
     {
         return ['mes' => $month, 'dias_mes' => count(DowntimeDays::days($month)), 'estado_mes' => $state, 'marca_parcial' => false,
@@ -86,12 +96,18 @@ class MonthlyReportService
                 'id' => $id, 'origen' => $capture->Origen, 'estado' => $capture->Estado, 'valida' => (bool) $capture->Valida,
                 'periodo_orion' => $capture->MesAnterior === $month ? 'Last Month' : 'This Month',
                 'inicio' => MonthlyCaptureRepository::iso($capture->FechaInicio), 'fin' => MonthlyCaptureRepository::iso($capture->FechaFin),
+                // The date the figures are «as of»: Orion's value of a closed month can change later (data rollup).
+                'consulta_orion' => $this->repository->consultedRange($id),
                 'reloj_orion_local' => $capture->RelojOrionLocalInicio === null ? null : CarbonImmutable::parse($capture->RelojOrionLocalInicio, 'UTC')->format('Y-m-d H:i:s'),
                 'motivos_invalidez' => $capture->MotivosInvalidez === null ? [] : json_decode($capture->MotivosInvalidez, true),
                 'advertencias' => $capture->Advertencias === null ? [] : json_decode($capture->Advertencias, true),
                 'sesion_cerrada' => $capture->SesionCerrada === null ? null : (bool) $capture->SesionCerrada,
                 'hash' => $capture->HashContenido, 'integridad_verificada' => $this->repository->verify($id),
                 'seleccionada' => $state === 'validado',
+                'seleccion' => $state === 'validado' && ($sel = $this->repository->selection($month)) !== null && $sel['id_captura'] === $id
+                    ? ['id' => $sel['id_seleccion'], 'fecha' => $sel['fecha'], 'motivo' => $sel['motivo'], 'reemplaza_a' => $sel['id_captura_anterior'],
+                        'selecciones_anteriores' => $sel['total'] - 1]
+                    : null,
                 'conteos' => ['total' => (int) $capture->TotalNodos, 'ok' => (int) $capture->NodosOk, 'sin_datos' => (int) $capture->NodosSinDatos,
                     'error' => (int) $capture->NodosError, 'no_consultados' => (int) $capture->NodosNoConsultados],
             ],

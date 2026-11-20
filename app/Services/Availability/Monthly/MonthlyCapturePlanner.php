@@ -9,8 +9,9 @@ use Carbon\CarbonImmutable;
  *
  * Orion only gives a month M as «Last Month» while its local date (UTC-6) is in M+1. So the window of M is the
  * month M+1, from `start_at` (local time) on its first day until its last instant. Inside the window:
- * - with a selected (complete and validated) capture nothing is requested again: only an explicit administrator
- *   request queries Orion once more;
+ * - with a selected (complete and validated) capture --ensure requests nothing more; the daily capture of
+ *   --ensure-current (one per Orion local day from `start_at`) still contains this month as «Last Month», and when it
+ *   is complete and validated it becomes the current report (MonthlyCaptureRepository::promote());
  * - otherwise a scheduled capture is requested; after each failed, partial or not validated attempt the next one waits
  *   RETRY_MINUTES (30, 60, 120, 240, then every 360 min), counted from the last sign of life of the previous attempt,
  *   so a service that was stopped retries as soon as it runs again.

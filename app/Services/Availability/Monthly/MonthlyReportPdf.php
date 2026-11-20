@@ -100,7 +100,21 @@ class MonthlyReportPdf
         $dayWidth = (int) floor((14976 - 950 - 950 - 2200 - 1000) / $days);
         $widths = array_merge([950, 950, 2200], array_fill(0, $days, $dayWidth), [1000]);
         $table = new Table(['borderSize' => 3, 'borderColor' => 'A6ADB5', 'cellMargin' => 18, 'layout' => 'fixed']);
-        self::addRow($table, $widths, array_merge(['Área', 'Grupo', 'Nodo'], range(1, $days), ['Disponibilidad mensual']), 'E6E9EE', true);
+        foreach (self::rows($report) as $row) {
+            self::addRow($table, $widths, $row['values'], $row['fill'], $row['bold']);
+        }
+        return $table;
+    }
+
+    /**
+     * Every row of the PDF table, in order, exactly as written (also used to check a capture before selecting it).
+     *
+     * @return list<array{node_id: ?int, values: list<string>, fill: ?string, bold: bool}>
+     */
+    public static function rows(array $report): array
+    {
+        $days = (int) $report['dias_mes'];
+        $rows = [['node_id' => null, 'values' => array_map('strval', array_merge(['Área', 'Grupo', 'Nodo'], range(1, $days), ['Disponibilidad mensual'])), 'fill' => 'E6E9EE', 'bold' => true]];
         $nodesByGroup = [];
         foreach ($report['nodos'] as $node) {
             $nodesByGroup[($node['area'] ?? "\0")."\x1F".($node['grupo'] ?? "\0")][] = $node;
@@ -116,7 +130,7 @@ class MonthlyReportPdf
                 $values[] = self::dayValue($summary['caidas_por_dia'][$day] ?? null);
             }
             $values[] = self::percent($summary['disponibilidad']);
-            self::addRow($table, $widths, $values, $isArea ? 'D9E2EF' : 'EEF2F7', true);
+            $rows[] = ['node_id' => null, 'values' => $values, 'fill' => $isArea ? 'D9E2EF' : 'EEF2F7', 'bold' => true];
             if ($isArea) {
                 continue;
             }
@@ -130,10 +144,10 @@ class MonthlyReportPdf
                     'ok' => self::percent($node['disponibilidad']),
                     'sin_datos' => 'Sin datos', 'error' => 'Error', default => 'No consultado',
                 };
-                self::addRow($table, $widths, $values);
+                $rows[] = ['node_id' => (int) $node['node_id'], 'values' => $values, 'fill' => null, 'bold' => false];
             }
         }
-        return $table;
+        return $rows;
     }
 
     private static function addRow(Table $table, array $widths, array $values, ?string $fill = null, bool $bold = false): void

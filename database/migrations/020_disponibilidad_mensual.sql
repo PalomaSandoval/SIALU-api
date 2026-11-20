@@ -152,7 +152,9 @@ CREATE TABLE [dbo].[movdDispCapturaResumen](
     CONSTRAINT [CK_movdDispCapturaResumen_Disp] CHECK (([Incluidos] = 0 AND [Disponibilidad] IS NULL) OR ([Incluidos] > 0 AND [Disponibilidad] BETWEEN 0 AND 100))
 );
 
--- Historial de selección de la captura de un mes cerrado. Solo se agregan filas; la vigente es la más reciente.
+-- Historial de selección de la captura de un mes cerrado. Solo se agregan filas; la vigente es la más reciente
+-- (MonthlyCaptureRepository::selection()). Cada nueva captura completa y válida con respuestas de Orion posteriores
+-- agrega una fila (IdCapturaAnterior = la que reemplaza) tras comprobar sus valores; las anteriores quedan para auditoría.
 CREATE TABLE [dbo].[movdDispSeleccionMes](
     [IdSeleccion] bigint IDENTITY(1,1) NOT NULL,
     [Mes] char(7) NOT NULL,

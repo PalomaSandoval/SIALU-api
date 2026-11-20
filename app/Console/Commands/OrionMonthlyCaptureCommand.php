@@ -23,6 +23,8 @@ use Throwable;
  * --request: explicit administrative request (MANUAL), even when the month is already validated.
  * --process: closes abandoned captures and runs the oldest pending one (the HTTP API only registers requests).
  * --import-backup=DIR: shows what a verified evidence backup contains; with --persist stores it as a capture.
+ * --reselect=YYYY-MM: applies the update policy to the stored captures of a closed month (the valid capture with the
+ *   latest Orion answers becomes current after its checks); with --dry-run only shows the result of the checks.
  */
 class OrionMonthlyCaptureCommand extends Command
 {
@@ -32,7 +34,9 @@ class OrionMonthlyCaptureCommand extends Command
         {--request : Solicitud administrativa expresa, aunque el mes ya esté validado}
         {--process : Ejecutar la solicitud pendiente más antigua}
         {--import-backup= : Carpeta de un resguardo verificado}
-        {--persist : Con --import-backup, guardar la captura}';
+        {--persist : Con --import-backup, guardar la captura}
+        {--reselect= : Aplicar la política de actualización a las capturas guardadas de un mes (YYYY-MM)}
+        {--dry-run : Con --reselect, solo comprobar}';
 
     protected $description = 'Capturas mensuales de disponibilidad de Orion (Availability Statistics, solo lectura en Orion)';
 
@@ -114,7 +118,27 @@ class OrionMonthlyCaptureCommand extends Command
 
                 return self::SUCCESS;
             }
-            $this->error('Indique --ensure, --ensure-current, --status, --request, --process o --import-backup.');
+            if (($month = $this->option('reselect')) !== null) {
+                if (! preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', (string) $month)) {
+                    $this->error('El mes debe tener el formato YYYY-MM.');
+
+                    return self::INVALID;
+                }
+                $before = $repository->selection($month);
+                $result = $repository->reselect($month, (bool) $this->option('dry-run'));
+                $this->line('Vigente antes: '.($before === null ? 'ninguna' : 'captura '.$before['id_captura'].' (selección '.$before['id_seleccion'].')').'.');
+                $this->line('Candidata: '.($result['id_captura'] ?? 'ninguna').'. '.$result['motivo']);
+                if ($result['nodos_cambiados'] !== []) {
+                    $this->line('Nodos con «Last Month» distinto: '.implode(', ', $result['nodos_cambiados']).'.');
+                }
+                foreach ($result['problemas'] as $problem) {
+                    $this->warn($problem);
+                }
+                $this->info($result['seleccionada'] ? 'La captura '.$result['id_captura'].' es ahora la vigente de '.$month.'.' : 'No se cambió la selección.');
+
+                return $result['problemas'] === [] ? self::SUCCESS : self::FAILURE;
+            }
+            $this->error('Indique --ensure, --ensure-current, --status, --request, --process, --import-backup o --reselect.');
 
             return self::INVALID;
         } catch (Throwable $e) {
@@ -184,7 +208,9 @@ class OrionMonthlyCaptureCommand extends Command
             $this->warn($reason);
         }
         if ($result['seleccionada']) {
-            $this->info('Es ahora la captura del reporte de su mes anterior.');
+            $this->info('Es ahora la captura vigente del reporte de su mes anterior. '.($result['motivo_seleccion'] ?? ''));
+        } elseif (($result['motivo_seleccion'] ?? null) !== null) {
+            $this->line('No cambia el reporte de su mes anterior: '.$result['motivo_seleccion']);
         }
     }
 }
