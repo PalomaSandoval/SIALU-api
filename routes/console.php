@@ -75,26 +75,21 @@ Schedule::command("sialu:sync paloalto-threat --persist --page-size={$threatPage
     ->when(fn () => (bool) config('sialu.schedule.paloalto_threat.enabled'))
     ->appendOutputTo(storage_path('logs/paloalto-threat-schedule.log'));
 
-// Reporte mensual de disponibilidad. Las solicitudes se atienden aquí, una a la vez
-// (≈ 3-4 min para 168 nodos en una sola sesión web). Las capturas cuyo proceso muere se cierran como FALLIDA tras
-// 10 min sin latido.
+// Reporte mensual de disponibilidad (Orion.ResponseTime, SWQL). Las solicitudes se atienden aquí, una a la vez (unos
+// segundos por mes). Los cálculos cuyo proceso muere se cierran como FALLIDA tras 10 min sin latido.
 Schedule::command('sialu:orion-monthly-capture --process')
     ->name('sialu-orion-monthly-process')
-    ->description('Orion: atender capturas mensuales de disponibilidad')
+    ->description('Orion: atender cálculos mensuales de disponibilidad')
     ->everyMinute()
     ->withoutOverlapping(30)
     ->when(fn () => (bool) config('sialu.schedule.orion_monthly.enabled'))
     ->appendOutputTo(storage_path('logs/orion-monthly-schedule.log'));
-// El mes cerrado se consulta solo: --ensure revisa cada 5 minutos si el mes anterior (hora de Orion) ya tiene una
-// captura completa y validada. Si la tiene, no hace nada; si no, la solicita a partir de ORION_MONTHLY_CAPTURE_START_AT
-// del día 1 y, tras cada intento fallido, espera 30, 60, 120, 240 y luego 360 min. Como solo compara contra lo
-// guardado, un servicio que estuvo apagado reintenta al volver mientras Orion siga ofreciendo el mes.
-if (! \App\Services\Availability\Monthly\MonthlyCapturePlanner::validStartAt((string) config('sialu.schedule.orion_monthly.start_at', '02:00'))) {
-    Log::warning('ORION_MONTHLY_CAPTURE_START_AT no es HH:MM; se usa 02:00.', ['valor' => config('sialu.schedule.orion_monthly.start_at')]);
-}
+// --ensure solicita el mes cerrado más antiguo (desde ORION_MONTHLY_FIRST_MONTH) sin cálculo del mes completo; el mes
+// recién terminado, a partir de ORION_MONTHLY_CAPTURE_START_AT (hora de Orion) del día 1. Tras un fallo espera 30 min.
+// --ensure-current deja un cálculo provisional del mes en curso por día.
 Schedule::command('sialu:orion-monthly-capture --ensure')
     ->name('sialu-orion-monthly-ensure')
-    ->description('Orion: asegurar la captura del mes cerrado')
+    ->description('Orion: asegurar el cálculo de los meses cerrados')
     ->everyFiveMinutes()
     ->withoutOverlapping(10)
     ->when(fn () => (bool) config('sialu.schedule.orion_monthly.enabled'))

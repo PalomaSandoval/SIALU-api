@@ -65,7 +65,7 @@ class OrionAvailabilityReport
             'source_id' => $sourceId, 'since' => $since->toIso8601String(), 'until' => $until->toIso8601String(),
             'intervals' => $intervals, 'down_seconds_by_asset' => $secondsByAsset,
             'availability_pct' => null,
-            'coverage_note' => 'No se calcula porcentaje sin acreditar cobertura continua del monitoreo y la recolección. Sin caídas no significa 100% disponible.',
+            'coverage_note' => '',
         ];
     }
 }

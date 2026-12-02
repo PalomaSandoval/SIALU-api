@@ -15,7 +15,9 @@ return [
         'status_max_age_minutes' => (int) env('ORION_STATUS_MAX_AGE_MINUTES', 15),
         'status_retention_days' => (int) env('ORION_STATUS_RETENTION_DAYS', 7),
         // DOWN/UP activity is shown as current only if Orion.Events was read through at most this many minutes ago.
-        'events_max_age_minutes' => (int) env('ORION_EVENTS_MAX_AGE_MINUTES', 15)],
+        'events_max_age_minutes' => (int) env('ORION_EVENTS_MAX_AGE_MINUTES', 15),
+        // Orion local time offset, used only until a monthly calculation has measured it on Orion's clock.
+        'utc_offset_minutes' => (int) env('ORION_UTC_OFFSET_MINUTES', -360)],
     // Laravel Scheduler (routes/console.php), run every minute by the SialuScheduler Windows service.
     // Each job is off unless enabled in .env; lock_minutes is how long a crashed run blocks the next one.
     'schedule' => [
@@ -36,12 +38,14 @@ return [
             'page_size' => (int) env('PALOALTO_THREAT_SCHEDULE_PAGE_SIZE', 500),
             'max_pages' => (int) env('PALOALTO_THREAT_SCHEDULE_MAX_PAGES', 20),
         ],
-        // Monthly availability report: every minute the pending capture requests are
-        // run; every 5 minutes the closed month without a validated capture is requested (from start_at, Orion local
-        // time UTC-6, on the first day of the following month), with retries spaced out after failures.
+        // Monthly availability report (Orion.ResponseTime): every minute the pending calculation requests are run;
+        // every 5 minutes the oldest closed month (from first_month) without a whole-month calculation is requested
+        // (the month just ended from start_at, Orion local time, on day 1 of the next month) and one provisional
+        // calculation of the current month per day.
         'orion_monthly' => [
             'enabled' => (bool) env('ORION_MONTHLY_CAPTURE_SCHEDULE_ENABLED', false),
             'start_at' => (string) env('ORION_MONTHLY_CAPTURE_START_AT', '02:00'),
+            'first_month' => (string) env('ORION_MONTHLY_FIRST_MONTH', '2025-12'),
         ],
     ],
     // Coverage and freshness of ingestion (read-only views; see App\Services\Coverage).

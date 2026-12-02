@@ -6,138 +6,144 @@ use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
- * The single report of one month, read only from stored captures (never from Orion). Which capture backs it is
- * decided here, not by the user: the CURRENT selection of the closed month, i.e. the most recent row of
- * movdDispSeleccionMes. While Orion offers the month as «Last Month» (month M+1) each new complete and validated
- * capture with later Orion answers becomes current after its checks (MonthlyCaptureRepository::promote()), so the
- * report follows Orion's revisions; earlier captures and selections stay stored and listed for audit.
+ * The single report of one month, read only from stored calculations (never from Orion). The source of every
+ * percentage is Orion.ResponseTime (see MonthlyReportBuilder); the calculation behind the report is chosen by
+ * MonthlyCalculationRepository::current():
  *
  * estado_mes:
- * - validado: closed month with a selected capture (complete and validated);
- * - pendiente: closed month without a selected capture while Orion still offers it; SIALU keeps retrying
- *   automatically (see MonthlyCapturePlanner) and the latest partial or not validated capture, if any, is shown marked;
- * - no_recuperable: the following month ended without a selected capture; Orion no longer offers the month;
- * - en_curso: the current month's provisional «This Month» capture, when available.
- * `automatico` carries the planner state (attempts, next attempt, window) for the explanation shown on screen.
+ * - cerrado: a calculation of the whole calendar month;
+ * - provisional: only a calculation up to a cut inside the month (always the case for the current month);
+ * - sin_calculo: no completed calculation yet (`solicitud` says whether one is pending or in progress).
  */
 class MonthlyReportService
 {
-    public function __construct(private MonthlyCaptureRepository $repository, private ?MonthlyCapturePlanner $planner = null)
-    {
-        $this->planner ??= new MonthlyCapturePlanner($repository, MonthlyReportService::startAt());
-    }
+    public function __construct(private MonthlyCalculationRepository $repository) {}
 
     public static function startAt(): string
     {
         $value = (string) config('sialu.schedule.orion_monthly.start_at', '02:00');
 
-        return MonthlyCapturePlanner::validStartAt($value) ? $value : '02:00';
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : '02:00';
+    }
+
+    /** UTC offset of Orion's local time: as measured at the latest calculation, else configured. */
+    public function offsetMinutes(): int
+    {
+        return $this->repository->orionOffsetMinutes() ?? (int) config('sialu.orion.utc_offset_minutes', -360);
+    }
+
+    public function currentMonth(?CarbonImmutable $now = null): string
+    {
+        return MonthlyPeriod::currentMonth($now ?? CarbonImmutable::now('UTC'), $this->offsetMinutes());
+    }
+
+    /** @throws InvalidArgumentException outside first month … current month */
+    public function assertAvailable(string $month, ?CarbonImmutable $now = null): string
+    {
+        MonthlyPeriod::assertMonth($month);
+        if ($month > $this->currentMonth($now)) {
+            throw new InvalidArgumentException('El mes todavía no comienza.');
+        }
+        if ($month < MonthlyPeriod::firstMonth()) {
+            throw new InvalidArgumentException('El reporte está disponible desde '.MonthlyPeriod::firstMonth().'.');
+        }
+
+        return $month;
+    }
+
+    /** Months the report covers, with the state of each. */
+    public function months(?CarbonImmutable $now = null): array
+    {
+        $current = $this->currentMonth($now);
+        $months = MonthlyPeriod::range(MonthlyPeriod::firstMonth(), $current);
+        $byMonth = $this->repository->currentByMonth($months);
+
+        return ['primer_mes' => MonthlyPeriod::firstMonth(), 'mes_actual' => $current, 'meses' => array_map(fn ($m) => [
+            'mes' => $m,
+            'estado_mes' => ! isset($byMonth[$m]) ? 'sin_calculo' : ((bool) $byMonth[$m]->Provisional ? 'provisional' : 'cerrado'),
+            'calculo' => isset($byMonth[$m]) ? (int) $byMonth[$m]->IdCalculo : null,
+        ], array_reverse($months))];
     }
 
     public function report(string $month, ?CarbonImmutable $now = null): array
     {
-        $now ??= CarbonImmutable::now('UTC');
-        if ($month > DowntimeDays::localMonth($now)) {
-            throw new InvalidArgumentException('El mes todavía no comienza.');
-        }
-        $auto = $this->planner->status($month, $now);
-        if ($auto['estado'] === 'en_curso') {
-            $capture = $this->repository->latestCurrent($month);
+        $this->assertAvailable($month, $now);
+        $calculation = $this->repository->current($month);
 
-            return $capture === null ? $this->unavailable($month, 'en_curso', $auto) : $this->build($month, $capture, 'en_curso', $auto);
-        }
-        $selection = $this->repository->selection($month);
-        if ($selection !== null) {
-            return $this->build($month, $this->repository->find($selection['id_captura']), 'validado', $auto);
-        }
-        $state = $auto['estado'] === 'no_recuperable' ? 'no_recuperable' : 'pendiente';
-        $capture = $this->repository->latestUnselectable($month);
-
-        return $capture === null ? $this->unavailable($month, $state, $auto) : $this->build($month, $capture, $state, $auto);
+        return $calculation === null ? $this->unavailable($month, $now) : $this->build($calculation, $now);
     }
 
-    /** The report $month would show if capture $id were its current selection (checks before selecting it). */
-    public function preview(string $month, int $id, ?CarbonImmutable $now = null): array
+    private function base(string $month, ?CarbonImmutable $now): array
     {
-        $capture = $this->repository->find($id) ?? throw new InvalidArgumentException("La captura $id no existe.");
-
-        return $this->build($month, $capture, 'validado', $this->planner->status($month, $now ?? CarbonImmutable::now('UTC')));
-    }
-
-    private function unavailable(string $month, string $state, array $auto): array
-    {
-        return ['mes' => $month, 'dias_mes' => count(DowntimeDays::days($month)), 'estado_mes' => $state, 'marca_parcial' => false,
-            'automatico' => self::publicAuto($auto), 'captura' => null, 'dias' => [], 'resumen' => [], 'nodos' => []];
-    }
-
-    /** What any user may see of the automatic process: no capture ids. */
-    private static function publicAuto(array $auto): array
-    {
-        $last = $auto['ultimo_intento'];
-
-        return ['estado' => $auto['estado'], 'ventana' => $auto['ventana'], 'intentos_fallidos' => $auto['intentos_fallidos'],
-            'proximo_intento' => $auto['proximo_intento'], 'en_riesgo' => $auto['en_riesgo'],
-            'ultimo_intento' => $last === null ? null : ['estado' => strtolower($last['estado']), 'fin' => $last['fin'], 'motivo' => $last['motivo']]];
-    }
-
-    private function build(string $month, object $capture, string $state, array $auto): array
-    {
-        $id = (int) $capture->IdCaptura;
-        $stored = $this->repository->stored($id, $month);
-        $days = [];
-        foreach ($stored['dias'] as $day => $info) {
-            $days[] = ['dia' => $day, 'cobertura' => $info['cobertura'], 'fuente' => $info['fuente'], 'captura_origen' => $info['origen'], 'motivo' => $info['motivo']];
-        }
+        $open = $this->repository->openFor($month);
+        $request = $open === null ? null : $this->repository->find($open);
+        $last = $this->repository->lastFinished($month);
 
         return [
-            'mes' => $month, 'dias_mes' => count($stored['dias']), 'estado_mes' => $state, 'marca_parcial' => $capture->Estado === 'PARCIAL',
-            'automatico' => self::publicAuto($auto),
-            'captura' => [
-                'id' => $id, 'origen' => $capture->Origen, 'estado' => $capture->Estado, 'valida' => (bool) $capture->Valida,
-                'periodo_orion' => $capture->MesAnterior === $month ? 'Last Month' : 'This Month',
-                'inicio' => MonthlyCaptureRepository::iso($capture->FechaInicio), 'fin' => MonthlyCaptureRepository::iso($capture->FechaFin),
-                // The date the figures are «as of»: Orion's value of a closed month can change later (data rollup).
-                'consulta_orion' => $this->repository->consultedRange($id),
-                'reloj_orion_local' => $capture->RelojOrionLocalInicio === null ? null : CarbonImmutable::parse($capture->RelojOrionLocalInicio, 'UTC')->format('Y-m-d H:i:s'),
-                'motivos_invalidez' => $capture->MotivosInvalidez === null ? [] : json_decode($capture->MotivosInvalidez, true),
-                'advertencias' => $capture->Advertencias === null ? [] : json_decode($capture->Advertencias, true),
-                'sesion_cerrada' => $capture->SesionCerrada === null ? null : (bool) $capture->SesionCerrada,
-                'hash' => $capture->HashContenido, 'integridad_verificada' => $this->repository->verify($id),
-                'seleccionada' => $state === 'validado',
-                'seleccion' => $state === 'validado' && ($sel = $this->repository->selection($month)) !== null && $sel['id_captura'] === $id
-                    ? ['id' => $sel['id_seleccion'], 'fecha' => $sel['fecha'], 'motivo' => $sel['motivo'], 'reemplaza_a' => $sel['id_captura_anterior'],
-                        'selecciones_anteriores' => $sel['total'] - 1]
-                    : null,
-                'conteos' => ['total' => (int) $capture->TotalNodos, 'ok' => (int) $capture->NodosOk, 'sin_datos' => (int) $capture->NodosSinDatos,
-                    'error' => (int) $capture->NodosError, 'no_consultados' => (int) $capture->NodosNoConsultados],
-            ],
-            'dias' => $days,
-            'resumen' => $stored['resumen'],
-            'nodos' => array_map(fn ($n) => [
-                'node_id' => $n['node_id'], 'nombre' => $n['nombre'], 'area' => $n['area'], 'grupo' => $n['grupo'], 'estado' => strtolower($n['estado']),
-                'motivo' => $n['motivo'], 'texto_orion' => $n['texto_orion'],
-                'disponibilidad' => $n['milesimas'] === null ? null : MonthlyReportBuilder::format($n['milesimas']), 'dias' => $n['dias'],
-            ], $this->ordered($stored['nodos'])),
+            'mes' => $month, 'dias_mes' => MonthlyPeriod::daysInMonth($month), 'mes_en_curso' => $month === $this->currentMonth($now),
+            'version' => MonthlyReportBuilder::VERSION, 'fuente' => MonthlyReportBuilder::SOURCE,
+            'solicitud' => $request === null ? null : ['estado' => strtolower($request->Estado), 'solicitada' => MonthlyCalculationRepository::iso($request->FechaSolicitud)],
+            'ultimo_fallo' => $last !== null && $last->Estado === 'FALLIDA'
+                ? ['fin' => MonthlyCalculationRepository::iso($last->FechaFin), 'motivo' => $last->MensajeError] : null,
         ];
     }
 
-    /** Same order as the stored summary rows: area, group, node name, NodeID; null labels last. */
-    private function ordered(array $nodes): array
+    private function unavailable(string $month, ?CarbonImmutable $now): array
     {
-        usort($nodes, fn ($a, $b) => \App\Services\Availability\AreaAvailabilityCalculator::compareLabels($a['area'], $b['area'])
-            ?: \App\Services\Availability\AreaAvailabilityCalculator::compareLabels($a['grupo'], $b['grupo'])
-            ?: \App\Services\Availability\AreaAvailabilityCalculator::compareLabels($a['nombre'], $b['nombre'])
-            ?: $a['node_id'] <=> $b['node_id']);
-
-        return $nodes;
+        return $this->base($month, $now) + ['estado_mes' => 'sin_calculo', 'provisional' => false, 'calculo' => null, 'dias' => [], 'resumen' => [], 'nodos' => []];
     }
 
-    public function captures(string $month): array
+    private function build(object $c, ?CarbonImmutable $now): array
+    {
+        $id = (int) $c->IdCalculo;
+        $month = (string) $c->Mes;
+        $stored = $this->repository->stored($id);
+        $provisional = (bool) $c->Provisional;
+        $localCut = CarbonImmutable::parse($c->LocalCorte, 'UTC');
+        $days = [];
+        for ($day = 1; $day <= MonthlyPeriod::daysInMonth($month); $day++) {
+            $start = CarbonImmutable::parse(sprintf('%s-%02d 00:00:00', $month, $day), 'UTC');
+            $days[] = ['dia' => $day, 'estado' => match (true) {
+                $start->addDay()->lte($localCut) => 'completo',
+                $start->lt($localCut) => 'en_curso',
+                default => 'futuro',
+            }];
+        }
+        $local = fn ($v) => $v === null ? null : CarbonImmutable::parse($v, 'UTC')->format('Y-m-d H:i:s');
+        $strip = fn (array $row) => array_diff_key($row, ['suma' => 0]);
+
+        return $this->base($month, $now) + [
+            'estado_mes' => $provisional ? 'provisional' : 'cerrado', 'provisional' => $provisional,
+            'calculo' => [
+                'id' => $id, 'origen' => $c->Origen, 'estado' => $c->Estado, 'version' => $c->VersionCalculo,
+                'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio), 'fin' => MonthlyCalculationRepository::iso($c->FechaFin),
+                // Limits in Orion local time [desde, hasta) and the UTC instants used to filter ObservationTimestamp.
+                'periodo' => [
+                    'local_desde' => $local($c->LocalInicio), 'local_hasta' => $local($c->LocalCorte), 'local_fin_mes' => $local($c->LocalFin),
+                    'utc_desde' => MonthlyCalculationRepository::iso($c->UtcInicio), 'utc_hasta' => MonthlyCalculationRepository::iso($c->UtcCorte),
+                    'utc_fin_mes' => MonthlyCalculationRepository::iso($c->UtcFin),
+                ],
+                'reloj_orion' => ['utc' => MonthlyCalculationRepository::iso($c->RelojOrionUtc), 'local' => $local($c->RelojOrionLocal)],
+                'conteos' => ['total' => (int) $c->TotalNodos, 'con_datos' => (int) $c->NodosConDatos, 'sin_datos' => (int) $c->NodosSinDatos],
+                'registros' => (int) $c->Registros,
+                'advertencias' => $c->Advertencias === null ? [] : json_decode($c->Advertencias, true),
+                'hash' => $c->HashContenido, 'integridad_verificada' => $this->repository->verify($id),
+            ],
+            'dias' => $days,
+            'resumen' => array_map($strip, $stored['resumen']),
+            'nodos' => array_map(fn ($n) => $strip(['estado' => strtolower($n['estado'])] + $n), $stored['nodos']),
+        ];
+    }
+
+    /** Calculations of a month, for administrators. */
+    public function calculations(string $month): array
     {
         return array_map(fn ($c) => [
-            'id' => (int) $c->IdCaptura, 'origen' => $c->Origen, 'estado' => $c->Estado, 'valida' => (bool) $c->Valida,
-            'solicitada' => MonthlyCaptureRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCaptureRepository::iso($c->FechaInicio),
-            'fin' => MonthlyCaptureRepository::iso($c->FechaFin), 'periodo_orion' => $c->MesAnterior === $month ? 'Last Month' : 'This Month',
+            'id' => (int) $c->IdCalculo, 'origen' => $c->Origen, 'estado' => $c->Estado, 'version' => $c->VersionCalculo,
+            'provisional' => $c->Provisional === null ? null : (bool) $c->Provisional,
+            'solicitada' => MonthlyCalculationRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio),
+            'fin' => MonthlyCalculationRepository::iso($c->FechaFin), 'utc_corte' => MonthlyCalculationRepository::iso($c->UtcCorte),
+            'mensaje_error' => $c->MensajeError, 'hash' => $c->HashContenido,
         ], $this->repository->forMonth($month));
     }
 }

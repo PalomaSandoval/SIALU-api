@@ -3,22 +3,31 @@
 namespace App\Services\Availability\Monthly;
 
 use App\Services\Availability\AreaAvailabilityCalculator;
+use InvalidArgumentException;
 
 /**
- * Pure calculation of the monthly report from the official per-node figures of Orion «Availability Statistics».
+ * Pure calculation of the monthly report (disp-mensual-v2) from the exact sums of Orion.ResponseTime.
  *
- * - Node percentages are Orion's own text converted to exact thousandths; nothing is recalculated.
- * - Group = average of its OK nodes; area = average of ALL its OK nodes (never the average of its groups);
- *   general = average of every OK node. Each average is SUM(thousandths) / OK nodes rounded half up to a
- *   thousandth with integer arithmetic, so the same stored inputs always give the same digits.
- * - SIN_DATOS, ERROR and NO_CONSULTADO are counted separately and never enter an average.
- * - Day columns of summary rows are the sum of outages started that day; null (s/d) when the day is not proven.
+ * Every percentage is time weighted with the same formula, never an average of percentages and never a count:
+ *     availability = SUM(Availability × Weight) / SUM(Weight)
+ * - Node, day: the records of that node and Orion local day. Day column = drop percentage = 100 − availability.
+ * - Node, month: the same records of the whole period, i.e. the day sums added without rounding (each day weighted
+ *   by its represented seconds).
+ * - Group, area and general (per day and per month): the same sums over all records of their nodes, so each node
+ *   weighs by the seconds it represents. Nodes without records are counted as «sin datos» and add nothing.
+ * - No records → null («s/d»), never 0 %. Values are rounded half up to three decimals only for presentation.
+ * Arithmetic is decimal (bcmath) on the stored sums, so the same stored inputs always give the same digits.
  */
 final class MonthlyReportBuilder
 {
-    public const VERSION = 'disp-mensual-v1';
+    public const VERSION = 'disp-mensual-v2';
 
-    public const STATES = ['OK', 'SIN_DATOS', 'ERROR', 'NO_CONSULTADO'];
+    public const SOURCE = 'Orion.ResponseTime';
+
+    /** Decimal places of stored sums and of intermediate ratios. */
+    public const SUM_SCALE = 10;
+
+    private const RATIO_SCALE = 12;
 
     /**
      * Area/group labels as in the area report: Department/City compared ignoring case and surrounding spaces, the
@@ -51,91 +60,171 @@ final class MonthlyReportBuilder
     }
 
     /**
-     * @param  list<array{node_id:int, nombre:?string, area:?string, grupo:?string, estado:string, milesimas:?int}>  $nodes
-     * @param  array<int, array{cobertura:string}>  $days  by day number
-     * @param  array<int, array<int, list<string>>>  $downs  [day][node_id] => source ids
+     * @param  list<array{node_id:int, nombre:?string, area:?string, grupo:?string}>  $nodes  inventory of the calculation
+     * @param  list<array{node_id:int, dia:int, registros:int, suma:string, segundos:string}>  $days  one row per node and
+     *     local day with records (sums as decimal strings)
      * @return array{nodos: list<array>, resumen: list<array>}
      */
-    public static function build(array $nodes, array $days, array $downs): array
+    public static function build(array $nodes, array $days, int $daysInMonth): array
     {
-        foreach ($nodes as $node) {
-            if (! in_array($node['estado'], self::STATES, true) || (($node['estado'] === 'OK') !== ($node['milesimas'] !== null))) {
-                throw new \InvalidArgumentException('Nodo '.$node['node_id'].' con estado o valor inconsistente.');
+        $byNode = [];
+        foreach ($days as $d) {
+            if ($d['dia'] < 1 || $d['dia'] > $daysInMonth) {
+                throw new InvalidArgumentException("Nodo {$d['node_id']}: día {$d['dia']} fuera del mes.");
             }
-            if ($node['milesimas'] !== null && ($node['milesimas'] < 0 || $node['milesimas'] > 100000)) {
-                throw new \InvalidArgumentException('Nodo '.$node['node_id'].' con porcentaje fuera de rango.');
+            if ($d['registros'] <= 0 || bccomp(self::dec($d['segundos']), '0', self::SUM_SCALE) <= 0 || bccomp(self::dec($d['suma']), '0', self::SUM_SCALE) < 0) {
+                throw new InvalidArgumentException("Nodo {$d['node_id']}, día {$d['dia']}: sumas no válidas.");
             }
+            if (isset($byNode[$d['node_id']][$d['dia']])) {
+                throw new InvalidArgumentException("Nodo {$d['node_id']}, día {$d['dia']}: repetido.");
+            }
+            $byNode[$d['node_id']][$d['dia']] = ['registros' => (int) $d['registros'], 'suma' => self::dec($d['suma']), 'segundos' => self::dec($d['segundos'])];
         }
-        $dayCells = function (array $ids) use ($days, $downs): array {
-            $cells = [];
-            foreach ($days as $day => $info) {
-                if ($info['cobertura'] !== 'COMPLETA') {
-                    $cells[$day] = null;
+        $ids = array_column($nodes, 'node_id');
+        if (count($ids) !== count(array_unique($ids))) {
+            throw new InvalidArgumentException('NodeID repetido en el inventario.');
+        }
+        if (($extra = array_diff(array_keys($byNode), $ids)) !== []) {
+            throw new InvalidArgumentException('Días de nodos fuera del inventario: '.implode(', ', $extra).'.');
+        }
 
-                    continue;
-                }
-                $cells[$day] = 0;
-                foreach ($ids as $id) {
-                    $cells[$day] += count($downs[$day][$id] ?? []);
-                }
-            }
-
-            return $cells;
-        };
-
-        usort($nodes, fn ($a, $b) => AreaAvailabilityCalculator::compareLabels($a['area'], $b['area'])
-            ?: AreaAvailabilityCalculator::compareLabels($a['grupo'], $b['grupo'])
-            ?: AreaAvailabilityCalculator::compareLabels($a['nombre'], $b['nombre'])
-            ?: $a['node_id'] <=> $b['node_id']);
-
+        usort($nodes, fn ($a, $b) => self::compare($a, $b));
         $rows = [];
-        $summary = [self::summary('GENERAL', null, null, $nodes, $dayCells)];
-        $byArea = [];
         foreach ($nodes as $node) {
-            $byArea[$node['area'] ?? "\0"][$node['grupo'] ?? "\0"][] = $node;
+            $nodeDays = $byNode[$node['node_id']] ?? [];
+            $total = self::sum($nodeDays);
+            $cells = [];
+            for ($day = 1; $day <= $daysInMonth; $day++) {
+                $cells[$day] = isset($nodeDays[$day]) ? self::drop($nodeDays[$day]['suma'], $nodeDays[$day]['segundos']) : null;
+            }
+            $rows[] = [
+                'node_id' => $node['node_id'], 'nombre' => $node['nombre'], 'area' => $node['area'], 'grupo' => $node['grupo'],
+                'estado' => $total['registros'] > 0 ? 'CON_DATOS' : 'SIN_DATOS',
+                'registros' => $total['registros'], 'suma' => $total['registros'] > 0 ? $total['suma'] : null,
+                'segundos' => $total['registros'] > 0 ? $total['segundos'] : null,
+                'disponibilidad' => $total['registros'] > 0 ? self::availability($total['suma'], $total['segundos']) : null,
+                'caida_por_dia' => $cells,
+            ];
+        }
+
+        $summary = [self::summary('GENERAL', null, null, $rows, $byNode, $daysInMonth)];
+        $byArea = [];
+        foreach ($rows as $row) {
+            $byArea[$row['area'] ?? "\0"][$row['grupo'] ?? "\0"][] = $row;
         }
         foreach ($byArea as $groups) {
-            $areaNodes = array_merge(...array_values($groups));
-            $area = $areaNodes[0]['area'];
-            $summary[] = self::summary('AREA', $area, null, $areaNodes, $dayCells);
-            foreach ($groups as $groupNodes) {
-                $summary[] = self::summary('GRUPO', $area, $groupNodes[0]['grupo'], $groupNodes, $dayCells);
-                foreach ($groupNodes as $node) {
-                    $rows[] = $node + ['dias' => $dayCells([$node['node_id']]), 'disponibilidad' => $node['milesimas'] === null ? null : self::format($node['milesimas'])];
-                }
+            $areaRows = array_merge(...array_values($groups));
+            $summary[] = self::summary('AREA', $areaRows[0]['area'], null, $areaRows, $byNode, $daysInMonth);
+            foreach ($groups as $groupRows) {
+                $summary[] = self::summary('GRUPO', $groupRows[0]['area'], $groupRows[0]['grupo'], $groupRows, $byNode, $daysInMonth);
             }
         }
-        foreach ($summary as $i => &$row) {
-            $row['orden'] = $i;
+        foreach ($summary as $i => &$s) {
+            $s['orden'] = $i;
         }
 
         return ['nodos' => $rows, 'resumen' => $summary];
     }
 
-    /** Exact average in thousandths, rounded half up (inputs are non-negative). */
-    public static function average(int $sum, int $count): ?int
+    /** Availability % (SUM(A·W) / SUM(W)) rounded half up to three decimals, e.g. "66.315". */
+    public static function availability(string $weightedSum, string $seconds): string
     {
-        return $count === 0 ? null : intdiv(2 * $sum + $count, 2 * $count);
+        return self::round3(self::ratio($weightedSum, $seconds));
     }
 
-    /** 23719 → "23.719". */
-    public static function format(int $thousandths): string
+    /** Drop % of a day: 100 − SUM(A·W) / SUM(W), unrounded until presentation, e.g. "44.220". */
+    public static function drop(string $weightedSum, string $seconds): string
     {
-        return intdiv($thousandths, 1000).'.'.str_pad((string) ($thousandths % 1000), 3, '0', STR_PAD_LEFT);
+        return self::round3(bcsub('100', self::ratio($weightedSum, $seconds), self::RATIO_SCALE));
     }
 
-    private static function summary(string $level, ?string $area, ?string $group, array $nodes, \Closure $dayCells): array
+    /** Normalizes a decimal (string from the database/driver, or a float from SWIS) to SUM_SCALE places. */
+    public static function dec(mixed $value): string
     {
-        $count = array_count_values(array_column($nodes, 'estado')) + array_fill_keys(self::STATES, 0);
-        $sum = array_sum(array_map(fn ($n) => $n['milesimas'] ?? 0, $nodes));
-        $avg = self::average($sum, $count['OK']);
+        if (is_float($value) || is_int($value)) {
+            if (! is_finite((float) $value)) {
+                throw new InvalidArgumentException('Valor numérico no finito.');
+            }
+            $value = sprintf('%.'.self::SUM_SCALE.'F', $value);
+        }
+        $text = trim((string) $value);
+        if (! preg_match('/^-?(\d*)(\.\d*)?$/', $text) || ! preg_match('/\d/', $text)) {
+            throw new InvalidArgumentException('Valor decimal no reconocido: '.var_export($value, true).'.');
+        }
+
+        return bcadd($text, '0', self::SUM_SCALE);
+    }
+
+    /** The stored decimal(6,3) presentation value as "d.ddd". */
+    public static function fixed3(mixed $value): ?string
+    {
+        return $value === null ? null : bcadd(self::dec($value), '0', 3);
+    }
+
+    private static function ratio(string $weightedSum, string $seconds): string
+    {
+        if (bccomp($seconds, '0', self::SUM_SCALE) <= 0) {
+            throw new InvalidArgumentException('Segundos representados no positivos.');
+        }
+        $ratio = bcdiv($weightedSum, $seconds, self::RATIO_SCALE);
+
+        // Availability is 0..100 per record, so the weighted mean is too; clamp float noise of Orion's sums.
+        return bccomp($ratio, '100', self::RATIO_SCALE) > 0 ? '100' : (bccomp($ratio, '0', self::RATIO_SCALE) < 0 ? '0' : $ratio);
+    }
+
+    /** Half up to three decimals (inputs are 0..100). */
+    private static function round3(string $value): string
+    {
+        return bcadd($value, '0.0005', 3);
+    }
+
+    /** @return array{registros:int, suma:string, segundos:string} */
+    private static function sum(array $days): array
+    {
+        $out = ['registros' => 0, 'suma' => '0', 'segundos' => '0'];
+        foreach ($days as $d) {
+            $out['registros'] += $d['registros'];
+            $out['suma'] = bcadd($out['suma'], $d['suma'], self::SUM_SCALE);
+            $out['segundos'] = bcadd($out['segundos'], $d['segundos'], self::SUM_SCALE);
+        }
+
+        return $out;
+    }
+
+    private static function summary(string $level, ?string $area, ?string $group, array $rows, array $byNode, int $daysInMonth): array
+    {
+        $month = ['registros' => 0, 'suma' => '0', 'segundos' => '0'];
+        $withData = 0;
+        foreach ($rows as $row) {
+            if ($row['registros'] > 0) {
+                $withData++;
+                $month['registros'] += $row['registros'];
+                $month['suma'] = bcadd($month['suma'], $row['suma'], self::SUM_SCALE);
+                $month['segundos'] = bcadd($month['segundos'], $row['segundos'], self::SUM_SCALE);
+            }
+        }
+        $cells = [];
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $dayRows = array_values(array_filter(array_map(fn ($r) => $byNode[$r['node_id']][$day] ?? null, $rows)));
+            $total = self::sum($dayRows);
+            $cells[$day] = $total['registros'] > 0 ? self::drop($total['suma'], $total['segundos']) : null;
+        }
 
         return [
             'nivel' => $level, 'area' => $area, 'grupo' => $group,
-            'total_nodos' => count($nodes), 'incluidos' => $count['OK'], 'sin_datos' => $count['SIN_DATOS'],
-            'con_error' => $count['ERROR'], 'no_consultados' => $count['NO_CONSULTADO'],
-            'suma_milesimas' => $sum, 'disponibilidad' => $avg === null ? null : self::format($avg),
-            'caidas_por_dia' => $dayCells(array_column($nodes, 'node_id')),
+            'total_nodos' => count($rows), 'con_datos' => $withData, 'sin_datos' => count($rows) - $withData,
+            'suma' => $withData > 0 ? $month['suma'] : null, 'segundos' => $withData > 0 ? $month['segundos'] : null,
+            'disponibilidad' => $withData > 0 ? self::availability($month['suma'], $month['segundos']) : null,
+            'caida_por_dia' => $cells,
         ];
+    }
+
+    /** Area, group, node name, NodeID; null labels last. */
+    public static function compare(array $a, array $b): int
+    {
+        return AreaAvailabilityCalculator::compareLabels($a['area'], $b['area'])
+            ?: AreaAvailabilityCalculator::compareLabels($a['grupo'], $b['grupo'])
+            ?: AreaAvailabilityCalculator::compareLabels($a['nombre'], $b['nombre'])
+            ?: $a['node_id'] <=> $b['node_id'];
     }
 }

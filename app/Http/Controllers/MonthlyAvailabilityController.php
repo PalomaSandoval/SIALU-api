@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Availability\Monthly\MonthlyCapturePlanner;
-use App\Services\Availability\Monthly\MonthlyCaptureRepository;
+use App\Services\Availability\Monthly\MonthlyCalculationRepository;
 use App\Services\Availability\Monthly\MonthlyReportPdf;
+use App\Services\Availability\Monthly\MonthlyReportScope;
 use App\Services\Availability\Monthly\MonthlyReportService;
 use App\Services\SessionManager;
 use Carbon\CarbonImmutable;
@@ -14,102 +14,130 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Monthly availability report of Orion. The API never queries Orion: requesting a
- * capture only registers it (the scheduler runs it) and every report or PDF is rebuilt from stored captures.
- * Users see one report per month (GET /meses/{mes}); captures, their history and requests are administrative
- * diagnosis only.
+ * Monthly availability report (disp-mensual-v2, source Orion.ResponseTime). The API never queries Orion: requesting
+ * a calculation only registers it (the scheduler runs it) and every report or PDF is rebuilt from stored calculations.
+ * Users see one report per month (GET /meses/{mes}); calculations, their history and requests are administrative.
  */
 class MonthlyAvailabilityController extends Controller
 {
-    /** Minimum minutes between manual capture requests. */
-    public const REQUEST_INTERVAL_MINUTES = 15;
+    /** Minimum minutes between manual requests for the same month. */
+    public const REQUEST_INTERVAL_MINUTES = 5;
 
-    public function __construct(private ?MonthlyCaptureRepository $repository = null)
+    public function __construct(private ?MonthlyCalculationRepository $repository = null)
     {
-        $this->repository ??= new MonthlyCaptureRepository;
+        $this->repository ??= new MonthlyCalculationRepository;
     }
 
-    /** POST /capturas (administrators): explicit request to query Orion again, even for a month already validated. */
-    public function request(SessionManager $session)
+    private function service(): MonthlyReportService
     {
-        $last = $this->repository->lastManualRequest();
+        return new MonthlyReportService($this->repository);
+    }
+
+    /** POST /capturas {mes} (administrators): calculate (again) a month from Orion.ResponseTime. */
+    public function request(Request $request, SessionManager $session)
+    {
+        try {
+            $month = $this->service()->assertAvailable((string) $request->input('mes', ''));
+        } catch (InvalidArgumentException $e) {
+            return $this->invalid($e);
+        }
+        $last = $this->repository->lastManualRequest($month);
         if ($last !== null && $last->gt(CarbonImmutable::now('UTC')->subMinutes(self::REQUEST_INTERVAL_MINUTES))) {
-            return response()->json(['message' => 'Ya se solicitó una captura hace menos de '.self::REQUEST_INTERVAL_MINUTES.' minutos.'], 429);
+            return response()->json(['message' => "Ya se solicitó un cálculo de $month hace menos de ".self::REQUEST_INTERVAL_MINUTES.' minutos.'], 429);
         }
         $userId = $session->userValue('IdUsuario');
-        $request = $this->repository->request('MANUAL', is_numeric($userId) ? (int) $userId : null);
-        if (! $request['creada']) {
-            return response()->json(['message' => 'Ya hay una captura pendiente o en proceso.', 'data' => $this->status($request['id'])], 409);
+        $result = $this->repository->request($month, 'MANUAL', is_numeric($userId) ? (int) $userId : null);
+        if (! $result['creada']) {
+            return response()->json(['message' => "Ya hay un cálculo de $month pendiente o en proceso.", 'data' => $this->status($result['id'])], 409);
         }
 
-        return response()->json(['data' => $this->status($request['id'])], 202);
+        return response()->json(['data' => $this->status($result['id'])], 202);
     }
 
     /** GET /capturas/{id} */
     public function show(string $id)
     {
-        $capture = ctype_digit($id) ? $this->status((int) $id) : null;
+        $calculation = ctype_digit($id) ? $this->status((int) $id) : null;
 
-        return $capture === null ? response()->json(['message' => 'La captura no existe.'], 404) : response()->json(['data' => $capture]);
+        return $calculation === null ? response()->json(['message' => 'El cálculo no existe.'], 404) : response()->json(['data' => $calculation]);
     }
 
-    /** GET /capturas?mes=YYYY-MM (administrators): stored captures, selection history and automatic state. */
+    /** GET /capturas?mes=YYYY-MM (administrators): stored calculations, plus the legacy v1 captures kept for audit. */
     public function index(Request $request)
     {
         try {
-            $month = $this->validMonth($request->query('mes'));
+            $month = $this->service()->assertAvailable((string) $request->query('mes', ''));
         } catch (InvalidArgumentException $e) {
-            return response()->json(['message' => $e->getMessage(), 'errors' => ['mes' => [$e->getMessage()]]], 422);
+            return $this->invalid($e);
         }
 
         return response()->json(['data' => [
             'mes' => $month,
-            'capturas' => (new MonthlyReportService($this->repository))->captures($month),
-            'selecciones' => $this->repository->selections($month),
-            'en_curso' => $this->repository->openRequest(),
-            'automatico' => (new MonthlyCapturePlanner($this->repository, MonthlyReportService::startAt()))->status($month),
+            'calculos' => $this->service()->calculations($month),
+            'en_curso' => $this->repository->openFor($month),
+            'capturas_v1' => $this->repository->legacyCaptures($month),
         ]]);
     }
 
+    /** GET /meses: months the report covers (first month … current month on Orion's clock) and their state. */
+    public function months()
+    {
+        return response()->json(['data' => $this->service()->months()]);
+    }
+
     /** GET /meses/{mes}: the single report of the month. */
-    public function month(Request $request, string $month)
+    public function month(string $month)
     {
         try {
-            return response()->json(['data' => $this->report($request, $month)]);
+            return response()->json(['data' => $this->service()->report($month)]);
         } catch (InvalidArgumentException $e) {
-            return response()->json(['message' => $e->getMessage(), 'errors' => ['mes' => [$e->getMessage()]]], 422);
+            return $this->invalid($e);
         }
     }
 
     /**
-     * GET /meses/{mes}/pdf[?captura=id]: rendered only here, when the user presses «Exportar PDF». `captura` is the
-     * capture behind the report on screen; if the month's report changed meanwhile the export is refused (409) so the
-     * PDF never differs from what the user saw.
+     * GET /meses/{mes}/pdf[?calculo=id][&alcance=general|area|grupo|nodo&area=["…"]&grupo=["…"]&nodo=id][&graficas=1]: rendered
+     * only here, when the user downloads it. `calculo` is the calculation behind the report on screen; if the month's
+     * report changed meanwhile the export is refused (409) so the PDF never differs from what the user saw. It is
+     * required for an area, group or node, which are validated against that same calculation (MonthlyReportScope).
      */
     public function pdf(Request $request, string $month)
     {
         try {
-            $report = $this->report($request, $month);
-            $expected = $request->query('captura');
-            if ($expected !== null && ! ctype_digit((string) $expected)) {
-                throw new InvalidArgumentException('La captura debe ser un número.');
+            $report = $this->service()->report($month);
+            $expected = $request->query('calculo', $request->query('captura'));
+            if ($expected !== null && (! is_string($expected) || ! ctype_digit($expected))) {
+                throw new InvalidArgumentException('El cálculo debe ser un número.');
             }
         } catch (InvalidArgumentException $e) {
-            return response()->json(['message' => $e->getMessage(), 'errors' => ['mes' => [$e->getMessage()]]], 422);
+            return $this->invalid($e);
         }
-        if ($report['captura'] === null) {
+        if ($expected === null && $request->query('alcance', 'general') !== 'general') {
+            return $this->invalid(new InvalidArgumentException('Falta el cálculo del reporte mostrado.'), 'calculo');
+        }
+        if ($report['calculo'] === null) {
             return response()->json(['message' => 'No disponible: todavía no hay un reporte de '.$report['mes'].'.'], 404);
         }
-        if ($expected !== null && (int) $expected !== $report['captura']['id']) {
+        if ($expected !== null && (int) $expected !== $report['calculo']['id']) {
             return response()->json(['message' => 'El reporte del mes se actualizó. Recarga la página y vuelve a exportar.'], 409);
         }
-        if (! $report['captura']['integridad_verificada']) {
-            Log::error('La captura de disponibilidad mensual no coincide con su hash.', ['captura' => $report['captura']['id']]);
+        if (! $report['calculo']['integridad_verificada']) {
+            Log::error('El cálculo de disponibilidad mensual no coincide con su hash.', ['calculo' => $report['calculo']['id']]);
 
-            return response()->json(['message' => 'La captura no coincide con su hash; no se genera el PDF.'], 409);
+            return response()->json(['message' => 'El cálculo no coincide con su hash; no se genera el PDF.'], 409);
         }
         try {
-            $pdf = MonthlyReportPdf::render($report);
+            $scope = MonthlyReportScope::fromQuery($request->query(), $report);
+        } catch (InvalidArgumentException $e) {
+            return $this->invalid($e, 'alcance');
+        }
+        $charts = $request->query('graficas', '0');
+        if (! in_array($charts, ['0', '1'], true)) {
+            return $this->invalid(new InvalidArgumentException('El parámetro graficas debe ser 0 o 1.'), 'graficas');
+        }
+        $charts = $charts === '1';
+        try {
+            $pdf = MonthlyReportPdf::render($report, $scope, $charts);
         } catch (Throwable $e) {
             Log::warning('No fue posible generar el PDF de disponibilidad mensual.', ['exception' => $e]);
 
@@ -118,25 +146,17 @@ class MonthlyAvailabilityController extends Controller
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.MonthlyReportPdf::filename($report).'"',
+            'Content-Disposition' => 'attachment; filename="'.MonthlyReportPdf::filename($report, $scope, $charts).'"',
+            'X-Alcance' => $scope->type,
             'Cache-Control' => 'no-store',
-            'X-Captura' => (string) $report['captura']['id'],
-            'X-Hash-Contenido' => (string) $report['captura']['hash'],
+            'X-Calculo' => (string) $report['calculo']['id'],
+            'X-Hash-Contenido' => (string) $report['calculo']['hash'],
         ]);
     }
 
-    private function report(Request $request, string $month): array
+    private function invalid(InvalidArgumentException $e, string $field = 'mes')
     {
-        return (new MonthlyReportService($this->repository))->report($this->validMonth($month));
-    }
-
-    private function validMonth(mixed $value): string
-    {
-        if (! is_string($value) || ! preg_match('/^(20\d{2})-(0[1-9]|1[0-2])$/', $value)) {
-            throw new InvalidArgumentException('El mes debe tener el formato YYYY-MM.');
-        }
-
-        return $value;
+        return response()->json(['message' => $e->getMessage(), 'errors' => [$field => [$e->getMessage()]]], 422);
     }
 
     private function status(int $id): ?array
@@ -147,16 +167,12 @@ class MonthlyAvailabilityController extends Controller
         }
 
         return [
-            'id' => $id, 'origen' => $c->Origen, 'estado' => strtolower($c->Estado), 'valida' => (bool) $c->Valida,
-            'solicitada' => MonthlyCaptureRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCaptureRepository::iso($c->FechaInicio),
-            'fin' => MonthlyCaptureRepository::iso($c->FechaFin), 'latido' => MonthlyCaptureRepository::iso($c->Latido),
-            'avance' => ['consultados' => (int) $c->NodosConsultados, 'total' => $c->TotalNodos === null ? null : (int) $c->TotalNodos],
-            'mes_anterior' => $c->MesAnterior, 'mes_actual' => $c->MesActual,
-            'conteos' => $c->NodosOk === null ? null : ['ok' => (int) $c->NodosOk, 'sin_datos' => (int) $c->NodosSinDatos,
-                'error' => (int) $c->NodosError, 'no_consultados' => (int) $c->NodosNoConsultados],
-            'motivos_invalidez' => $c->MotivosInvalidez === null ? [] : json_decode($c->MotivosInvalidez, true),
-            'advertencias' => $c->Advertencias === null ? [] : json_decode($c->Advertencias, true),
-            'sesion_cerrada' => $c->SesionCerrada === null ? null : (bool) $c->SesionCerrada,
+            'id' => $id, 'mes' => $c->Mes, 'origen' => $c->Origen, 'estado' => strtolower($c->Estado), 'version' => $c->VersionCalculo,
+            'provisional' => $c->Provisional === null ? null : (bool) $c->Provisional,
+            'solicitada' => MonthlyCalculationRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio),
+            'fin' => MonthlyCalculationRepository::iso($c->FechaFin), 'latido' => MonthlyCalculationRepository::iso($c->Latido),
+            'utc_corte' => MonthlyCalculationRepository::iso($c->UtcCorte),
+            'conteos' => $c->TotalNodos === null ? null : ['total' => (int) $c->TotalNodos, 'con_datos' => (int) $c->NodosConDatos, 'sin_datos' => (int) $c->NodosSinDatos],
             'mensaje_error' => $c->MensajeError, 'hash' => $c->HashContenido,
         ];
     }

@@ -48,6 +48,12 @@ GRANT SELECT, INSERT ON dbo.movdDispCapturaDia TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCapturaCaida TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCapturaResumen TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispSeleccionMes TO rol_SialuProgramador;
+-- Reporte mensual v2 (Orion.ResponseTime, migración 021): atiende solicitudes y guarda cálculos. Las tablas de la
+-- versión 1 quedan solo para consulta histórica.
+GRANT SELECT, INSERT, UPDATE ON dbo.movdDispCalculo TO rol_SialuProgramador;
+GRANT SELECT, INSERT ON dbo.movdDispCalculoNodo TO rol_SialuProgramador;
+GRANT SELECT, INSERT ON dbo.movdDispCalculoDia TO rol_SialuProgramador;
+GRANT SELECT, INSERT ON dbo.movdDispCalculoResumen TO rol_SialuProgramador;
 -- sys.sp_getapplock: ya lo permite public.
 
 IF SUSER_ID(N'NT SERVICE\SialuScheduler') IS NULL

@@ -2,215 +2,185 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Availability\Monthly\DowntimeDays;
-use App\Services\Availability\Monthly\MonthlyBackupImport;
-use App\Services\Availability\Monthly\MonthlyCapturePlanner;
-use App\Services\Availability\Monthly\MonthlyCaptureRepository;
-use App\Services\Availability\Monthly\MonthlyCaptureRunner;
+use App\Services\Availability\Monthly\MonthlyCalculationRepository;
+use App\Services\Availability\Monthly\MonthlyCalculationRunner;
+use App\Services\Availability\Monthly\MonthlyPeriod;
 use App\Services\Availability\Monthly\MonthlyReportService;
 use App\Services\Ingestion\IngestionDatabase;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Monthly availability captures.
- * --ensure: (scheduler) requests the closed month only while it lacks a complete and validated capture and Orion still
- *   offers it, spacing retries (MonthlyCapturePlanner); reports once when a month could not be recovered.
- * --ensure-current: (scheduler) requests one provisional capture per local Orion day from the configured start time.
- * --status=YYYY-MM: automatic state of a month, without writing.
- * --request: explicit administrative request (MANUAL), even when the month is already validated.
- * --process: closes abandoned captures and runs the oldest pending one (the HTTP API only registers requests).
- * --import-backup=DIR: shows what a verified evidence backup contains; with --persist stores it as a capture.
- * --reselect=YYYY-MM: applies the update policy to the stored captures of a closed month (the valid capture with the
- *   latest Orion answers becomes current after its checks); with --dry-run only shows the result of the checks.
+ * Monthly availability calculations from Orion.ResponseTime (SWQL, read only in Orion).
+ * --generate=YYYY-MM[,YYYY-MM…]: calculates those months now (closed month: whole month; current month: provisional).
+ * --generate-from=YYYY-MM: calculates every month from that one to the current month, now.
+ * --request=YYYY-MM: registers a calculation for the scheduler.
+ * --process: (scheduler) closes abandoned calculations and runs the oldest pending one.
+ * --ensure: (scheduler) requests the oldest closed month (from sialu.schedule.orion_monthly.first_month) that has no
+ *   calculation of the whole month; the month just ended is requested from `start_at` (Orion local time) of day 1.
+ *   After a failure the same month waits RETRY_MINUTES.
+ * --ensure-current: (scheduler) one provisional calculation of the current month per Orion local day from `start_at`.
+ * --status=YYYY-MM: the stored report of a month (without node rows), no writes.
  */
 class OrionMonthlyCaptureCommand extends Command
 {
-    protected $signature = 'sialu:orion-monthly-capture {--ensure : Solicitar el mes cerrado si aún no tiene captura validada}
-        {--ensure-current : Solicitar una captura provisional del mes actual una vez al día}
-        {--status= : Estado automático de un mes (YYYY-MM), sin escrituras}
-        {--request : Solicitud administrativa expresa, aunque el mes ya esté validado}
-        {--process : Ejecutar la solicitud pendiente más antigua}
-        {--import-backup= : Carpeta de un resguardo verificado}
-        {--persist : Con --import-backup, guardar la captura}
-        {--reselect= : Aplicar la política de actualización a las capturas guardadas de un mes (YYYY-MM)}
-        {--dry-run : Con --reselect, solo comprobar}';
+    public const RETRY_MINUTES = 30;
 
-    protected $description = 'Capturas mensuales de disponibilidad de Orion (Availability Statistics, solo lectura en Orion)';
+    protected $signature = 'sialu:orion-monthly-capture
+        {--generate= : Calcular ya uno o más meses (YYYY-MM, separados por coma)}
+        {--generate-from= : Calcular ya todos los meses desde YYYY-MM hasta el mes actual}
+        {--request= : Registrar un cálculo de un mes (YYYY-MM) para el programador}
+        {--process : Ejecutar la solicitud pendiente más antigua}
+        {--ensure : Solicitar el mes cerrado más antiguo sin cálculo del mes completo}
+        {--ensure-current : Solicitar un cálculo provisional del mes actual una vez al día}
+        {--status= : Reporte guardado de un mes (YYYY-MM), sin escrituras}';
+
+    protected $description = 'Disponibilidad mensual desde Orion.ResponseTime (SWQL, solo lectura en Orion)';
 
     public function handle(): int
     {
         try {
             IngestionDatabase::verifyConfiguredConnection();
-            $repository = new MonthlyCaptureRepository;
-            if ($this->option('ensure')) {
-                $this->ensure($repository, CarbonImmutable::now('UTC'));
+            $repository = new MonthlyCalculationRepository;
+            $service = new MonthlyReportService($repository);
+            if (($list = $this->option('generate')) !== null || ($from = $this->option('generate-from')) !== null) {
+                $months = $list !== null ? array_map('trim', explode(',', (string) $list))
+                    : MonthlyPeriod::range(MonthlyPeriod::assertMonth((string) $from), $service->currentMonth());
 
-                return self::SUCCESS;
+                return $this->generate($repository, $service, $months);
             }
-            if ($this->option('ensure-current')) {
-                $this->ensureCurrent($repository, CarbonImmutable::now('UTC'));
-
-                return self::SUCCESS;
-            }
-            if (($month = $this->option('status')) !== null) {
-                if (! preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', (string) $month)) {
-                    $this->error('El mes debe tener el formato YYYY-MM.');
-
-                    return self::INVALID;
-                }
-                $this->line(json_encode((new MonthlyCapturePlanner($repository, MonthlyReportService::startAt()))->status($month),
-                    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-
-                return self::SUCCESS;
-            }
-            if ($this->option('request')) {
-                $request = $repository->request('MANUAL', null);
-                $this->info($request['creada'] ? "Solicitud expresa {$request['id']} registrada." : "Ya hay una captura pendiente o en proceso: {$request['id']}.");
+            if (($month = $this->option('request')) !== null) {
+                $service->assertAvailable((string) $month);
+                $request = $repository->request($month, 'MANUAL', null);
+                $this->info($request['creada'] ? "Cálculo {$request['id']} de $month registrado." : "Ya hay un cálculo de $month pendiente o en proceso: {$request['id']}.");
 
                 return self::SUCCESS;
             }
             if ($this->option('process')) {
                 $stale = $repository->failStale();
                 if ($stale > 0) {
-                    $this->warn("$stale captura(s) abandonada(s) cerradas como FALLIDA.");
+                    $this->warn("$stale cálculo(s) abandonado(s) cerrados como FALLIDA.");
                 }
                 $id = $repository->claim();
                 if ($id === null) {
-                    $this->line('Sin solicitudes pendientes.');
-
                     return self::SUCCESS;
                 }
-                $this->line("Captura $id en proceso.");
-                $result = (new MonthlyCaptureRunner($repository))->run($id);
-                $this->report($id, $result);
+                $this->line("Cálculo $id en proceso.");
+                $this->report($id, (new MonthlyCalculationRunner($repository))->run($id), $repository);
 
                 return self::SUCCESS;
             }
-            if (($dir = $this->option('import-backup')) !== null) {
-                $dir = rtrim(str_replace('\\', '/', (string) $dir), '/');
-                $hashes = MonthlyBackupImport::verify($dir);
-                $this->info('Resguardo verificado: '.count($hashes).' archivos coinciden con SHA256SUMS.');
-                if (! $this->option('persist')) {
-                    $data = MonthlyBackupImport::load($dir, $repository, PHP_INT_MAX);
-                    [$state, $valid, $reasons] = MonthlyCaptureRepository::evaluate($data);
-                    $count = array_count_values(array_column($data['nodos'], 'estado'));
-                    $covered = array_keys(array_filter($data['dias'][$data['mes_anterior']]['dias'], fn ($d) => $d['cobertura'] === 'COMPLETA'));
-                    $this->line("Mes anterior {$data['mes_anterior']}, mes actual {$data['mes_actual']}; estado $state, ".($valid ? 'válida' : 'no válida').'.');
-                    $this->line('Nodos: '.json_encode($count).'; días con cobertura en '.$data['mes_anterior'].': '.implode(', ', $covered).'.');
-                    foreach ($reasons as $reason) {
-                        $this->warn($reason);
-                    }
-                    $this->line('Sin escrituras. Use --persist para guardarla.');
-
-                    return self::SUCCESS;
-                }
-                $id = $repository->start('RESGUARDO', mb_substr($dir, 0, 400));
-                try {
-                    $result = $repository->finish($id, MonthlyBackupImport::load($dir, $repository, $id));
-                } catch (Throwable $e) {
-                    $repository->fail($id, 'Importación del resguardo: '.$e->getMessage());
-                    throw $e;
-                }
-                $this->report($id, $result);
+            if ($this->option('ensure')) {
+                $this->ensure($repository, $service, CarbonImmutable::now('UTC'));
 
                 return self::SUCCESS;
             }
-            if (($month = $this->option('reselect')) !== null) {
-                if (! preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', (string) $month)) {
-                    $this->error('El mes debe tener el formato YYYY-MM.');
+            if ($this->option('ensure-current')) {
+                $this->ensureCurrent($repository, $service, CarbonImmutable::now('UTC'));
 
-                    return self::INVALID;
-                }
-                $before = $repository->selection($month);
-                $result = $repository->reselect($month, (bool) $this->option('dry-run'));
-                $this->line('Vigente antes: '.($before === null ? 'ninguna' : 'captura '.$before['id_captura'].' (selección '.$before['id_seleccion'].')').'.');
-                $this->line('Candidata: '.($result['id_captura'] ?? 'ninguna').'. '.$result['motivo']);
-                if ($result['nodos_cambiados'] !== []) {
-                    $this->line('Nodos con «Last Month» distinto: '.implode(', ', $result['nodos_cambiados']).'.');
-                }
-                foreach ($result['problemas'] as $problem) {
-                    $this->warn($problem);
-                }
-                $this->info($result['seleccionada'] ? 'La captura '.$result['id_captura'].' es ahora la vigente de '.$month.'.' : 'No se cambió la selección.');
-
-                return $result['problemas'] === [] ? self::SUCCESS : self::FAILURE;
+                return self::SUCCESS;
             }
-            $this->error('Indique --ensure, --ensure-current, --status, --request, --process, --import-backup o --reselect.');
+            if (($month = $this->option('status')) !== null) {
+                $report = $service->report(MonthlyPeriod::assertMonth((string) $month));
+                $nodes = count($report['nodos']);
+                unset($report['nodos']);
+                $this->line(json_encode($report + ['nodos' => $nodes], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+                return self::SUCCESS;
+            }
+            $this->error('Indique --generate, --generate-from, --request, --process, --ensure, --ensure-current o --status.');
 
             return self::INVALID;
         } catch (Throwable $e) {
-            $this->error('No se completó la captura mensual: '.($e instanceof \RuntimeException ? $e->getMessage() : class_basename($e)));
+            $this->error('No se completó el cálculo mensual: '.($e instanceof \RuntimeException || $e instanceof \InvalidArgumentException ? $e->getMessage() : class_basename($e)));
 
             return self::FAILURE;
         }
     }
 
-    private function ensureCurrent(MonthlyCaptureRepository $repository, CarbonImmutable $now): void
+    private function generate(MonthlyCalculationRepository $repository, MonthlyReportService $service, array $months): int
     {
-        $month = DowntimeDays::localMonth($now);
-        $previous = MonthlyCaptureRunner::previousMonth($month);
-        if ((new MonthlyCapturePlanner($repository, MonthlyReportService::startAt()))->status($previous, $now)['solicitar']) {
-            return; // The closed month has priority; its capture also contains «This Month».
-        }
-        $day = $now->addHours(DowntimeDays::OFFSET_HOURS)->format('Y-m-d');
-        $from = CarbonImmutable::parse($day.' 00:00:00', 'UTC')->subHours(DowntimeDays::OFFSET_HOURS);
-        [$hour, $minute] = array_map('intval', explode(':', MonthlyReportService::startAt()));
-        if ($now->lt($from->addHours($hour)->addMinutes($minute))
-            || $repository->attempts($from, $from->addDay()) !== []
-            || $repository->openRequest() !== null) {
-            return;
-        }
+        $failed = 0;
+        foreach ($months as $month) {
+            try {
+                $service->assertAvailable($month);
+            } catch (\InvalidArgumentException $e) {
+                $this->error("$month: ".$e->getMessage());
+                $failed++;
 
-        $request = $repository->request('PROGRAMADA', null);
-        if ($request['creada']) {
-            $this->info("$month: captura provisional {$request['id']} solicitada para $day.");
-        }
-    }
-
-    /** Quiet when there is nothing to do: it runs every 5 minutes. */
-    private function ensure(MonthlyCaptureRepository $repository, CarbonImmutable $now): void
-    {
-        $planner = new MonthlyCapturePlanner($repository, MonthlyReportService::startAt());
-        $month = MonthlyCaptureRunner::previousMonth(DowntimeDays::localMonth($now));
-        $status = $planner->status($month, $now);
-        if ($status['solicitar']) {
-            $request = $repository->request('PROGRAMADA', null);
-            if ($request['creada']) {
-                $message = "$month: solicitud automática {$request['id']} registrada (intento ".($status['intentos_fallidos'] + 1)
-                    .'; Orion ofrece el mes hasta '.$status['ventana']['hasta'].').';
-                $this->info($message);
-                if ($status['en_riesgo']) {
-                    Log::warning('Disponibilidad mensual: el mes aún no tiene captura validada y Orion dejará de ofrecerlo pronto. '.$message);
-                }
+                continue;
+            }
+            $id = $repository->start($month, 'MANUAL');
+            try {
+                $this->report($id, (new MonthlyCalculationRunner($repository))->run($id), $repository);
+            } catch (Throwable $e) {
+                $this->error("$month: cálculo $id FALLIDA: ".($e instanceof \RuntimeException || $e instanceof \InvalidArgumentException ? $e->getMessage() : class_basename($e)));
+                $failed++;
             }
         }
 
-        // A month that left Orion's window without a validated capture is lost: say it once, loudly.
-        $lost = MonthlyCaptureRunner::previousMonth($month);
-        $marker = storage_path('app/orion-monthly/no-recuperable-'.$lost);
-        if ($planner->status($lost, $now)['estado'] === 'no_recuperable' && ! is_file($marker)) {
-            $message = "Disponibilidad mensual de $lost NO RECUPERABLE: no se obtuvo una captura completa y validada mientras Orion "
-                .'ofrecía ese mes (solo entrega el mes en curso y el anterior).';
-            $this->error($message);
-            Log::error($message);
-            @mkdir(dirname($marker), 0775, true);
-            @file_put_contents($marker, CarbonImmutable::now('UTC')->toIso8601ZuluString().PHP_EOL);
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** Quiet when there is nothing to do: it runs every 5 minutes. */
+    private function ensure(MonthlyCalculationRepository $repository, MonthlyReportService $service, CarbonImmutable $now): void
+    {
+        if ($repository->hasOpen()) {
+            return;
+        }
+        $offset = $service->offsetMinutes();
+        $current = MonthlyPeriod::currentMonth($now, $offset);
+        $closed = $repository->currentByMonth(MonthlyPeriod::range(MonthlyPeriod::firstMonth(), $current));
+        foreach (MonthlyPeriod::range(MonthlyPeriod::firstMonth(), MonthlyPeriod::previousMonth($current)) as $month) {
+            if (isset($closed[$month]) && ! (bool) $closed[$month]->Provisional) {
+                continue;
+            }
+            // Give Orion `start_at` after local midnight to write the last records of the month just ended.
+            [$h, $m] = array_map('intval', explode(':', MonthlyReportService::startAt()));
+            $opens = CarbonImmutable::parse(MonthlyPeriod::nextMonth($month).'-01 00:00:00', 'UTC')->subMinutes($offset)->addHours($h)->addMinutes($m);
+            if ($now->lt($opens)) {
+                return;
+            }
+            $last = $repository->lastFinished($month);
+            if ($last !== null && $last->Estado === 'FALLIDA' && CarbonImmutable::parse($last->FechaFin, 'UTC')->addMinutes(self::RETRY_MINUTES)->gt($now)) {
+                return;
+            }
+            $request = $repository->request($month, 'PROGRAMADA', null);
+            if ($request['creada']) {
+                $this->info("$month: cálculo del mes completo {$request['id']} solicitado.");
+            }
+
+            return;
         }
     }
 
-    private function report(int $id, array $result): void
+    private function ensureCurrent(MonthlyCalculationRepository $repository, MonthlyReportService $service, CarbonImmutable $now): void
     {
-        $this->info("Captura $id: {$result['estado']}, ".($result['valida'] ? 'válida' : 'no válida').", hash {$result['hash']}.");
-        foreach ($result['motivos'] as $reason) {
-            $this->warn($reason);
+        $offset = $service->offsetMinutes();
+        $month = MonthlyPeriod::currentMonth($now, $offset);
+        if ($month < MonthlyPeriod::firstMonth() || $repository->hasOpen()) {
+            return;
         }
-        if ($result['seleccionada']) {
-            $this->info('Es ahora la captura vigente del reporte de su mes anterior. '.($result['motivo_seleccion'] ?? ''));
-        } elseif (($result['motivo_seleccion'] ?? null) !== null) {
-            $this->line('No cambia el reporte de su mes anterior: '.$result['motivo_seleccion']);
+        $day = MonthlyPeriod::local($now, $offset)->format('Y-m-d');
+        $from = CarbonImmutable::parse($day.' 00:00:00', 'UTC')->subMinutes($offset);
+        [$h, $m] = array_map('intval', explode(':', MonthlyReportService::startAt()));
+        if ($now->lt($from->addHours($h)->addMinutes($m)) || $repository->requestedBetween($month, $from, $from->addDay()) !== []) {
+            return;
+        }
+        $request = $repository->request($month, 'PROGRAMADA', null);
+        if ($request['creada']) {
+            $this->info("$month: cálculo provisional {$request['id']} solicitado para $day.");
+        }
+    }
+
+    private function report(int $id, array $result, MonthlyCalculationRepository $repository): void
+    {
+        $c = $repository->find($id);
+        $this->info("{$c->Mes}: cálculo $id {$result['estado']}".($result['provisional'] ? ' (provisional)' : ' (mes completo)')
+            .", {$c->NodosConDatos}/{$c->TotalNodos} nodos con registros, hash {$result['hash']}.");
+        foreach ($c->Advertencias === null ? [] : json_decode($c->Advertencias, true) as $warning) {
+            $this->warn($warning);
         }
     }
 }

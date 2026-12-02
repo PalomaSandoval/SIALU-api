@@ -4,23 +4,41 @@ namespace App\Services\Availability\Monthly;
 
 use Carbon\CarbonImmutable;
 use PhpOffice\PhpWord\Element\Table;
-use PhpOffice\PhpWord\TemplateProcessor;
+use PhpOffice\PhpWord\Element\Text;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-/** Fills the editable Word template with values from a stored monthly report. */
+/**
+ * Fills the editable Word template with values from a stored monthly report (disp-mensual-v2): the day columns and
+ * the last column show availability, with exactly the text shown on screen.
+ *
+ * Template placeholders: ${mes} ${anio} ${alcance} (header; its paragraph is removed for the whole report)
+ * ${fecha} ${hora} ${marcaParcial} ${etiquetaNodos} ${NumeroNodos} ${NodosDisponibles} ${NodosSinDatos} ${periodo}
+ * ${etiquetaDisponibilidad} ${disponibilidadGeneral} ${GRAFICAS} (paragraph removed unless charts are requested)
+ * ${TABLA_REPORTE}. With an area, group or node scope only the rows of that scope are written and the figures above
+ * the table are those of the scope's own summary row. Charts: MonthlyReportCharts.
+ */
 class MonthlyReportPdf
 {
     private const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
     private const TEMPLATE = 'reports/Plantilla Reporte Mensual.docx';
 
-    public static function filename(array $report): string
+    public const MONTH_HEADER = 'Disponibilidad mensual';
+
+    /** e.g. disponibilidad-orion-2026-11.pdf, disponibilidad-orion-2026-11-provisional-grupo-cctv-site.pdf (ASCII only). */
+    public static function filename(array $report, ?MonthlyReportScope $scope = null, bool $charts = false): string
     {
-        return 'disponibilidad-orion-'.$report['mes'].'.pdf';
+        $slug = $scope?->slug() ?? '';
+
+        return 'disponibilidad-orion-'.$report['mes'].($report['provisional'] ? '-provisional' : '').($slug === '' ? '' : '-'.$slug)
+            .($charts ? '-graficas' : '').'.pdf';
     }
 
-    public static function render(array $report): string
+    /** @param  bool  $charts  add the charts before the table (MonthlyReportCharts); without them the PDF is unchanged */
+    public static function render(array $report, ?MonthlyReportScope $scope = null, bool $charts = false): string
     {
+        $scope ??= MonthlyReportScope::general();
         $templatePath = resource_path(self::TEMPLATE);
         if (! is_file($templatePath)) {
             throw new RuntimeException('No se encontró la plantilla de Word del reporte mensual.');
@@ -30,9 +48,27 @@ class MonthlyReportPdf
             throw new RuntimeException('No se pudo crear el directorio temporal del reporte.');
         }
         try {
-            $template = new TemplateProcessor($templatePath);
-            $template->setValues(self::fields($report));
-            $template->setComplexBlock('TABLA_REPORTE', self::table($report));
+            $template = new MonthlyReportTemplate($templatePath);
+            $fields = self::fields($report, $scope);
+            if ($fields['alcance'] === '') {
+                $template->deleteHeaderParagraph('alcance');
+                unset($fields['alcance']);
+            }
+            $subject = $scope->subject() ?? ($report['resumen'][0] ?? null);
+            $general = $subject['disponibilidad'] ?? null;
+            if ($general !== null && is_numeric($general) && bccomp($general, '100', 3) === 0) {
+                $template->setComplexValue('disponibilidadGeneral', new Text($fields['disponibilidadGeneral'],
+                    ['name' => 'Arial', 'size' => 7, 'bold' => true, 'color' => '007A36']));
+                unset($fields['disponibilidadGeneral']);
+            }
+            $template->setValues($fields);
+            if ($charts) {
+                // The whole report gets a chart section of its own; the table then starts on a new page.
+                $template->replaceWithCharts('GRAFICAS', MonthlyReportCharts::build($report, $scope), $scope->type === 'general');
+            } else {
+                $template->deleteParagraph('GRAFICAS');
+            }
+            $template->setComplexBlock('TABLA_REPORTE', self::table($scope->apply($report)));
             $docxPath = $directory.DIRECTORY_SEPARATOR.'reporte.docx';
             $template->saveAs($docxPath);
             unset($template);
@@ -68,53 +104,86 @@ class MonthlyReportPdf
             if ($pdf === false || ! str_starts_with($pdf, '%PDF-')) {
                 throw new RuntimeException('El PDF generado no es válido.');
             }
+
             return $pdf;
         } finally {
             self::removeTemporaryDirectory($directory);
         }
     }
 
-    /** All values come from the stored report; this class does not recalculate availability. */
-    public static function fields(array $report): array
+    /**
+     * All values come from the stored report; this class does not recalculate availability. With a scope, the counts
+     * and availability above the table are those of the scope (its area, group or node row), never the global ones.
+     */
+    public static function fields(array $report, ?MonthlyReportScope $scope = null): array
     {
+        $scope ??= MonthlyReportScope::general();
         [$year, $month] = explode('-', $report['mes']);
-        $capture = $report['captura'];
-        $generated = CarbonImmutable::now('UTC')->addHours(DowntimeDays::OFFSET_HOURS);
-        $general = $report['resumen'][0] ?? null;
-        $count = fn (string $key) => $capture === null ? '—' : (string) $capture['conteos'][$key];
+        $calc = $report['calculo'];
+        $general = $scope->subject() ?? ($report['resumen'][0] ?? null);
+        $counts = $scope->type === 'general' ? ($calc['conteos'] ?? null) : $scope->counts();
+        $offset = $calc === null ? -360 : (int) round((CarbonImmutable::parse($calc['reloj_orion']['local'], 'UTC')->getTimestamp()
+            - CarbonImmutable::parse($calc['reloj_orion']['utc'])->getTimestamp()) / 900) * 15;
+        $generated = CarbonImmutable::now('UTC')->addMinutes($offset);
+        $count = fn (string $key) => $calc === null || $counts === null ? '—' : (string) $counts[$key];
+
         return [
             'mes' => ucfirst(self::MONTHS[(int) $month - 1]), 'anio' => $year,
             'fecha' => $generated->format('d/m/Y'), 'hora' => $generated->format('H:i'),
-            'NumeroNodos' => $count('total'), 'NodosDisponibles' => $count('ok'),
-            'NodosSinDatos' => $count('sin_datos'), 'NodosConError' => $count('error'),
-            'NodosNoConsultados' => $count('no_consultados'),
-            'disponibilidadGeneral' => $general === null || $general['disponibilidad'] === null
-                ? 'Sin datos' : $general['disponibilidad'].' %',
-            'marcaParcial' => ! empty($report['marca_parcial']) ? 'PARCIAL — NO OFICIAL' : '',
+            'NumeroNodos' => $count('total'), 'NodosDisponibles' => $count('con_datos'), 'NodosSinDatos' => $count('sin_datos'),
+            'periodo' => match (true) {
+                $calc === null => '—',
+                $report['provisional'] => self::localText($calc['periodo']['local_desde']).' a '.self::localText($calc['periodo']['local_hasta']).' (provisional)',
+                default => sprintf('01/%s/%s al %02d/%s/%s', $month, $year, $report['dias_mes'], $month, $year),
+            },
+            'alcance' => $scope->description(),
+            'etiquetaNodos' => match ($scope->type) {
+                'area' => 'Nodos del área', 'grupo' => 'Nodos del grupo', 'nodo' => 'Nodos incluidos', default => 'Nodos Totales',
+            },
+            'etiquetaDisponibilidad' => match ($scope->type) {
+                'area' => 'DISPONIBILIDAD DEL ÁREA', 'grupo' => 'DISPONIBILIDAD DEL GRUPO', 'nodo' => 'DISPONIBILIDAD DEL NODO', default => 'DISPONIBILIDAD GENERAL',
+            },
+            'disponibilidadGeneral' => self::percent($general['disponibilidad'] ?? null, 'Sin datos'),
+            'marcaParcial' => $report['provisional'] && $calc !== null ? 'PROVISIONAL — datos hasta el '.self::localText($calc['periodo']['local_hasta']) : '',
         ];
     }
 
     private static function table(array $report): Table
     {
         $days = (int) $report['dias_mes'];
-        $dayWidth = (int) floor((14976 - 950 - 950 - 2200 - 1000) / $days);
-        $widths = array_merge([950, 950, 2200], array_fill(0, $days, $dayWidth), [1000]);
-        $table = new Table(['borderSize' => 3, 'borderColor' => 'A6ADB5', 'cellMargin' => 18, 'layout' => 'fixed']);
+        $fixed = [560, 560, 1250];
+        $last = 760;
+        $dayWidth = (int) floor((14976 - array_sum($fixed) - $last) / $days);
+        $widths = array_merge($fixed, array_fill(0, $days, $dayWidth), [$last]);
+        $table = new Table(['borderSize' => 3, 'borderColor' => 'A6ADB5', 'cellMargin' => 8, 'layout' => 'fixed']);
+        $font = ['name' => 'Arial', 'size' => 6, 'bold' => true, 'color' => 'FFFFFF'];
+        $center = ['spaceAfter' => 0, 'alignment' => 'center'];
+        $head = ['bgColor' => '26364A', 'valign' => 'center'];
+        // A single header row repeats reliably when LibreOffice converts the DOCX to PDF.
+        $table->addRow(null, ['cantSplit' => true, 'tblHeader' => true]);
+        foreach (['Área', 'Grupo', 'Nodo'] as $i => $label) {
+            $table->addCell($widths[$i], $head)->addText($label, $font, ['spaceAfter' => 0]);
+        }
+        for ($day = 1; $day <= $days; $day++) {
+            $table->addCell($dayWidth, $head)->addText((string) $day, $font, $center);
+        }
+        $table->addCell($last, $head)->addText(self::MONTH_HEADER, array_merge($font, ['size' => 5]), $center);
         foreach (self::rows($report) as $row) {
             self::addRow($table, $widths, $row['values'], $row['fill'], $row['bold']);
         }
+
         return $table;
     }
 
     /**
-     * Every row of the PDF table, in order, exactly as written (also used to check a capture before selecting it).
+     * Every body row of the PDF table, after the repeated header, in order.
      *
-     * @return list<array{node_id: ?int, values: list<string>, fill: ?string, bold: bool}>
+     * @return list<array{node_id: ?int, nivel: ?string, values: list<string>, fill: ?string, bold: bool}>
      */
     public static function rows(array $report): array
     {
         $days = (int) $report['dias_mes'];
-        $rows = [['node_id' => null, 'values' => array_map('strval', array_merge(['Área', 'Grupo', 'Nodo'], range(1, $days), ['Disponibilidad mensual'])), 'fill' => 'E6E9EE', 'bold' => true]];
+        $rows = [];
         $nodesByGroup = [];
         foreach ($report['nodos'] as $node) {
             $nodesByGroup[($node['area'] ?? "\0")."\x1F".($node['grupo'] ?? "\0")][] = $node;
@@ -123,14 +192,13 @@ class MonthlyReportPdf
             if ($summary['nivel'] === 'GENERAL') {
                 continue;
             }
-            $area = $summary['area'] ?? 'Sin área';
             $isArea = $summary['nivel'] === 'AREA';
-            $values = [$area, $isArea ? '' : ($summary['grupo'] ?? 'Sin grupo'), $isArea ? 'Resumen del área' : 'Resumen del grupo'];
+            $values = [$summary['area'] ?? 'Sin área', $isArea ? '' : ($summary['grupo'] ?? 'Sin grupo'), $isArea ? 'Resumen del área' : 'Resumen del grupo'];
             for ($day = 1; $day <= $days; $day++) {
-                $values[] = self::dayValue($summary['caidas_por_dia'][$day] ?? null);
+                $values[] = self::dailyAvailability($summary['caida_por_dia'][$day] ?? null);
             }
-            $values[] = self::percent($summary['disponibilidad']);
-            $rows[] = ['node_id' => null, 'values' => $values, 'fill' => $isArea ? 'D9E2EF' : 'EEF2F7', 'bold' => true];
+            $values[] = self::tablePercent($summary['disponibilidad']);
+            $rows[] = ['node_id' => null, 'nivel' => $summary['nivel'], 'values' => $values, 'fill' => $isArea ? 'E3D0EF' : 'D9ECE6', 'bold' => true];
             if ($isArea) {
                 continue;
             }
@@ -138,36 +206,72 @@ class MonthlyReportPdf
                 // Área y grupo se leen en la fila de resumen inmediatamente anterior.
                 $values = ['', '', ($node['nombre'] ?? 'Nodo sin nombre').' #'.$node['node_id']];
                 for ($day = 1; $day <= $days; $day++) {
-                    $values[] = self::dayValue($node['dias'][$day] ?? null);
+                    $values[] = self::dailyAvailability($node['caida_por_dia'][$day] ?? null);
                 }
-                $values[] = match ($node['estado']) {
-                    'ok' => self::percent($node['disponibilidad']),
-                    'sin_datos' => 'Sin datos', 'error' => 'Error', default => 'No consultado',
-                };
-                $rows[] = ['node_id' => (int) $node['node_id'], 'values' => $values, 'fill' => null, 'bold' => false];
+                $values[] = self::tablePercent($node['disponibilidad']);
+                $rows[] = ['node_id' => (int) $node['node_id'], 'nivel' => null, 'values' => $values, 'fill' => null, 'bold' => false];
             }
         }
+
         return $rows;
+    }
+
+    /**
+     * "44.220" → "44.220%"; null → the
+     * no-data text. The screen writes exactly the same text.
+     */
+    public static function percent(?string $value, string $none): string
+    {
+        return $value === null ? $none : $value.'%';
+    }
+
+    public static function tablePercent(?string $value): string
+    {
+        return self::percent($value, 'Sin datos');
+    }
+
+    /** Stored day values are drop percentages; show their complement as availability. */
+    public static function dailyAvailability(?string $drop): string
+    {
+        if ($drop === null) {
+            return 's/d';
+        }
+        $availability = bcsub('100.000', $drop, 3);
+
+        if ($availability === '100.000') {
+            return '';
+        }
+
+        return substr($availability, 0, -2);
     }
 
     private static function addRow(Table $table, array $widths, array $values, ?string $fill = null, bool $bold = false): void
     {
-        $table->addRow(null, ['cantSplit' => true, 'tblHeader' => $values[0] === 'Área']);
+        $table->addRow(null, ['cantSplit' => true]);
         foreach ($values as $index => $value) {
             $cell = $table->addCell($widths[$index], $fill === null ? [] : ['bgColor' => $fill]);
-            $cell->addText((string) $value, ['name' => 'Arial', 'size' => $index < 3 ? 5.5 : 5, 'bold' => $bold],
+            // Arial Narrow keeps availability values inside the narrow day columns.
+            $day = $index >= 3 && $index < count($values) - 1;
+            $monthly = $index === count($values) - 1;
+            $number = str_replace("\u{00A0}%", '', (string) $value);
+            $unavailable = ($day || $monthly) && is_numeric($number) && bccomp($number, '0', 3) === 0;
+            $fullyAvailable = $monthly && is_numeric($number) && bccomp($number, '100', 3) === 0;
+            $size = match (true) { $index < 2 => 5.5, $index === 2 => 6.5, default => 8 };
+            $font = ['name' => $index < 3 ? 'Arial' : 'Arial Narrow', 'size' => $size,
+                'bold' => ($bold && ! $day) || $unavailable || $fullyAvailable];
+            if ($unavailable) {
+                $font['color'] = 'B01818';
+            } elseif ($fullyAvailable) {
+                $font['color'] = '007A36';
+            }
+            $cell->addText((string) $value, $font,
                 ['spaceAfter' => 0, 'alignment' => $index >= 3 ? 'center' : 'left']);
         }
     }
 
-    private static function dayValue(?int $value): string
+    private static function localText(string $local): string
     {
-        return $value === null ? 's/d' : (string) $value;
-    }
-
-    private static function percent(?string $value): string
-    {
-        return $value === null ? 'Sin datos' : $value.' %';
+        return CarbonImmutable::parse($local, 'UTC')->format('d/m/Y H:i');
     }
 
     private static function libreOfficeBinary(): string
@@ -186,6 +290,7 @@ class MonthlyReportPdf
                 return $candidate;
             }
         }
+
         return 'libreoffice';
     }
 
@@ -203,5 +308,4 @@ class MonthlyReportPdf
         }
         rmdir($directory);
     }
-
 }
