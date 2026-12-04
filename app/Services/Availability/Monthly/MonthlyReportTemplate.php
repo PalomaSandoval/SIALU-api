@@ -12,14 +12,42 @@ use PhpOffice\PhpWord\TemplateProcessor;
 final class MonthlyReportTemplate extends TemplateProcessor
 {
     private const EMU_PER_PT = 12700;
+    private const REPORT_TITLE = 'REPORTE MENSUAL DE DISPONIBILIDAD DE INFRAESTRUCTURA TECNOLÓGICA.';
 
     private int $drawingId = 1000;
 
-    /** Removes the header paragraphs that hold ${macro}. */
-    public function deleteHeaderParagraph(string $macro): void
+    /** Replace the fixed title in the Word header for a specific report view. */
+    public function setHeaderTitle(string $title): void
     {
+        $found = false;
         foreach ($this->tempDocumentHeaders as $index => $xml) {
-            $this->tempDocumentHeaders[$index] = (string) preg_replace(self::paragraphPattern($macro), '', $xml);
+            if (! str_contains($xml, self::REPORT_TITLE)) {
+                continue;
+            }
+            $this->tempDocumentHeaders[$index] = str_replace(self::REPORT_TITLE,
+                htmlspecialchars($title, ENT_XML1 | ENT_QUOTES, 'UTF-8'), $xml);
+            $found = true;
+        }
+        if (! $found) {
+            throw new \RuntimeException('No se encontró el título del reporte en la plantilla.');
+        }
+    }
+
+    /** Style the report-view title below the month in navy blue. */
+    public function setHeaderScopeColor(): void
+    {
+        $styled = 0;
+        foreach ($this->tempDocumentHeaders as $index => $xml) {
+            $this->tempDocumentHeaders[$index] = (string) preg_replace_callback(self::paragraphPattern('alcance'),
+                static function (array $match) use (&$styled): string {
+                    $paragraph = (string) preg_replace('#</w:rPr>#', '<w:color w:val="26364A"/></w:rPr>', $match[0], 1, $count);
+                    $styled += $count;
+
+                    return $paragraph;
+                }, $xml, 1);
+        }
+        if ($styled !== 1) {
+            throw new \RuntimeException('No se encontró el estilo del encabezado del reporte.');
         }
     }
 
@@ -27,6 +55,27 @@ final class MonthlyReportTemplate extends TemplateProcessor
     public function deleteParagraph(string $macro): void
     {
         $this->tempDocumentMainPart = (string) preg_replace(self::paragraphPattern($macro), '', $this->tempDocumentMainPart, 1);
+    }
+
+    /** Keep the period and general availability, removing node counts from the areas-only summary. */
+    public function removeNodeCountRows(): void
+    {
+        $removed = 0;
+        $this->tempDocumentMainPart = (string) preg_replace_callback('#<w:tr(?:\s[^>]*)?>.*?</w:tr>#s',
+            static function (array $match) use (&$removed): string {
+                foreach (['${etiquetaNodos}', '${NodosDisponibles}', '${NodosSinDatos}'] as $macro) {
+                    if (str_contains($match[0], $macro)) {
+                        $removed++;
+
+                        return '';
+                    }
+                }
+
+                return $match[0];
+            }, $this->tempDocumentMainPart);
+        if ($removed !== 3) {
+            throw new \RuntimeException('No se encontraron los conteos de nodos en la plantilla.');
+        }
     }
 
     /**

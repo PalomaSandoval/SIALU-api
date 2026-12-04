@@ -1,0 +1,2341 @@
+{
+  "orion": {
+    "camaracasetaentrada": {
+      "name": "Cámara_Caseta_Entrada",
+      "id": "#31",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaracasetasalida": {
+      "name": "Cámara_Caseta_Salida",
+      "id": "#32",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaracasetavigilancia": {
+      "name": "Cámara_Caseta_Vigilancia",
+      "id": "#33",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaracuderecho": {
+      "name": "Cámara_CU_Derecho",
+      "id": "#34",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaracusuba": {
+      "name": "Cámara_CU_SUBA",
+      "id": "#36",
+      "days": {
+        "2": 99.87,
+        "5": 98.977,
+        "6": 99.453,
+        "9": 99.462,
+        "10": 99.866,
+        "11": 99.87,
+        "14": 99.74,
+        "15": 99.462,
+        "16": 99.731,
+        "17": 99.731,
+        "18": 99.336,
+        "19": 38.844,
+        "20": 0.0,
+        "21": 0.0,
+        "22": 0.0,
+        "23": 0.0,
+        "24": 0.0,
+        "25": 0.0,
+        "26": 0.0,
+        "27": 0.0,
+        "28": 0.0,
+        "29": 0.0,
+        "30": 0.0,
+        "31": 0.0
+      },
+      "month": 59.172,
+      "nodata": false,
+      "page": 1
+    },
+    "camaraeste": {
+      "name": "Cámara_Este",
+      "id": "#37",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camarafcpys": {
+      "name": "Cámara_FCPyS",
+      "id": "#63",
+      "days": {
+        "31": 99.597
+      },
+      "month": 99.987,
+      "nodata": false,
+      "page": 1
+    },
+    "camaranorte": {
+      "name": "Cámara_Norte",
+      "id": "#39",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaraoeste": {
+      "name": "Cámara_Oeste",
+      "id": "#38",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camarasalidamantenimiento": {
+      "name": "Cámara_Salida_Mantenimiento",
+      "id": "#41",
+      "days": {
+        "1": 57.361
+      },
+      "month": 98.625,
+      "nodata": false,
+      "page": 1
+    },
+    "camarasalidateatroh": {
+      "name": "Cámara_Salida_TeatroH",
+      "id": "#42",
+      "days": {
+        "7": 98.656,
+        "16": 99.866
+      },
+      "month": 99.952,
+      "nodata": false,
+      "page": 1
+    },
+    "camarastuach": {
+      "name": "Cámara_STUACH",
+      "id": "#43",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camarasur": {
+      "name": "Cámara_Sur",
+      "id": "#44",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "grabadoracampusi": {
+      "name": "Grabadora_Campus I",
+      "id": "#77",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "camaracufca": {
+      "name": "Cámara_CU_FCA",
+      "id": "#35",
+      "days": {
+        "9": 99.583,
+        "12": 99.597,
+        "26": 99.731,
+        "30": 99.731
+      },
+      "month": 99.956,
+      "nodata": false,
+      "page": 1
+    },
+    "grabadorarectoria": {
+      "name": "Grabadora_Rectoría",
+      "id": "#78",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "bdorion": {
+      "name": "BD_ORION",
+      "id": "#89",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "bestel": {
+      "name": "Bestel",
+      "id": "#14",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "checadormba": {
+      "name": "CHECADOR_MBA",
+      "id": "#165",
+      "days": {
+        "7": 98.656,
+        "31": 84.525
+      },
+      "month": 99.457,
+      "nodata": false,
+      "page": 1
+    },
+    "chupacabras": {
+      "name": "chupacabras",
+      "id": "#24",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "kms2014": {
+      "name": "KMS2014",
+      "id": "#29",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "panmanagement": {
+      "name": "PAN_Management",
+      "id": "#84",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "routertiuachmx": {
+      "name": "router.ti.uach.mx",
+      "id": "#15",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "swcert3150": {
+      "name": "Sw_Cert_3.150",
+      "id": "#57",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "swcert3151": {
+      "name": "Sw_Cert_3.151",
+      "id": "#58",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "swcert3750": {
+      "name": "Sw_Cert_3750",
+      "id": "#59",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 1
+    },
+    "swcgti10gb": {
+      "name": "Sw_CGTI_10GB",
+      "id": "#93",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swcgticisconuevouachmx": {
+      "name": "Sw_CGTI_Cisco_Nuevo.uach.mx",
+      "id": "#194",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 2
+    },
+    "swcgtifo": {
+      "name": "Sw_CGTI_FO",
+      "id": "#92",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swffyl": {
+      "name": "Sw_FFyL",
+      "id": "#156",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swsindicatos": {
+      "name": "Sw_Sindicatos",
+      "id": "#28",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "checadorestadio": {
+      "name": "CHECADOR_ESTADIO",
+      "id": "#164",
+      "days": {
+        "3": 99.462,
+        "25": 99.731,
+        "29": 99.731
+      },
+      "month": 99.965,
+      "nodata": false,
+      "page": 2
+    },
+    "cufccf": {
+      "name": "CU_FCCF",
+      "id": "#191",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 2
+    },
+    "cufing": {
+      "name": "CU_FING",
+      "id": "#190",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 2
+    },
+    "swcampusnvo10gb": {
+      "name": "Sw_Campus_Nvo_10GB",
+      "id": "#52",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swfca": {
+      "name": "Sw_FCA",
+      "id": "#18",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swfinguachmx": {
+      "name": "Sw_Fing.uach.mx",
+      "id": "#172",
+      "days": {
+        "26": 99.731
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 2
+    },
+    "swfzoo": {
+      "name": "Sw_FZoo",
+      "id": "#48",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swmuseol3": {
+      "name": "Sw_Museo_L3",
+      "id": "#54",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swrectoria": {
+      "name": "Sw_Rectoria",
+      "id": "#23",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "pfsensecuauhtemocuachmx": {
+      "name": "pfSense-cuauhtemoc.uach.mx",
+      "id": "#167",
+      "days": {
+        "4": 99.731,
+        "5": 99.722,
+        "8": 99.731,
+        "9": 99.731,
+        "10": 99.731,
+        "16": 99.722,
+        "17": 99.471,
+        "29": 99.866,
+        "31": 99.328
+      },
+      "month": 99.904,
+      "nodata": false,
+      "page": 2
+    },
+    "pfsensedeliciasuachmx": {
+      "name": "pfSense-delicias.uach.mx",
+      "id": "#170",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "pfsensecamargouachmx": {
+      "name": "PfSense_Camargo.uach.mx",
+      "id": "#169",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyfcpys": {
+      "name": "Proxy_FCPyS",
+      "id": "#76",
+      "days": {
+        "28": 4.167,
+        "29": 0.0,
+        "30": 0.0,
+        "31": 0.0
+      },
+      "month": 87.231,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyfzye": {
+      "name": "Proxy_FZyE",
+      "id": "#183",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyrfacampus1": {
+      "name": "Proxy_RFA_Campus1",
+      "id": "#85",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyrfafca": {
+      "name": "Proxy_RFA_FCA",
+      "id": "#179",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyrfaparraluachmx": {
+      "name": "Proxy_RFA_Parral.uach.mx",
+      "id": "#168",
+      "days": {
+        "24": 99.731
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 2
+    },
+    "proxyrfarectoria": {
+      "name": "Proxy_RFA_Rectoría",
+      "id": "#87",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "chamizalfcpysuachmx": {
+      "name": "chamizal.fcpys.uach.mx",
+      "id": "#159",
+      "days": {
+        "28": 99.866,
+        "29": 99.866
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 2
+    },
+    "cufcpys": {
+      "name": "CU_FCPyS",
+      "id": "#189",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 2
+    },
+    "swfaciateccuauhtemoc": {
+      "name": "Sw_Faciatec_Cuauhtémoc",
+      "id": "#91",
+      "days": {
+        "4": 99.866,
+        "5": 99.861,
+        "17": 92.809,
+        "31": 99.328
+      },
+      "month": 99.738,
+      "nodata": false,
+      "page": 2
+    },
+    "swfcadeliciasl3": {
+      "name": "Sw_FCA_Delicias_L3",
+      "id": "#56",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swfei": {
+      "name": "Sw_FEI",
+      "id": "#55",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 2
+    },
+    "swinternocuauhtemoc": {
+      "name": "Sw_Interno_Cuauhtémoc",
+      "id": "#171",
+      "days": {
+        "4": 99.731,
+        "5": 99.861,
+        "17": 92.773,
+        "29": 99.731,
+        "31": 99.444
+      },
+      "month": 99.727,
+      "nodata": false,
+      "page": 2
+    },
+    "aceptados2uachmx": {
+      "name": "aceptados2.uach.mx",
+      "id": "#81",
+      "days": {
+        "10": 98.99
+      },
+      "month": 99.967,
+      "nodata": false,
+      "page": 3
+    },
+    "acollabtestuachmx": {
+      "name": "acollab-test.uach.mx",
+      "id": "#70",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "buzonuachmx": {
+      "name": "buzon.uach.mx",
+      "id": "#62",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "copaes": {
+      "name": "COPAES",
+      "id": "#65",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "esxi0": {
+      "name": "EsXi_0",
+      "id": "#66",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "esxi2": {
+      "name": "EsXi_2",
+      "id": "#68",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "esxi3": {
+      "name": "EsXi_3",
+      "id": "#69",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "huesped2uachmx": {
+      "name": "huesped2.uach.mx",
+      "id": "#79",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "iuachuachmx": {
+      "name": "iuach.uach.mx",
+      "id": "#82",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "tpuachmx": {
+      "name": "tp.uach.mx",
+      "id": "#80",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "1482290206": {
+      "name": "148.229.0.206",
+      "id": "#153",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "alebrije": {
+      "name": "Alebrije",
+      "id": "#147",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "cancerbero": {
+      "name": "Cancerbero",
+      "id": "#137",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "carnetsuaeuachmx": {
+      "name": "carnet.suae.uach.mx",
+      "id": "#123",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "celluachmx": {
+      "name": "cell.uach.mx",
+      "id": "#118",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "cherokeeaulasuachmx": {
+      "name": "cherokee.aulas.uach.mx",
+      "id": "#126",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "ciclope": {
+      "name": "Ciclope",
+      "id": "#136",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "dnsuachmx": {
+      "name": "dns.uach.mx",
+      "id": "#3",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "duende": {
+      "name": "Duende",
+      "id": "#143",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "elservidordelcecad": {
+      "name": "ElservidordelCECAD",
+      "id": "#148",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "escila": {
+      "name": "Escila",
+      "id": "#127",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "eva2": {
+      "name": "EVA2",
+      "id": "#133",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "eva3": {
+      "name": "EVA3",
+      "id": "#135",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "fenrir": {
+      "name": "Fenrir",
+      "id": "#142",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "fichasuachmx": {
+      "name": "fichas.uach.mx",
+      "id": "#111",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "gollum": {
+      "name": "Gollum",
+      "id": "#144",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "ida": {
+      "name": "Ida",
+      "id": "#128",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "kamisamauachmx": {
+      "name": "kamisama.uach.mx",
+      "id": "#108",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "kraken": {
+      "name": "Kraken",
+      "id": "#131",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "licantropo": {
+      "name": "Licántropo",
+      "id": "#110",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "majinbuuachmx": {
+      "name": "majinbu.uach.mx",
+      "id": "#113",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "manticora": {
+      "name": "Manticora",
+      "id": "#138",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "minos": {
+      "name": "Minos",
+      "id": "#121",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "minotauro": {
+      "name": "Minotauro",
+      "id": "#140",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "monitoreotiuachmx": {
+      "name": "monitoreo.ti.uach.mx",
+      "id": "#114",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "namekuachmx": {
+      "name": "namek.uach.mx",
+      "id": "#124",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "nappa": {
+      "name": "Nappa",
+      "id": "#120",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 3
+    },
+    "nessie": {
+      "name": "Nessie",
+      "id": "#130",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "nuveuachmx": {
+      "name": "nuve.uach.mx",
+      "id": "#125",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "ondina": {
+      "name": "Ondina",
+      "id": "#149",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "pitufo": {
+      "name": "Pitufo",
+      "id": "#145",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "proxy3uachmx": {
+      "name": "proxy3.uach.mx",
+      "id": "#122",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "raditz": {
+      "name": "Raditz",
+      "id": "#152",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "revistascientificas": {
+      "name": "revistas_cientificas",
+      "id": "#181",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "rojas": {
+      "name": "Rojas",
+      "id": "#116",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "salamandra": {
+      "name": "Salamandra",
+      "id": "#155",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "servidor097": {
+      "name": "Servidor_097",
+      "id": "#117",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "silfo": {
+      "name": "Silfo",
+      "id": "#154",
+      "days": {
+        "5": 99.462
+      },
+      "month": 99.983,
+      "nodata": false,
+      "page": 4
+    },
+    "srv095": {
+      "name": "Srv_095",
+      "id": "#139",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "timel": {
+      "name": "Timel",
+      "id": "#146",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "tory": {
+      "name": "Tory",
+      "id": "#150",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 4
+    },
+    "tritonuachmx": {
+      "name": "triton.uach.mx",
+      "id": "#112",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "uachihuachmx": {
+      "name": "uachih.uach.mx",
+      "id": "#51",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "vegeta": {
+      "name": "Vegeta",
+      "id": "#129",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "xipetotec": {
+      "name": "Xipetotec",
+      "id": "#151",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "zayas": {
+      "name": "Zayas",
+      "id": "#115",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "apfacodoncafe": {
+      "name": "AP_FacOdon_cafe",
+      "id": "#60",
+      "days": {
+        "17": 99.194
+      },
+      "month": 99.974,
+      "nodata": false,
+      "page": 4
+    },
+    "refrigeracioncampusi": {
+      "name": "Refrigeración_Campus I",
+      "id": "#88",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swcuddppal": {
+      "name": "sw-cudd-ppal",
+      "id": "#196",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 4
+    },
+    "swauditoriainterna": {
+      "name": "Sw_AuditoriaInterna",
+      "id": "#99",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swcecad": {
+      "name": "Sw_CECAD",
+      "id": "#64",
+      "days": {
+        "31": 99.597
+      },
+      "month": 99.987,
+      "nodata": false,
+      "page": 4
+    },
+    "swconstruccion": {
+      "name": "Sw_Construcción",
+      "id": "#102",
+      "days": {
+        "2": 97.03
+      },
+      "month": 99.904,
+      "nodata": false,
+      "page": 4
+    },
+    "swconstruccioncarnetcidedalton": {
+      "name": "Sw_Construcción,Carnet,CIDE,Dalton",
+      "id": "#46",
+      "days": {
+        "2": 97.03
+      },
+      "month": 99.904,
+      "nodata": false,
+      "page": 4
+    },
+    "swdiplomadoconfucioidiomas": {
+      "name": "Sw_Diplomado_Confucio_Idiomas",
+      "id": "#103",
+      "days": {
+        "1": 99.861,
+        "2": 96.891,
+        "6": 99.866,
+        "10": 99.731,
+        "12": 99.722,
+        "13": 99.462,
+        "17": 99.731,
+        "21": 99.722,
+        "22": 99.731,
+        "31": 99.731
+      },
+      "month": 99.821,
+      "nodata": false,
+      "page": 4
+    },
+    "swdiracademica": {
+      "name": "Sw_Dir_Academica",
+      "id": "#19",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swdiracademicauachmx": {
+      "name": "Sw_Dir_Academica.uach.mx",
+      "id": "#163",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swdrt": {
+      "name": "Sw_DRT",
+      "id": "#21",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swfacderecho": {
+      "name": "Sw_Fac_Derecho",
+      "id": "#20",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 4
+    },
+    "swfacartes": {
+      "name": "Sw_FacArtes",
+      "id": "#22",
+      "days": {
+        "7": 98.925,
+        "16": 99.731
+      },
+      "month": 99.957,
+      "nodata": false,
+      "page": 4
+    },
+    "swfaciatec": {
+      "name": "Sw_FACIATEC",
+      "id": "#5",
+      "days": {
+        "18": 75.806,
+        "19": 65.694,
+        "31": 99.731
+      },
+      "month": 98.104,
+      "nodata": false,
+      "page": 4
+    },
+    "swfaciatecppal": {
+      "name": "Sw_FACIATEC_Ppal",
+      "id": "#4",
+      "days": {
+        "18": 75.806,
+        "19": 65.833
+      },
+      "month": 98.117,
+      "nodata": false,
+      "page": 4
+    },
+    "swodontologia": {
+      "name": "Sw_Odontologia",
+      "id": "#27",
+      "days": {
+        "17": 99.194
+      },
+      "month": 99.974,
+      "nodata": false,
+      "page": 4
+    },
+    "swplaneacionfcpysdipext": {
+      "name": "Sw_Planeación_FCPyS_DIPExt",
+      "id": "#104",
+      "days": {
+        "31": 99.866
+      },
+      "month": 99.996,
+      "nodata": false,
+      "page": 4
+    },
+    "swposgradofderecho": {
+      "name": "Sw_Posgrado_FDerecho",
+      "id": "#94",
+      "days": {
+        "15": 44.758,
+        "16": 65.53
+      },
+      "month": 97.106,
+      "nodata": false,
+      "page": 4
+    },
+    "swsubaanalisis": {
+      "name": "Sw_SUBA_Analisis",
+      "id": "#98",
+      "days": {
+        "2": 99.87,
+        "5": 98.977,
+        "6": 99.453,
+        "9": 99.462,
+        "10": 99.866,
+        "11": 99.87,
+        "14": 99.74,
+        "15": 99.462,
+        "16": 99.731,
+        "17": 99.731,
+        "18": 99.336,
+        "19": 99.328,
+        "21": 99.471,
+        "22": 99.621,
+        "23": 99.866,
+        "24": 99.731,
+        "26": 99.861,
+        "28": 99.747,
+        "31": 97.307
+      },
+      "month": 99.691,
+      "nodata": false,
+      "page": 5
+    },
+    "ups1": {
+      "name": "UPS_1",
+      "id": "#50",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "ups2": {
+      "name": "UPS_2",
+      "id": "#49",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swestadioolimpico": {
+      "name": "Sw_Estadio_Olimpico",
+      "id": "#47",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swfacmedicina": {
+      "name": "Sw_Fac_Medicina",
+      "id": "#106",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swfcq": {
+      "name": "Sw_FCQ",
+      "id": "#71",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swfeyn": {
+      "name": "Sw_FEyN",
+      "id": "#157",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swartesparral": {
+      "name": "Sw_Artes_Parral",
+      "id": "#188",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 5
+    },
+    "swcuauhadmin": {
+      "name": "Sw_Cuauh_Admin",
+      "id": "#184",
+      "days": {
+        "4": 99.861,
+        "17": 92.773,
+        "29": 99.731,
+        "31": 99.444
+      },
+      "month": 99.736,
+      "nodata": false,
+      "page": 5
+    },
+    "swcuauhbiblio": {
+      "name": "Sw_Cuauh_Biblio",
+      "id": "#185",
+      "days": {
+        "4": 99.731,
+        "5": 99.731,
+        "8": 99.722,
+        "9": 99.866,
+        "17": 92.773,
+        "29": 99.731,
+        "31": 99.444
+      },
+      "month": 99.71,
+      "nodata": false,
+      "page": 5
+    },
+    "swcuauhtemoc253": {
+      "name": "Sw_Cuauhtemoc_253",
+      "id": "#186",
+      "days": {
+        "17": 92.773,
+        "29": 99.731,
+        "31": 99.444
+      },
+      "month": 99.74,
+      "nodata": false,
+      "page": 5
+    },
+    "swfcaparral": {
+      "name": "Sw_FCA_Parral",
+      "id": "#74",
+      "days": {
+        "24": 99.731
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 5
+    },
+    "swfcayf": {
+      "name": "Sw_FCAyF",
+      "id": "#175",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "enlacefzoo": {
+      "name": "Enlace_FZoo",
+      "id": "#182",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swbibliotecadessalud": {
+      "name": "Sw_Biblioteca_DES_Salud",
+      "id": "#100",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swbibliotecaingenierias": {
+      "name": "Sw_Biblioteca_Ingenierías",
+      "id": "#101",
+      "days": {
+        "10": 48.925,
+        "11": 0.0,
+        "12": 0.0,
+        "13": 0.0,
+        "14": 0.0,
+        "15": 0.0,
+        "16": 56.989
+      },
+      "month": 80.836,
+      "nodata": false,
+      "page": 5
+    },
+    "swfacingenieria": {
+      "name": "Sw_Fac.Ingeniería",
+      "id": "#105",
+      "days": {
+        "26": 99.722
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 5
+    },
+    "swfacmedicinacentro": {
+      "name": "Sw_FacMedicina_Centro",
+      "id": "#73",
+      "days": {
+        "30": 99.731
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 5
+    },
+    "swfccf": {
+      "name": "Sw_FCCF",
+      "id": "#75",
+      "days": {
+        "26": 99.731
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 5
+    },
+    "swrectoria2": {
+      "name": "Sw_Rectoría_2",
+      "id": "#96",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swrectoriaadmin": {
+      "name": "Sw_Rectoría_Admin",
+      "id": "#95",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "swrectoriasriagral": {
+      "name": "Sw_Rectoría_SriaGral",
+      "id": "#97",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "cgtivoiceserver": {
+      "name": "cgtivoiceserver",
+      "id": "#16",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "conmutadorfing": {
+      "name": "ConmutadorFIng",
+      "id": "#45",
+      "days": {
+        "26": 67.876,
+        "27": 0.0,
+        "28": 0.0,
+        "29": 0.0,
+        "30": 0.0,
+        "31": 0.0
+      },
+      "month": 82.835,
+      "nodata": false,
+      "page": 5
+    },
+    "servidorvozfcayf": {
+      "name": "Servidor_Voz_FCAyF",
+      "id": "#90",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 5
+    },
+    "dsibl11": {
+      "name": "DSIBL11",
+      "id": "#7",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsibl7": {
+      "name": "DSIBL7",
+      "id": "#178",
+      "days": {
+        "10": 99.462
+      },
+      "month": 99.983,
+      "nodata": false,
+      "page": 6
+    },
+    "dsibl9": {
+      "name": "DSIBL9",
+      "id": "#177",
+      "days": {
+        "11": 99.722
+      },
+      "month": 99.991,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidl2": {
+      "name": "DSIDL2",
+      "id": "#6",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr1": {
+      "name": "DSIDR1",
+      "id": "#176",
+      "days": {
+        "11": 96.541
+      },
+      "month": 99.888,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr2": {
+      "name": "DSIDR2",
+      "id": "#8",
+      "days": {
+        "11": 99.722,
+        "19": 99.731
+      },
+      "month": 99.982,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr3": {
+      "name": "DSIDR3",
+      "id": "#174",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr4": {
+      "name": "DSIDR4",
+      "id": "#13",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr6": {
+      "name": "DSIDR6",
+      "id": "#10",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsidr7": {
+      "name": "DSIDR7",
+      "id": "#192",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 6
+    },
+    "dsidr9": {
+      "name": "DSIDR9",
+      "id": "#173",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "dsist1": {
+      "name": "DSIST1",
+      "id": "#193",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 6
+    },
+    "swdsi1": {
+      "name": "Sw_DSI_1",
+      "id": "#25",
+      "days": {},
+      "month": null,
+      "nodata": false,
+      "page": 6
+    },
+    "swdmznexus": {
+      "name": "Sw_DMZ_Nexus",
+      "id": "#187",
+      "days": {},
+      "month": null,
+      "nodata": true,
+      "page": 6
+    }
+  },
+  "avail": {
+    "1482290206": {
+      "name": "148.229.0.206",
+      "month": 100.0,
+      "page": 1
+    },
+    "aceptados2uachmx": {
+      "name": "aceptados2.uach.mx",
+      "month": 99.97,
+      "page": 1
+    },
+    "acollabtestuachmx": {
+      "name": "acollab-test.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "alebrije": {
+      "name": "Alebrije",
+      "month": 100.0,
+      "page": 1
+    },
+    "apfacodoncafe": {
+      "name": "AP_FacOdon_cafe",
+      "month": 99.97,
+      "page": 1
+    },
+    "bdorion": {
+      "name": "BD_ORION",
+      "month": 100.0,
+      "page": 1
+    },
+    "bestel": {
+      "name": "Bestel",
+      "month": 100.0,
+      "page": 1
+    },
+    "buzonuachmx": {
+      "name": "buzon.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaracasetaentrada": {
+      "name": "Cámara_Caseta_Entrada",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaracasetasalida": {
+      "name": "Cámara_Caseta_Salida",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaracasetavigilancia": {
+      "name": "Cámara_Caseta_Vigilancia",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaracuderecho": {
+      "name": "Cámara_CU_Derecho",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaracufca": {
+      "name": "Cámara_CU_FCA",
+      "month": 99.96,
+      "page": 1
+    },
+    "camaracusuba": {
+      "name": "Cámara_CU_SUBA",
+      "month": 59.17,
+      "page": 1
+    },
+    "camaraeste": {
+      "name": "Cámara_Este",
+      "month": 100.0,
+      "page": 1
+    },
+    "camarafcpys": {
+      "name": "Cámara_FCPyS",
+      "month": 99.99,
+      "page": 1
+    },
+    "camaranorte": {
+      "name": "Cámara_Norte",
+      "month": 100.0,
+      "page": 1
+    },
+    "camaraoeste": {
+      "name": "Cámara_Oeste",
+      "month": 100.0,
+      "page": 1
+    },
+    "camarasalidamantenimiento": {
+      "name": "Cámara_Salida_Mantenimiento",
+      "month": 98.62,
+      "page": 1
+    },
+    "camarasalidateatroh": {
+      "name": "Cámara_Salida_TeatroH",
+      "month": 99.95,
+      "page": 1
+    },
+    "camarastuach": {
+      "name": "Cámara_STUACH",
+      "month": 100.0,
+      "page": 1
+    },
+    "camarasur": {
+      "name": "Cámara_Sur",
+      "month": 100.0,
+      "page": 1
+    },
+    "cancerbero": {
+      "name": "Cancerbero",
+      "month": 100.0,
+      "page": 1
+    },
+    "carnetsuaeuachmx": {
+      "name": "carnet.suae.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "celluachmx": {
+      "name": "cell.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "cgtivoiceserver": {
+      "name": "cgtivoiceserver",
+      "month": 100.0,
+      "page": 1
+    },
+    "chamizalfcpysuachmx": {
+      "name": "chamizal.fcpys.uach.mx",
+      "month": 99.99,
+      "page": 1
+    },
+    "checadorestadio": {
+      "name": "CHECADOR_ESTADIO",
+      "month": 99.97,
+      "page": 1
+    },
+    "checadormba": {
+      "name": "CHECADOR_MBA",
+      "month": 99.46,
+      "page": 1
+    },
+    "cherokeeaulasuachmx": {
+      "name": "cherokee.aulas.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "chupacabras": {
+      "name": "chupacabras",
+      "month": 100.0,
+      "page": 1
+    },
+    "ciclope": {
+      "name": "Ciclope",
+      "month": 100.0,
+      "page": 1
+    },
+    "conmutadorfing": {
+      "name": "ConmutadorFIng",
+      "month": 82.83,
+      "page": 1
+    },
+    "copaes": {
+      "name": "COPAES",
+      "month": 100.0,
+      "page": 1
+    },
+    "dnsuachmx": {
+      "name": "dns.uach.mx",
+      "month": 100.0,
+      "page": 1
+    },
+    "dsibl11": {
+      "name": "DSIBL11",
+      "month": 100.0,
+      "page": 1
+    },
+    "dsibl7": {
+      "name": "DSIBL7",
+      "month": 99.98,
+      "page": 1
+    },
+    "dsibl9": {
+      "name": "DSIBL9",
+      "month": 99.99,
+      "page": 1
+    },
+    "dsidl2": {
+      "name": "DSIDL2",
+      "month": 100.0,
+      "page": 1
+    },
+    "dsidr1": {
+      "name": "DSIDR1",
+      "month": 99.89,
+      "page": 1
+    },
+    "dsidr2": {
+      "name": "DSIDR2",
+      "month": 99.98,
+      "page": 1
+    },
+    "dsidr3": {
+      "name": "DSIDR3",
+      "month": 100.0,
+      "page": 1
+    },
+    "dsidr4": {
+      "name": "DSIDR4",
+      "month": 100.0,
+      "page": 1
+    },
+    "dsidr6": {
+      "name": "DSIDR6",
+      "month": 100.0,
+      "page": 2
+    },
+    "dsidr9": {
+      "name": "DSIDR9",
+      "month": 100.0,
+      "page": 2
+    },
+    "duende": {
+      "name": "Duende",
+      "month": 100.0,
+      "page": 2
+    },
+    "elservidordelcecad": {
+      "name": "ElservidordelCECAD",
+      "month": 100.0,
+      "page": 2
+    },
+    "enlacefzoo": {
+      "name": "Enlace_FZoo",
+      "month": 100.0,
+      "page": 2
+    },
+    "escila": {
+      "name": "Escila",
+      "month": 100.0,
+      "page": 2
+    },
+    "esxi0": {
+      "name": "EsXi_0",
+      "month": 100.0,
+      "page": 2
+    },
+    "esxi2": {
+      "name": "EsXi_2",
+      "month": 100.0,
+      "page": 2
+    },
+    "esxi3": {
+      "name": "EsXi_3",
+      "month": 100.0,
+      "page": 2
+    },
+    "eva2": {
+      "name": "EVA2",
+      "month": 100.0,
+      "page": 2
+    },
+    "eva3": {
+      "name": "EVA3",
+      "month": 100.0,
+      "page": 2
+    },
+    "fenrir": {
+      "name": "Fenrir",
+      "month": 100.0,
+      "page": 2
+    },
+    "fichasuachmx": {
+      "name": "fichas.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "gollum": {
+      "name": "Gollum",
+      "month": 100.0,
+      "page": 2
+    },
+    "grabadoracampusi": {
+      "name": "Grabadora_Campus I",
+      "month": 100.0,
+      "page": 2
+    },
+    "grabadorarectoria": {
+      "name": "Grabadora_Rectoría",
+      "month": 100.0,
+      "page": 2
+    },
+    "huesped2uachmx": {
+      "name": "huesped2.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "ida": {
+      "name": "Ida",
+      "month": 100.0,
+      "page": 2
+    },
+    "iuachuachmx": {
+      "name": "iuach.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "kamisamauachmx": {
+      "name": "kamisama.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "kms2014": {
+      "name": "KMS2014",
+      "month": 100.0,
+      "page": 2
+    },
+    "kraken": {
+      "name": "Kraken",
+      "month": 100.0,
+      "page": 2
+    },
+    "licantropo": {
+      "name": "Licántropo",
+      "month": 100.0,
+      "page": 2
+    },
+    "majinbuuachmx": {
+      "name": "majinbu.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "manticora": {
+      "name": "Manticora",
+      "month": 100.0,
+      "page": 2
+    },
+    "minos": {
+      "name": "Minos",
+      "month": 100.0,
+      "page": 2
+    },
+    "minotauro": {
+      "name": "Minotauro",
+      "month": 100.0,
+      "page": 2
+    },
+    "monitoreotiuachmx": {
+      "name": "monitoreo.ti.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "montireoprueba": {
+      "name": "Montireo_prueba",
+      "month": 0.0,
+      "page": 2
+    },
+    "namekuachmx": {
+      "name": "namek.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "nappa": {
+      "name": "Nappa",
+      "month": 100.0,
+      "page": 2
+    },
+    "nessie": {
+      "name": "Nessie",
+      "month": 100.0,
+      "page": 2
+    },
+    "nuveuachmx": {
+      "name": "nuve.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "ondina": {
+      "name": "Ondina",
+      "month": 100.0,
+      "page": 2
+    },
+    "panmanagement": {
+      "name": "PAN_Management",
+      "month": 100.0,
+      "page": 2
+    },
+    "pfsensecamargouachmx": {
+      "name": "PfSense_Camargo.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "pfsensecuauhtemocuachmx": {
+      "name": "pfSense-cuauhtemoc.uach.mx",
+      "month": 99.9,
+      "page": 2
+    },
+    "pfsensedeliciasuachmx": {
+      "name": "pfSense-delicias.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "pitufo": {
+      "name": "Pitufo",
+      "month": 100.0,
+      "page": 2
+    },
+    "proxyfcpys": {
+      "name": "Proxy_FCPyS",
+      "month": 87.23,
+      "page": 2
+    },
+    "proxyfzye": {
+      "name": "Proxy_FZyE",
+      "month": 100.0,
+      "page": 2
+    },
+    "proxyrfacampus1": {
+      "name": "Proxy_RFA_Campus1",
+      "month": 100.0,
+      "page": 2
+    },
+    "proxyrfafca": {
+      "name": "Proxy_RFA_FCA",
+      "month": 100.0,
+      "page": 2
+    },
+    "proxyrfaparraluachmx": {
+      "name": "Proxy_RFA_Parral.uach.mx",
+      "month": 99.99,
+      "page": 2
+    },
+    "proxyrfarectoria": {
+      "name": "Proxy_RFA_Rectoría",
+      "month": 100.0,
+      "page": 2
+    },
+    "proxy3uachmx": {
+      "name": "proxy3.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "raditz": {
+      "name": "Raditz",
+      "month": 100.0,
+      "page": 2
+    },
+    "refrigeracioncampusi": {
+      "name": "Refrigeración_Campus I",
+      "month": 100.0,
+      "page": 2
+    },
+    "revistascientificas": {
+      "name": "revistas_cientificas",
+      "month": 100.0,
+      "page": 2
+    },
+    "rojas": {
+      "name": "Rojas",
+      "month": 100.0,
+      "page": 2
+    },
+    "routertiuachmx": {
+      "name": "router.ti.uach.mx",
+      "month": 100.0,
+      "page": 2
+    },
+    "salamandra": {
+      "name": "Salamandra",
+      "month": 100.0,
+      "page": 2
+    },
+    "servidor097": {
+      "name": "Servidor_097",
+      "month": 100.0,
+      "page": 2
+    },
+    "servidorvozfcayf": {
+      "name": "Servidor_Voz_FCAyF",
+      "month": 100.0,
+      "page": 2
+    },
+    "silfo": {
+      "name": "Silfo",
+      "month": 99.98,
+      "page": 2
+    },
+    "srv095": {
+      "name": "Srv_095",
+      "month": 100.0,
+      "page": 2
+    },
+    "swauditoriainterna": {
+      "name": "Sw_AuditoriaInterna",
+      "month": 100.0,
+      "page": 2
+    },
+    "swbibliotecadessalud": {
+      "name": "Sw_Biblioteca_DES_Salud",
+      "month": 100.0,
+      "page": 2
+    },
+    "swbibliotecaingenierias": {
+      "name": "Sw_Biblioteca_Ingenierías",
+      "month": 80.84,
+      "page": 2
+    },
+    "swcampusnvo10gb": {
+      "name": "Sw_Campus_Nvo_10GB",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcecad": {
+      "name": "Sw_CECAD",
+      "month": 99.99,
+      "page": 3
+    },
+    "swcert3150": {
+      "name": "Sw_Cert_3.150",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcert3151": {
+      "name": "Sw_Cert_3.151",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcert3750": {
+      "name": "Sw_Cert_3750",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcgti10gb": {
+      "name": "Sw_CGTI_10GB",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcgti25333": {
+      "name": "Sw_CGTI_253.33",
+      "month": 100.0,
+      "page": 3
+    },
+    "swcgtifo": {
+      "name": "Sw_CGTI_FO",
+      "month": 100.0,
+      "page": 3
+    },
+    "swconstruccion": {
+      "name": "Sw_Construcción",
+      "month": 99.9,
+      "page": 3
+    },
+    "swconstruccioncarnetcidedalton": {
+      "name": "Sw_Construcción,Carnet,CIDE,Dalton",
+      "month": 99.9,
+      "page": 3
+    },
+    "swcuauhadmin": {
+      "name": "Sw_Cuauh_Admin",
+      "month": 99.74,
+      "page": 3
+    },
+    "swcuauhbiblio": {
+      "name": "Sw_Cuauh_Biblio",
+      "month": 99.71,
+      "page": 3
+    },
+    "swcuauhtemoc253": {
+      "name": "Sw_Cuauhtemoc_253",
+      "month": 99.74,
+      "page": 3
+    },
+    "swcudd": {
+      "name": "Sw_CUDD",
+      "month": 100.0,
+      "page": 3
+    },
+    "swdiplomadoconfucioidiomas": {
+      "name": "Sw_Diplomado_Confucio_Idiomas",
+      "month": 99.82,
+      "page": 3
+    },
+    "swdiracademica": {
+      "name": "Sw_Dir_Academica",
+      "month": 100.0,
+      "page": 3
+    },
+    "swdiracademicauachmx": {
+      "name": "Sw_Dir_Academica.uach.mx",
+      "month": 100.0,
+      "page": 3
+    },
+    "swdrt": {
+      "name": "Sw_DRT",
+      "month": 100.0,
+      "page": 3
+    },
+    "swdsi1": {
+      "name": "Sw_DSI_1",
+      "month": 100.0,
+      "page": 3
+    },
+    "swestadioolimpico": {
+      "name": "Sw_Estadio_Olimpico",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfacingenieria": {
+      "name": "Sw_Fac.Ingeniería",
+      "month": 99.99,
+      "page": 3
+    },
+    "swfacderecho": {
+      "name": "Sw_Fac_Derecho",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfacmedicina": {
+      "name": "Sw_Fac_Medicina",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfacartes": {
+      "name": "Sw_FacArtes",
+      "month": 99.96,
+      "page": 3
+    },
+    "swfaciatec": {
+      "name": "Sw_FACIATEC",
+      "month": 98.1,
+      "page": 3
+    },
+    "swfaciateccuauhtemoc": {
+      "name": "Sw_Faciatec_Cuauhtémoc",
+      "month": 99.74,
+      "page": 3
+    },
+    "swfaciatecppal": {
+      "name": "Sw_FACIATEC_Ppal",
+      "month": 98.12,
+      "page": 3
+    },
+    "swfacmedicinacentro": {
+      "name": "Sw_FacMedicina_Centro",
+      "month": 99.99,
+      "page": 3
+    },
+    "swfca": {
+      "name": "Sw_FCA",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfcadeliciasl3": {
+      "name": "Sw_FCA_Delicias_L3",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfcaparral": {
+      "name": "Sw_FCA_Parral",
+      "month": 99.99,
+      "page": 3
+    },
+    "swfcayf": {
+      "name": "Sw_FCAyF",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfccf": {
+      "name": "Sw_FCCF",
+      "month": 99.99,
+      "page": 3
+    },
+    "swfcq": {
+      "name": "Sw_FCQ",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfei": {
+      "name": "Sw_FEI",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfeyn": {
+      "name": "Sw_FEyN",
+      "month": 100.0,
+      "page": 3
+    },
+    "swffyl": {
+      "name": "Sw_FFyL",
+      "month": 100.0,
+      "page": 3
+    },
+    "swfinguachmx": {
+      "name": "Sw_Fing.uach.mx",
+      "month": 99.99,
+      "page": 3
+    },
+    "swfzoo": {
+      "name": "Sw_FZoo",
+      "month": 100.0,
+      "page": 3
+    },
+    "swinternocuauhtemoc": {
+      "name": "Sw_Interno_Cuauhtémoc",
+      "month": 99.73,
+      "page": 3
+    },
+    "swmuseol3": {
+      "name": "Sw_Museo_L3",
+      "month": 100.0,
+      "page": 3
+    },
+    "swodontologia": {
+      "name": "Sw_Odontologia",
+      "month": 99.97,
+      "page": 3
+    },
+    "swplaneacionfcpysdipext": {
+      "name": "Sw_Planeación_FCPyS_DIPExt",
+      "month": 100.0,
+      "page": 3
+    },
+    "swposgradofderecho": {
+      "name": "Sw_Posgrado_FDerecho",
+      "month": 97.11,
+      "page": 3
+    },
+    "swrectoria": {
+      "name": "Sw_Rectoria",
+      "month": 100.0,
+      "page": 3
+    },
+    "swrectoria2": {
+      "name": "Sw_Rectoría_2",
+      "month": 100.0,
+      "page": 3
+    },
+    "swrectoriaadmin": {
+      "name": "Sw_Rectoría_Admin",
+      "month": 100.0,
+      "page": 3
+    },
+    "swrectoriasriagral": {
+      "name": "Sw_Rectoría_SriaGral",
+      "month": 100.0,
+      "page": 3
+    },
+    "swsindicatos": {
+      "name": "Sw_Sindicatos",
+      "month": 100.0,
+      "page": 3
+    },
+    "swsubaanalisis": {
+      "name": "Sw_SUBA_Analisis",
+      "month": 99.69,
+      "page": 3
+    },
+    "timel": {
+      "name": "Timel",
+      "month": 100.0,
+      "page": 3
+    },
+    "tpuachmx": {
+      "name": "tp.uach.mx",
+      "month": 100.0,
+      "page": 3
+    },
+    "tritonuachmx": {
+      "name": "triton.uach.mx",
+      "month": 100.0,
+      "page": 3
+    },
+    "uachihuachmx": {
+      "name": "uachih.uach.mx",
+      "month": 100.0,
+      "page": 3
+    },
+    "ups1": {
+      "name": "UPS_1",
+      "month": 100.0,
+      "page": 3
+    },
+    "ups2": {
+      "name": "UPS_2",
+      "month": 100.0,
+      "page": 3
+    },
+    "vegeta": {
+      "name": "Vegeta",
+      "month": 100.0,
+      "page": 3
+    },
+    "xipetotec": {
+      "name": "Xipetotec",
+      "month": 100.0,
+      "page": 3
+    },
+    "zayas": {
+      "name": "Zayas",
+      "month": 100.0,
+      "page": 3
+    }
+  }
+}

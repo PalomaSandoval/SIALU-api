@@ -12,7 +12,7 @@ use Symfony\Component\Process\Process;
  * Fills the editable Word template with values from a stored monthly report (disp-mensual-v2): the day columns and
  * the last column show availability, with exactly the text shown on screen.
  *
- * Template placeholders: ${mes} ${anio} ${alcance} (header; its paragraph is removed for the whole report)
+ * Template placeholders: ${mes} ${anio} ${alcance} (report-view title below the month)
  * ${fecha} ${hora} ${marcaParcial} ${etiquetaNodos} ${NumeroNodos} ${NodosDisponibles} ${NodosSinDatos} ${periodo}
  * ${etiquetaDisponibilidad} ${disponibilidadGeneral} ${GRAFICAS} (paragraph removed unless charts are requested)
  * ${TABLA_REPORTE}. With an area, group or node scope only the rows of that scope are written and the figures above
@@ -26,17 +26,16 @@ class MonthlyReportPdf
 
     public const MONTH_HEADER = 'Disponibilidad mensual';
 
-    /** e.g. disponibilidad-orion-2026-11.pdf, disponibilidad-orion-2026-11-provisional-grupo-cctv-site.pdf (ASCII only). */
-    public static function filename(array $report, ?MonthlyReportScope $scope = null, bool $charts = false): string
+    /** Name used for every PDF download of the report's month. */
+    public static function filename(array $report): string
     {
-        $slug = $scope?->slug() ?? '';
+        [$year, $month] = explode('-', $report['mes']);
 
-        return 'disponibilidad-orion-'.$report['mes'].($report['provisional'] ? '-provisional' : '').($slug === '' ? '' : '-'.$slug)
-            .($charts ? '-graficas' : '').'.pdf';
+        return 'Estadisticas de los enlaces y nodos '.self::MONTHS[(int) $month - 1].' del '.$year.'.pdf';
     }
 
-    /** @param  bool  $charts  add the charts before the table (MonthlyReportCharts); without them the PDF is unchanged */
-    public static function render(array $report, ?MonthlyReportScope $scope = null, bool $charts = false): string
+    /** @param  bool  $charts  add the charts before the table (MonthlyReportCharts) */
+    public static function render(array $report, ?MonthlyReportScope $scope = null, bool $charts = false, string $tableMode = 'completa'): string
     {
         $scope ??= MonthlyReportScope::general();
         $templatePath = resource_path(self::TEMPLATE);
@@ -49,11 +48,12 @@ class MonthlyReportPdf
         }
         try {
             $template = new MonthlyReportTemplate($templatePath);
-            $fields = self::fields($report, $scope);
-            if ($fields['alcance'] === '') {
-                $template->deleteHeaderParagraph('alcance');
-                unset($fields['alcance']);
+            if ($tableMode === 'areas') {
+                $template->setHeaderTitle('REPORTE MENSUAL DE DISPONIBILIDAD POR ÁREAS.');
+                $template->removeNodeCountRows();
             }
+            $template->setHeaderScopeColor();
+            $fields = self::fields($report, $scope, $tableMode);
             $subject = $scope->subject() ?? ($report['resumen'][0] ?? null);
             $general = $subject['disponibilidad'] ?? null;
             if ($general !== null && is_numeric($general) && bccomp($general, '100', 3) === 0) {
@@ -63,12 +63,12 @@ class MonthlyReportPdf
             }
             $template->setValues($fields);
             if ($charts) {
-                // The whole report gets a chart section of its own; the table then starts on a new page.
-                $template->replaceWithCharts('GRAFICAS', MonthlyReportCharts::build($report, $scope), $scope->type === 'general');
+                // Every scope keeps the chart section separate from the table and its explanatory notes.
+                $template->replaceWithCharts('GRAFICAS', MonthlyReportCharts::build($report, $scope), true);
             } else {
                 $template->deleteParagraph('GRAFICAS');
             }
-            $template->setComplexBlock('TABLA_REPORTE', self::table($scope->apply($report)));
+            $template->setComplexBlock('TABLA_REPORTE', self::table(self::tableReport($report, $scope, $tableMode), $scope->type === 'general'));
             $docxPath = $directory.DIRECTORY_SEPARATOR.'reporte.docx';
             $template->saveAs($docxPath);
             unset($template);
@@ -111,11 +111,46 @@ class MonthlyReportPdf
         }
     }
 
+    /** Restrict the PDF table to the rows shown by the current screen view. */
+    public static function tableReport(array $report, MonthlyReportScope $scope, string $tableMode = 'completa'): array
+    {
+        if (! in_array($tableMode, ['completa', 'areas', 'grupos'], true)
+            || ($tableMode === 'areas' && $scope->type !== 'general')
+            || ($tableMode === 'grupos' && $scope->type !== 'area')) {
+            throw new \InvalidArgumentException('La tabla solicitada no corresponde al alcance.');
+        }
+        $report = $scope->apply($report);
+        if ($tableMode === 'areas') {
+            $report['resumen'] = array_values(array_filter($report['resumen'], fn ($row) => $row['nivel'] === 'AREA'));
+            $report['nodos'] = [];
+        } elseif ($tableMode === 'grupos') {
+            $report['resumen'] = array_values(array_filter($report['resumen'], fn ($row) => $row['nivel'] === 'GRUPO'));
+            $report['nodos'] = [];
+        }
+
+        return $report;
+    }
+
+    /** Title shown below the month for each report view. */
+    public static function detailTitle(MonthlyReportScope $scope, string $tableMode = 'completa'): string
+    {
+        $area = $scope->area['area'] ?? 'Sin área';
+        $group = $scope->group['grupo'] ?? 'Sin grupo';
+
+        return match (true) {
+            $scope->type === 'general' && $tableMode === 'areas' => 'Reporte por áreas',
+            $scope->type === 'general' => 'Reporte completo: áreas, grupos y nodos',
+            $scope->type === 'area' => 'Disponibilidad diaria de los grupos del área '.$area,
+            $scope->type === 'grupo' => 'Reporte de nodos del grupo '.$group.' (Área: '.$area.')',
+            default => 'Reporte del nodo '.($scope->node['nombre'] ?? 'Nodo sin nombre').' (#'.$scope->node['node_id'].')',
+        };
+    }
+
     /**
      * All values come from the stored report; this class does not recalculate availability. With a scope, the counts
      * and availability above the table are those of the scope (its area, group or node row), never the global ones.
      */
-    public static function fields(array $report, ?MonthlyReportScope $scope = null): array
+    public static function fields(array $report, ?MonthlyReportScope $scope = null, string $tableMode = 'completa'): array
     {
         $scope ??= MonthlyReportScope::general();
         [$year, $month] = explode('-', $report['mes']);
@@ -136,7 +171,7 @@ class MonthlyReportPdf
                 $report['provisional'] => self::localText($calc['periodo']['local_desde']).' a '.self::localText($calc['periodo']['local_hasta']).' (provisional)',
                 default => sprintf('01/%s/%s al %02d/%s/%s', $month, $year, $report['dias_mes'], $month, $year),
             },
-            'alcance' => $scope->description(),
+            'alcance' => self::detailTitle($scope, $tableMode),
             'etiquetaNodos' => match ($scope->type) {
                 'area' => 'Nodos del área', 'grupo' => 'Nodos del grupo', 'nodo' => 'Nodos incluidos', default => 'Nodos Totales',
             },
@@ -148,7 +183,7 @@ class MonthlyReportPdf
         ];
     }
 
-    private static function table(array $report): Table
+    private static function table(array $report, bool $colorAreas = false): Table
     {
         $days = (int) $report['dias_mes'];
         $fixed = [560, 560, 1250];
@@ -168,8 +203,8 @@ class MonthlyReportPdf
             $table->addCell($dayWidth, $head)->addText((string) $day, $font, $center);
         }
         $table->addCell($last, $head)->addText(self::MONTH_HEADER, array_merge($font, ['size' => 5]), $center);
-        foreach (self::rows($report) as $row) {
-            self::addRow($table, $widths, $row['values'], $row['fill'], $row['bold']);
+        foreach (self::rows($report, $colorAreas) as $row) {
+            self::addRow($table, $widths, $row['values'], $row['fill'], $row['bold'], $colorAreas && $row['nivel'] === 'AREA');
         }
 
         return $table;
@@ -180,10 +215,11 @@ class MonthlyReportPdf
      *
      * @return list<array{node_id: ?int, nivel: ?string, values: list<string>, fill: ?string, bold: bool}>
      */
-    public static function rows(array $report): array
+    public static function rows(array $report, bool $colorAreas = false): array
     {
         $days = (int) $report['dias_mes'];
         $rows = [];
+        $areaIndex = 0;
         $nodesByGroup = [];
         foreach ($report['nodos'] as $node) {
             $nodesByGroup[($node['area'] ?? "\0")."\x1F".($node['grupo'] ?? "\0")][] = $node;
@@ -193,13 +229,17 @@ class MonthlyReportPdf
                 continue;
             }
             $isArea = $summary['nivel'] === 'AREA';
-            $values = [$summary['area'] ?? 'Sin área', $isArea ? '' : ($summary['grupo'] ?? 'Sin grupo'), $isArea ? 'Resumen del área' : 'Resumen del grupo'];
+            $values = [$summary['area'] ?? 'Sin área', $isArea ? '' : ($summary['grupo'] ?? 'Sin grupo'), $isArea ? '' : 'Resumen del grupo'];
             for ($day = 1; $day <= $days; $day++) {
                 $values[] = self::dailyAvailability($summary['caida_por_dia'][$day] ?? null);
             }
             $values[] = self::tablePercent($summary['disponibilidad']);
-            $rows[] = ['node_id' => null, 'nivel' => $summary['nivel'], 'values' => $values, 'fill' => $isArea ? 'E3D0EF' : 'D9ECE6', 'bold' => true];
+            $fill = $isArea && $colorAreas
+                ? MonthlyReportCharts::areaColor($areaIndex, $summary['area'])
+                : ($isArea ? 'E3D0EF' : 'D9ECE6');
+            $rows[] = ['node_id' => null, 'nivel' => $summary['nivel'], 'values' => $values, 'fill' => $fill, 'bold' => true];
             if ($isArea) {
+                $areaIndex++;
                 continue;
             }
             foreach ($nodesByGroup[($summary['area'] ?? "\0")."\x1F".($summary['grupo'] ?? "\0")] ?? [] as $node) {
@@ -245,9 +285,10 @@ class MonthlyReportPdf
         return substr($availability, 0, -2);
     }
 
-    private static function addRow(Table $table, array $widths, array $values, ?string $fill = null, bool $bold = false): void
+    private static function addRow(Table $table, array $widths, array $values, ?string $fill = null, bool $bold = false, bool $coloredArea = false): void
     {
         $table->addRow(null, ['cantSplit' => true]);
+        $whiteText = $coloredArea && $fill !== null && self::darkBackground($fill);
         foreach ($values as $index => $value) {
             $cell = $table->addCell($widths[$index], $fill === null ? [] : ['bgColor' => $fill]);
             // Arial Narrow keeps availability values inside the narrow day columns.
@@ -259,7 +300,9 @@ class MonthlyReportPdf
             $size = match (true) { $index < 2 => 5.5, $index === 2 => 6.5, default => 8 };
             $font = ['name' => $index < 3 ? 'Arial' : 'Arial Narrow', 'size' => $size,
                 'bold' => ($bold && ! $day) || $unavailable || $fullyAvailable];
-            if ($unavailable) {
+            if ($whiteText) {
+                $font['color'] = 'FFFFFF';
+            } elseif ($unavailable) {
                 $font['color'] = 'B01818';
             } elseif ($fullyAvailable) {
                 $font['color'] = '007A36';
@@ -267,6 +310,17 @@ class MonthlyReportPdf
             $cell->addText((string) $value, $font,
                 ['spaceAfter' => 0, 'alignment' => $index >= 3 ? 'center' : 'left']);
         }
+    }
+
+    private static function darkBackground(string $color): bool
+    {
+        $channels = array_map(function (int $offset) use ($color): float {
+            $value = hexdec(substr($color, $offset, 2)) / 255;
+
+            return $value <= 0.04045 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        }, [0, 2, 4]);
+
+        return $channels[0] * 0.2126 + $channels[1] * 0.7152 + $channels[2] * 0.0722 < 0.179;
     }
 
     private static function localText(string $local): string

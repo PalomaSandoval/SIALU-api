@@ -17,6 +17,7 @@ use App\Services\Availability\Monthly\MonthlyReportCharts as Charts;
 use App\Services\Availability\Monthly\MonthlyReportPdf;
 use App\Services\Availability\Monthly\MonthlyReportScope;
 use App\Services\Availability\Monthly\MonthlyReportService;
+use App\Services\Availability\Monthly\MonthlyReportTemplate;
 use Carbon\CarbonImmutable;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -28,6 +29,109 @@ function check(string $name, mixed $expected, mixed $actual): void
     $ok = $expected === $actual;
     $failures += $ok ? 0 : 1;
     echo ($ok ? 'OK   ' : 'FAIL ').$name.($ok ? '' : ' — esperado '.var_export($expected, true).', obtenido '.var_export($actual, true))."\n";
+}
+
+/** Group «SITE» of «CERT-Servers» with $count nodes: varied availability, every 9th node without records. */
+function manyNodesReport(int $count): array
+{
+    $nodes = [];
+    $days = [];
+    for ($i = 1; $i <= $count; $i++) {
+        $nodes[] = ['node_id' => 1000 + $i, 'nombre' => match ($i % 5) {
+            0 => sprintf('Respaldo Campus II-%02d', $i), 1 => sprintf('SRV-CERT-APP-%03d', $i), default => sprintf('srv-web%02d', $i),
+        }, 'area' => 'CERT-Servers', 'grupo' => 'SITE'];
+        if ($i % 9 === 0) {
+            continue;
+        }
+        for ($d = 1; $d <= 30; $d++) {
+            $available = $d === ($i % 30) + 1 ? 86400 - 37 * ($i % 23) * 10 : 86400;
+            $days[] = ['node_id' => 1000 + $i, 'dia' => $d, 'registros' => 1, 'suma' => B::dec($available * 100), 'segundos' => B::dec(86400)];
+        }
+    }
+    $report = ['mes' => '2026-11', 'dias_mes' => 30, 'provisional' => false, 'calculo' => [
+        'reloj_orion' => ['utc' => '2026-12-01T06:00:00Z', 'local' => '2026-12-01 00:00:00'],
+        'conteos' => ['total' => $count, 'con_datos' => $count - intdiv($count, 9), 'sin_datos' => intdiv($count, 9)],
+    ]] + B::build($nodes, $days, 30);
+    $report['dias'] = array_map(fn ($d) => ['dia' => $d, 'estado' => 'completo'], range(1, 30));
+
+    return $report;
+}
+
+/** Filled bars of a chart (rects without a stroke, excluding the white axis-break mask). */
+function bars(string $svg, bool $withX = false): array
+{
+    preg_match_all('/<rect x="([\d.]+)" y="[^"]+" width="([\d.]+)" height="([\d.]+)" fill="(#[0-9A-Fa-f]{6})"\/>/', $svg, $m, PREG_SET_ORDER);
+
+    return array_values(array_filter($m, fn ($r) => strtolower($r[4]) !== '#ffffff'));
+}
+
+function barCount(string $svg): int
+{
+    return count(bars($svg));
+}
+
+/** Horizontal bars: every bar starts at the left edge of its column (one left edge per column, at most five). */
+function barColumns(string $svg): int
+{
+    $starts = array_unique(array_map(fn ($r) => (string) $r[1], bars($svg, true)));
+
+    return str_contains($svg, '>Disponibilidad (%)</text>') ? 0 : count($starts);
+}
+
+/** Node name lines (normal weight, text color) of the charts, in order, without spaces. */
+function nodeNames(array $charts): string
+{
+    $names = '';
+    foreach ($charts as $chart) {
+        foreach (simplexml_load_string($chart['svg'])->text as $t) {
+            if ((string) $t['fill'] === '#1f2933' && (string) $t['font-weight'] !== 'bold') {
+                $names .= str_replace(' ', '', (string) $t);
+            }
+        }
+    }
+
+    return $names;
+}
+
+/**
+ * Overlapping or out-of-canvas text boxes of a chart (Arial metrics of MonthlyReportCharts::textWidth). Horizontal
+ * text and text rotated −90° are measured; the rotated y-axis title is left out.
+ *
+ * @return list<string>
+ */
+function textCollisions(array $chart): array
+{
+    $boxes = [];
+    foreach (simplexml_load_string($chart['svg'])->text as $t) {
+        $text = (string) $t;
+        if ($text === 'Disponibilidad (%)') {
+            continue;
+        }
+        $size = (float) $t['font-size'];
+        $w = Charts::textWidth($text, $size, (string) $t['font-weight'] === 'bold');
+        $x0 = match ((string) $t['text-anchor']) { 'middle' => -$w / 2, 'end' => -$w, default => 0.0 };
+        if (preg_match('/translate\(([\d.-]+) ([\d.-]+)\) rotate\(-90\)/', (string) $t['transform'], $m)) {
+            $box = [(float) $m[1] - 0.72 * $size, (float) $m[2] - $x0 - $w, (float) $m[1] + 0.2 * $size, (float) $m[2] - $x0];
+        } else {
+            $x = (float) $t['x'] + $x0;
+            $box = [$x, (float) $t['y'] - 0.72 * $size, $x + $w, (float) $t['y'] + 0.2 * $size];
+        }
+        $boxes[] = [$text, $box];
+    }
+    $problems = [];
+    foreach ($boxes as $i => [$text, $a]) {
+        if ($a[0] < -0.5 || $a[1] < -0.5 || $a[2] > $chart['width'] + 0.5 || $a[3] > $chart['height'] + 0.5) {
+            $problems[] = "fuera: {$text}";
+        }
+        for ($j = $i + 1; $j < count($boxes); $j++) {
+            $b = $boxes[$j][1];
+            if (min($a[2], $b[2]) - max($a[0], $b[0]) > 0.3 && min($a[3], $b[3]) - max($a[1], $b[1]) > 0.3) {
+                $problems[] = "{$text} × {$boxes[$j][0]}";
+            }
+        }
+    }
+
+    return $problems;
 }
 
 /** Node 153, 2026-10: daily rows of Orion.ResponseTime (Weight 86400 each) as Orion returned them. */
@@ -113,13 +217,42 @@ $rejects = function (array $q) use ($scoped): bool {
     try { $scoped($q); return false; } catch (InvalidArgumentException) { return true; }
 };
 check('alcance general = todas las filas', MonthlyReportPdf::rows($scopeReport), MonthlyReportPdf::rows(MonthlyReportScope::fromQuery([], $scopeReport)->apply($scopeReport)));
+$coloredRows = MonthlyReportPdf::rows($scopeReport, true);
+check('PDF general: cada área usa el color de su serie', ['374E55', 'DF8F44', '00A1D5'],
+    array_values(array_map(fn ($row) => $row['fill'], array_filter($coloredRows, fn ($row) => $row['nivel'] === 'AREA'))));
+check('PDF general: todos los grupos siguen verdes', ['D9ECE6'],
+    array_values(array_unique(array_map(fn ($row) => $row['fill'], array_filter($coloredRows, fn ($row) => $row['nivel'] === 'GRUPO')))));
+check('PDF general: DRT Telefonía conserva el color especial de la gráfica', 'C0267A', Charts::areaColor(4, 'DRT Telefonía'));
 $area = $scoped(['alcance' => 'area', 'area' => '["CCTV"]']);
+check('PDF: Solo áreas conserva únicamente las filas de áreas', ['AREA', 'AREA', 'AREA'],
+    array_column(MonthlyReportPdf::rows(MonthlyReportPdf::tableReport($scopeReport, $scoped([]), 'areas')), 'nivel'));
+check('PDF: Explorar un área conserva únicamente sus grupos', ['GRUPO', 'GRUPO'],
+    array_column(MonthlyReportPdf::rows(MonthlyReportPdf::tableReport($scopeReport, $area, 'grupos')), 'nivel'));
+check('PDF sin gráficas: el título distingue reporte completo, solo áreas y filtros',
+    ['Reporte completo: áreas, grupos y nodos', 'Reporte por áreas', 'Disponibilidad diaria de los grupos del área CCTV',
+        'Reporte de nodos del grupo SITE (Área: CCTV)', 'Reporte del nodo A2 (#2)'],
+    [MonthlyReportPdf::detailTitle($scoped([])), MonthlyReportPdf::detailTitle($scoped([]), 'areas'),
+        MonthlyReportPdf::detailTitle($area, 'grupos'),
+        MonthlyReportPdf::detailTitle($scoped(['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]'])),
+        MonthlyReportPdf::detailTitle($scoped(['alcance' => 'nodo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]', 'nodo' => '2']))]);
+check('PDF: rechaza una tabla incompatible con el alcance', true, (function () use ($scopeReport, $area): bool {
+    try { MonthlyReportPdf::tableReport($scopeReport, $area, 'areas'); return false; } catch (InvalidArgumentException) { return true; }
+})());
 check('alcance área: resumen del área, sus grupos y nodos', ['AREA:CCTV/', 'GRUPO:CCTV/SITE', 1, 2, 'GRUPO:CCTV/Sin grupo', 3], $names($area));
 check('alcance área: conteos del área', ['total' => 3, 'con_datos' => 1, 'sin_datos' => 2], $area->counts());
 check('alcance área: etiquetas y cifra del área', ['Nodos del área', '3', 'DISPONIBILIDAD DEL ÁREA', MonthlyReportPdf::percent($area->area['disponibilidad'], 'Sin datos')],
     array_map(fn ($k) => MonthlyReportPdf::fields($scopeReport, $area)[$k], ['etiquetaNodos', 'NumeroNodos', 'etiquetaDisponibilidad', 'disponibilidadGeneral']));
-check('alcance general: cifras y etiquetas globales sin cambio', ['Nodos Totales', '5', '2', 'DISPONIBILIDAD GENERAL', ''],
+check('alcance área: encabezado del PDF', 'Disponibilidad diaria de los grupos del área CCTV',
+    MonthlyReportPdf::fields($scopeReport, $area)['alcance']);
+check('alcance general: cifras y encabezado completo', ['Nodos Totales', '5', '2', 'DISPONIBILIDAD GENERAL', 'Reporte completo: áreas, grupos y nodos'],
     array_map(fn ($k) => MonthlyReportPdf::fields($scopeReport)[$k], ['etiquetaNodos', 'NumeroNodos', 'NodosDisponibles', 'etiquetaDisponibilidad', 'alcance']));
+check('encabezados del PDF: todos los niveles usan el título de la vista', true,
+    MonthlyReportPdf::fields($scopeReport, $scoped([]), 'areas')['alcance'] === 'Reporte por áreas'
+    && MonthlyReportPdf::fields($scopeReport, $area)['alcance'] === MonthlyReportPdf::detailTitle($area)
+    && MonthlyReportPdf::fields($scopeReport, $scoped(['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]']))['alcance']
+        === 'Reporte de nodos del grupo SITE (Área: CCTV)'
+    && MonthlyReportPdf::fields($scopeReport, $scoped(['alcance' => 'nodo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]', 'nodo' => '2']))['alcance']
+        === 'Reporte del nodo A2 (#2)');
 check('alcance grupo nulo («Sin grupo») distinto del texto', [3], array_values(array_filter($names($scoped(['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '[null]'])), 'is_int')));
 check('área nula vs área llamada «Sin área»', [[5], [4]], [array_values(array_filter($names($scoped(['alcance' => 'area', 'area' => '[null]'])), 'is_int')),
     array_values(array_filter($names($scoped(['alcance' => 'area', 'area' => '["Sin área"]'])), 'is_int'))]);
@@ -127,11 +260,8 @@ $node = $scoped(['alcance' => 'nodo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]
 check('alcance nodo: área y grupo como contexto + nodo', ['AREA:CCTV/', 'GRUPO:CCTV/SITE', 2], $names($node));
 check('alcance nodo: conteos y cifra del nodo', [['total' => 1, 'con_datos' => 0, 'sin_datos' => 1], 'Sin datos', 'DISPONIBILIDAD DEL NODO'],
     [$node->counts(), MonthlyReportPdf::fields($scopeReport, $node)['disponibilidadGeneral'], MonthlyReportPdf::fields($scopeReport, $node)['etiquetaDisponibilidad']]);
-check('alcance: descripción y nombre de archivo', ['Área: CCTV · Grupo: SITE · Nodo: A2 (#2)', 'disponibilidad-orion-2026-11-nodo-2.pdf',
-    'disponibilidad-orion-2026-11-grupo-sin-area-site.pdf', 'disponibilidad-orion-2026-11.pdf'],
-    [$node->description(), MonthlyReportPdf::filename($scopeReport, $node), MonthlyReportPdf::filename($scopeReport, $scoped(['alcance' => 'grupo', 'area' => '["Sin área"]', 'grupo' => '["SITE"]'])),
-        MonthlyReportPdf::filename($scopeReport, MonthlyReportScope::general())]);
-check('alcance: nombre de archivo sin caracteres problemáticos', 1, preg_match('/^[a-z0-9.-]+$/', MonthlyReportPdf::filename($scopeReport, MonthlyReportScope::fromQuery(['alcance' => 'area', 'area' => '["Sin área"]'], $scopeReport))));
+check('alcance: descripción y nombre de archivo', ['Área: CCTV · Grupo: SITE · Nodo: A2 (#2)', 'Estadisticas de los enlaces y nodos noviembre del 2026.pdf'],
+    [$node->description(), MonthlyReportPdf::filename($scopeReport)]);
 check('alcance: rechazos', array_fill(0, 10, true), array_map($rejects, [
     ['alcance' => 'todo'], ['alcance' => 'area'], ['alcance' => 'area', 'area' => 'CCTV'], ['alcance' => 'area', 'area' => '["NOEXISTE"]'],
     ['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '["NOEXISTE"]'], ['alcance' => 'grupo', 'area' => '[null]', 'grupo' => '[null]'],
@@ -141,7 +271,8 @@ check('alcance: rechazos', array_fill(0, 10, true), array_map($rejects, [
 
 // 8. PDF charts: same series, values and scale as the page; nothing recalculated.
 check('escala: igual que la página (55.78 → 50–100)', [50.0, 100.0, true], [Charts::scale(['55.780'])['lower'], end(Charts::scale(['55.780'])['ticks']), Charts::scale(['55.780'])['zoomed']]);
-check('escala: 92.311 → 90–100 de 2 en 2', [90.0, 92.0, 94.0, 96.0, 98.0, 100.0], Charts::scale(['92.311', '100.000'])['ticks']);
+check('escala: 92.311 → límite 91.5 y marcas de 2 en 2', [91.5, 92.0, 94.0, 96.0, 98.0, 100.0], Charts::scale(['92.311', '100.000'])['ticks']);
+check('escala: el límite inferior conserva su decimal', 1, Charts::scale(['92.311', '100.000'])['decimals']);
 check('escala: cerca de 0% o sin datos → 0–100', [false, false], [Charts::scale(['3.000'])['zoomed'], Charts::scale([])['zoomed']]);
 $all100 = Charts::scale(['100.000']);
 check('escala: todo en 100% → ampliada bajo 100', true, $all100['lower'] > 99 && $all100['lower'] < 100 && end($all100['ticks']) === 100.0);
@@ -149,21 +280,150 @@ $scopeReport['dias'] = array_map(fn ($d) => ['dia' => $d, 'estado' => 'completo'
 [$title, $series] = Charts::lineSeries($scopeReport, MonthlyReportScope::general());
 check('gráfica general: una serie por área, en orden', ['Disponibilidad diaria por área', ['CCTV', 'Sin área', 'Sin área']],
     [$title, array_column($series, 'name')]);
-[, $series] = Charts::lineSeries($scopeReport, $area);
-check('gráfica de área: una serie por grupo, valor diario = 100 − caída', [['SITE', 'Sin grupo'], '50.000', null, $area->area['disponibilidad']],
-    [array_column($series, 'name'), $series[0]['days'][1], $series[1]['days'][1], $scoped(['alcance' => 'area', 'area' => '["CCTV"]'])->area['disponibilidad']]);
+[$title, $series] = Charts::lineSeries($scopeReport, $area);
+check('gráfica de área: mismo encabezado y una serie por grupo',
+    ['Disponibilidad diaria de los grupos del área CCTV', ['SITE', 'Sin grupo'], '50.000', null, $area->area['disponibilidad']],
+    [$title, array_column($series, 'name'), $series[0]['days'][1], $series[1]['days'][1], $area->area['disponibilidad']]);
 [$title, $series] = Charts::lineSeries($scopeReport, $node);
 check('gráfica de nodo: una serie, mensual guardado', ['Disponibilidad diaria de CCTV › SITE › A2', ['A2 (#2)'], [null]], [$title, array_column($series, 'name'), array_column($series, 'monthly')]);
 $charts = Charts::build($scopeReport, $node);
 check('gráfica sin datos: lo indica', [1, true], [count($charts), str_contains($charts[0]['svg'], 'Sin datos: ninguna serie tiene registros')]);
+$areaCharts = Charts::build($scopeReport, $area);
+check('PDF área: líneas y barras de sus grupos', [2, true],
+    [count($areaCharts), str_contains($areaCharts[1]['svg'], 'Disponibilidad mensual de los grupos de CCTV')]);
+check('PDF área: el título no se repite dentro de la gráfica', false,
+    str_contains($areaCharts[0]['svg'], 'Disponibilidad diaria de los grupos del área CCTV'));
+$groupCharts = Charts::build($scopeReport, $scoped(['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]']));
+check('PDF grupo: solo barras de sus nodos', [1, true, false],
+    [count($groupCharts), str_contains($groupCharts[0]['svg'], 'Disponibilidad mensual de los nodos del grupo SITE del área CCTV'),
+        str_contains($groupCharts[0]['svg'], 'Disponibilidad diaria')]);
+check('SVG de barras por área y grupo válido', [true, true],
+    [simplexml_load_string($areaCharts[1]['svg']) !== false, simplexml_load_string($groupCharts[0]['svg']) !== false]);
+check('PDF grupo: barras horizontales en una columna, valor guardado y «Sin datos» sin barra', [1, true, 1, 1],
+    [barColumns($groupCharts[0]['svg']), str_contains($groupCharts[0]['svg'], '>50.000%</text>'),
+        substr_count($groupCharts[0]['svg'], '>Sin datos</text>'), barCount($groupCharts[0]['svg'])]);
+check('PDF grupo: textos sin encimarse ni salir del lienzo', [], textCollisions($groupCharts[0]));
+check('PDF área: conserva sus barras horizontales en bloques de 14', [1, 1], [count($areaCharts) - 1, barColumns($areaCharts[1]['svg'])]);
+
+// 8b. A group with many nodes: one chart on one sheet (columns if needed); stored values, no-data, no overlap.
+foreach ([14 => [1, Charts::NODE_BARS_FIRST_PAGE], 46 => [2, Charts::NODE_BARS_FIRST_PAGE], 150 => [5, Charts::NODE_BARS_PAGE]]
+    as $count => [$maxColumns, $maxHeight]) {
+    $big = manyNodesReport($count);
+    $bigScope = MonthlyReportScope::fromQuery(['alcance' => 'grupo', 'area' => '["CERT-Servers"]', 'grupo' => '["SITE"]'], $big);
+    $bigCharts = Charts::build($big, $bigScope);
+    $svg = $bigCharts[0]['svg'];
+    $withData = array_values(array_filter($big['nodos'], fn ($n) => $n['disponibilidad'] !== null));
+    check("grupo de {$count} nodos: una sola gráfica de barras horizontales, hasta {$maxColumns} columna(s)", [1, true],
+        [count($bigCharts), barColumns($svg) >= 1 && barColumns($svg) <= $maxColumns]);
+    check("grupo de {$count} nodos: cabe en una hoja", true, $bigCharts[0]['height'] <= $maxHeight);
+    check("grupo de {$count} nodos: letra legible", true,
+        min(array_map(fn ($t) => (float) $t['font-size'], iterator_to_array(simplexml_load_string($svg)->text, false))) >= Charts::NODE_BARS_MIN_FONT);
+    check("grupo de {$count} nodos: una barra por nodo con datos y «Sin datos» para el resto", [count($withData), $count - count($withData)],
+        [barCount($svg), substr_count($svg, '>Sin datos</text>')]);
+    check("grupo de {$count} nodos: cada porcentaje guardado aparece tal cual", true,
+        array_reduce($withData, fn ($ok, $n) => $ok && substr_count($svg, '>'.$n['disponibilidad'].'%</text>')
+            === count(array_filter($withData, fn ($m) => $m['disponibilidad'] === $n['disponibilidad'])), true));
+    check("grupo de {$count} nodos: todos los nombres completos, en orden", implode('', array_map(fn ($n) => str_replace(' ', '', $n['nombre']), $big['nodos'])),
+        nodeNames($bigCharts));
+    check("grupo de {$count} nodos: textos sin encimarse ni salir del lienzo, SVG válido", [[], true],
+        [textCollisions($bigCharts[0]), simplexml_load_string($svg) !== false]);
+}
 $charts = Charts::build($scopeReport, MonthlyReportScope::general());
 check('general: líneas + una fila de mini gráficas por cada tres áreas (incluida «Sin área» nula)', 2, count($charts));
+check('PDF: sin nota redundante bajo la gráfica', false,
+    str_contains($charts[0]['svg'], 'Valores diarios y mensuales tomados del cálculo guardado'));
+$template = new MonthlyReportTemplate(__DIR__.'/../../resources/reports/Plantilla Reporte Mensual.docx');
+$templateArchive = new ZipArchive;
+$templateArchive->open(__DIR__.'/../../resources/reports/Plantilla Reporte Mensual.docx');
+$templateXml = $templateArchive->getFromName('word/document.xml');
+$templateArchive->close();
+check('PDF: la plantilla no conserva la leyenda Resumen del área', false,
+    is_string($templateXml) && str_contains($templateXml, 'Resumen del área'));
+$areasTemplate = new MonthlyReportTemplate(__DIR__.'/../../resources/reports/Plantilla Reporte Mensual.docx');
+$areasTemplate->setHeaderTitle('REPORTE MENSUAL DE DISPONIBILIDAD POR ÁREAS.');
+$areasTemplate->setHeaderScopeColor();
+$areasTemplate->removeNodeCountRows();
+$areasTemplate->setValues(['alcance' => 'Reporte por áreas']);
+$areasTemplate->deleteParagraph('GRAFICAS');
+$areasDocxPath = tempnam(sys_get_temp_dir(), 'sialu-areas-title-');
+$areasTemplate->saveAs($areasDocxPath);
+unset($areasTemplate);
+$areasArchive = new ZipArchive;
+$areasArchive->open($areasDocxPath);
+$areasHeaderXml = $areasArchive->getFromName('word/header1.xml');
+$areasDocumentXml = $areasArchive->getFromName('word/document.xml');
+$areasArchive->close();
+unlink($areasDocxPath);
+check('PDF solo áreas: el título del encabezado identifica la vista', true,
+    is_string($areasHeaderXml) && str_contains($areasHeaderXml, 'REPORTE MENSUAL DE DISPONIBILIDAD POR ÁREAS.')
+    && ! str_contains($areasHeaderXml, 'REPORTE MENSUAL DE DISPONIBILIDAD DE INFRAESTRUCTURA TECNOLÓGICA.')
+    && str_contains($areasHeaderXml, '<w:color w:val="26364A"/>')
+    && str_contains($areasHeaderXml, 'Reporte por áreas'));
+check('PDF solo áreas: período y disponibilidad general sin conteos de nodos', true,
+    is_string($areasDocumentXml) && str_contains($areasDocumentXml, '${periodo}')
+    && str_contains($areasDocumentXml, '${disponibilidadGeneral}')
+    && ! str_contains($areasDocumentXml, '${etiquetaNodos}')
+    && ! str_contains($areasDocumentXml, '${NodosDisponibles}')
+    && ! str_contains($areasDocumentXml, '${NodosSinDatos}')
+    && ! str_contains($areasDocumentXml, 'Reporte por áreas'));
+$template->setHeaderScopeColor();
+$template->setValues(['alcance' => MonthlyReportPdf::detailTitle($scoped([]))]);
+$template->replaceWithCharts('GRAFICAS', $charts, true);
+$docxPath = tempnam(sys_get_temp_dir(), 'sialu-chart-break-');
+$template->saveAs($docxPath);
+unset($template);
+$docx = new ZipArchive;
+$docx->open($docxPath);
+$documentXml = $docx->getFromName('word/document.xml');
+$generalHeaderXml = $docx->getFromName('word/header1.xml');
+$docx->close();
+unlink($docxPath);
+check('PDF: la nota y la tabla empiezan en página nueva después de las gráficas', true,
+    is_string($documentXml) && preg_match('/<w:pageBreakBefore\s*\/>.*?Nota: una celda/s', $documentXml) === 1);
+check('PDF completo con gráficas: título azul marino solo bajo el mes', true,
+    is_string($documentXml) && ! str_contains($documentXml, 'Reporte completo: áreas, grupos y nodos')
+    && is_string($generalHeaderXml) && str_contains($generalHeaderXml, 'Reporte completo: áreas, grupos y nodos')
+    && str_contains($generalHeaderXml, '<w:color w:val="26364A"/>'));
+$plainTemplate = new MonthlyReportTemplate(__DIR__.'/../../resources/reports/Plantilla Reporte Mensual.docx');
+$plainTemplate->setHeaderScopeColor();
+$plainTemplate->setValues(['alcance' => 'Reporte completo: áreas, grupos y nodos']);
+$plainTemplate->deleteParagraph('GRAFICAS');
+$plainPath = tempnam(sys_get_temp_dir(), 'sialu-table-only-');
+$plainTemplate->saveAs($plainPath);
+unset($plainTemplate);
+$plainArchive = new ZipArchive;
+$plainArchive->open($plainPath);
+$plainXml = $plainArchive->getFromName('word/document.xml');
+$plainHeaderXml = $plainArchive->getFromName('word/header1.xml');
+$plainArchive->close();
+unlink($plainPath);
+check('PDF sin gráficas: conserva el resumen y la tabla sin el marcador de gráficas', true,
+    is_string($plainXml) && str_contains($plainXml, '${etiquetaNodos}')
+    && str_contains($plainXml, '${periodo}') && str_contains($plainXml, '${disponibilidadGeneral}')
+    && str_contains($plainXml, '${TABLA_REPORTE}') && ! str_contains($plainXml, '${GRAFICAS}')
+    && ! str_contains($plainXml, 'Reporte completo: áreas, grupos y nodos')
+    && is_string($plainHeaderXml) && str_contains($plainHeaderXml, 'Reporte completo: áreas, grupos y nodos'));
 check('mini gráficas: escala indicada en los ejes, sin nota redundante', true,
     str_contains($charts[1]['svg'], '>60%</text>') && str_contains($charts[1]['svg'], '>100%</text>')
     && ! str_contains($charts[1]['svg'], 'Misma escala en todas las áreas'));
 check('mini gráficas: nombre y porcentaje de cada grupo', true, str_contains($charts[1]['svg'], '>SITE<') && str_contains($charts[1]['svg'], '>50.000%<') && str_contains($charts[1]['svg'], '>Sin grupo<'));
+$legendSeries = array_map(fn ($name) => ['name' => $name, 'monthly' => '99.000'],
+    ['CCTV', 'CERT', 'DSI', 'CERT-Servers', 'DRT-TELEFONIA', 'DRT', 'Sin área']);
+[$legendSvg] = (new ReflectionMethod(Charts::class, 'legend'))->invoke(null, $legendSeries, 0.0);
+check('leyenda PDF: sin separador horizontal', 0,
+    preg_match('/<line x1="0\.00" y1="[^"]+" x2="748\.80" y2="[^"]+" stroke="#c4cbd4" stroke-width="0\.60"\/>/', $legendSvg));
+check('leyenda PDF: separadores grises entre columnas', 3,
+    preg_match_all('/<line x1="([\d.]+)" y1="[^"]+" x2="\1" y2="[^"]+" stroke="#c4cbd4" stroke-width="0\.60"\/>/', $legendSvg));
+$closeScale = Charts::scale(['92.311']);
+$closePanel = (new ReflectionMethod(Charts::class, 'panel'))->invoke(null,
+    ['area' => 'DRT Telefonia', 'disponibilidad' => '92.311'], [['grupo' => 'SITE', 'disponibilidad' => '92.311']],
+    0, $closeScale, (Charts::WIDTH - 24) / 3);
+check('mini gráficas: DRT Telefonía usa rosa', true, str_contains($closePanel['body'], '#C0267A'));
+check('mini gráficas: las etiquetas cercanas del eje no se enciman', true,
+    str_contains($closePanel['body'], '>91.5%</text>') && ! str_contains($closePanel['body'], '>92.0%</text>')
+    && str_contains($closePanel['body'], '>100.0%</text>'));
 check('SVG válido', [true, true], array_map(fn ($c) => simplexml_load_string($c['svg']) !== false, $charts));
-check('nombre de archivo con gráficas', 'disponibilidad-orion-2026-11-nodo-2-graficas.pdf', MonthlyReportPdf::filename($scopeReport, $node, true));
+check('nombre de archivo en enero', 'Estadisticas de los enlaces y nodos enero del 2027.pdf', MonthlyReportPdf::filename(array_merge($scopeReport, ['mes' => '2027-01'])));
 $wrapped = Charts::wrap('Refrigeración_Campus I Norte Central', 40, 7.5);
 check('etiquetas largas: se ajustan al ancho sin perder texto', [true, 'Refrigeración_CampusINorteCentral'],
     [max(array_map(fn ($l) => Charts::textWidth($l, 7.5), $wrapped)) <= 40, str_replace(' ', '', implode('', $wrapped))]);
@@ -212,6 +472,40 @@ if (in_array('--db', $argv, true)) {
     $stored = $repo->stored($report['calculo']['id']);
     $rebuilt = B::build(array_map(fn ($n) => ['node_id' => $n['node_id'], 'nombre' => $n['nombre'], 'area' => $n['area'], 'grupo' => $n['grupo']], $stored['nodos']), $stored['dias_crudos'], 31);
     check('BD: resúmenes recalculados', array_column($rebuilt['resumen'], 'disponibilidad'), array_column($stored['resumen'], 'disponibilidad'));
+}
+
+if (in_array('--render-pdf', $argv, true) || in_array('--render-group', $argv, true)
+    || in_array('--render-complete', $argv, true) || in_array('--render-areas', $argv, true)
+    || in_array('--render-area-scope', $argv, true)) {
+    $app = require __DIR__.'/../../bootstrap/app.php';
+    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $variants = ['completo' => [true, MonthlyReportScope::general(), 'completa'],
+        'completo-tabla' => [false, MonthlyReportScope::general(), 'completa'],
+        'tabla' => [false, MonthlyReportScope::general(), 'areas'],
+        'graficas' => [true, MonthlyReportScope::general(), 'areas'],
+        'area-tabla' => [false, $area, 'completa'],
+        'area-graficas' => [true, $area, 'completa'],
+        'grupo' => [true, $scoped(['alcance' => 'grupo', 'area' => '["CCTV"]', 'grupo' => '["SITE"]']), 'completa']];
+    $groupOf = fn (int $count) => [true, MonthlyReportScope::fromQuery(['alcance' => 'grupo', 'area' => '["CERT-Servers"]', 'grupo' => '["SITE"]'],
+        manyNodesReport($count)), 'completa', manyNodesReport($count)];
+    if (in_array('--render-group', $argv, true)) {
+        $variants = ['grupo' => $variants['grupo'], 'grupo-14' => $groupOf(14), 'grupo-46' => $groupOf(46),
+            'grupo-150' => $groupOf(150)];
+    } elseif (in_array('--render-complete', $argv, true)) {
+        $variants = ['completo' => $variants['completo'], 'completo-tabla' => $variants['completo-tabla']];
+    } elseif (in_array('--render-areas', $argv, true)) {
+        $variants = ['tabla' => $variants['tabla'], 'graficas' => $variants['graficas']];
+    } elseif (in_array('--render-area-scope', $argv, true)) {
+        $variants = ['area-tabla' => $variants['area-tabla'], 'area-graficas' => $variants['area-graficas']];
+    }
+    foreach ($variants as $name => $variant) {
+        [$withCharts, $scope, $tableMode] = $variant;
+        $pdf = MonthlyReportPdf::render($variant[3] ?? $scopeReport, $scope, $withCharts, $tableMode);
+        check("PDF generado ({$name})", true, str_starts_with($pdf, '%PDF-'));
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR."sialu-mensual-{$name}-check.pdf";
+        file_put_contents($path, $pdf);
+        echo "PDF de revisión: {$path}\n";
+    }
 }
 
 echo $failures === 0 ? "\nTodo correcto.\n" : "\n$failures fallo(s).\n";

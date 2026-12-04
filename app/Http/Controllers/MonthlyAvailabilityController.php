@@ -96,7 +96,7 @@ class MonthlyAvailabilityController extends Controller
     }
 
     /**
-     * GET /meses/{mes}/pdf[?calculo=id][&alcance=general|area|grupo|nodo&area=["…"]&grupo=["…"]&nodo=id][&graficas=1]: rendered
+     * GET /meses/{mes}/pdf[?calculo=id][&alcance=general|area|grupo|nodo&area=["…"]&grupo=["…"]&nodo=id][&graficas=0|1][&tabla=completa|areas|grupos]: rendered
      * only here, when the user downloads it. `calculo` is the calculation behind the report on screen; if the month's
      * report changed meanwhile the export is refused (409) so the PDF never differs from what the user saw. It is
      * required for an area, group or node, which are validated against that same calculation (MonthlyReportScope).
@@ -136,8 +136,13 @@ class MonthlyAvailabilityController extends Controller
             return $this->invalid(new InvalidArgumentException('El parámetro graficas debe ser 0 o 1.'), 'graficas');
         }
         $charts = $charts === '1';
+        $table = $request->query('tabla', 'completa');
+        if (! is_string($table) || ! in_array($table, ['completa', 'areas', 'grupos'], true)
+            || ($table === 'areas' && $scope->type !== 'general') || ($table === 'grupos' && $scope->type !== 'area')) {
+            return $this->invalid(new InvalidArgumentException('La tabla solicitada no corresponde a la vista del reporte.'), 'tabla');
+        }
         try {
-            $pdf = MonthlyReportPdf::render($report, $scope, $charts);
+            $pdf = MonthlyReportPdf::render($report, $scope, $charts, $table);
         } catch (Throwable $e) {
             Log::warning('No fue posible generar el PDF de disponibilidad mensual.', ['exception' => $e]);
 
@@ -146,7 +151,7 @@ class MonthlyAvailabilityController extends Controller
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.MonthlyReportPdf::filename($report, $scope, $charts).'"',
+            'Content-Disposition' => 'attachment; filename="'.MonthlyReportPdf::filename($report).'"',
             'X-Alcance' => $scope->type,
             'Cache-Control' => 'no-store',
             'X-Calculo' => (string) $report['calculo']['id'],

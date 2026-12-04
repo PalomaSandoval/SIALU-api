@@ -11,15 +11,16 @@ namespace App\Services\Availability\Monthly;
  * - the same colors and dashes by series index, a day without data breaks the line (never 0 %);
  * - the same vertical scale: zoomed from a round value under the lowest value up to 100 %, or 0–100 %.
  * For the whole report there is also a grid of small horizontal-bar charts (one per area, monthly value of its
- * groups) on one common, explicit scale.
+ * groups) on one common, explicit scale. An area gets horizontal bars of its groups; a group gets horizontal bars of
+ * its nodes, in one or more columns of a single chart (see nodeBars()).
  */
 final class MonthlyReportCharts
 {
     /** Width of the page's text area: 14976 twips. */
     public const WIDTH = 748.8;
 
-    /** MonthlyAvailabilityChart.tsx: fixed categorical order, then the dash changes every eight series. */
-    private const COLORS = ['#235fbd', '#bd4a27', '#793bb2', '#087c80', '#ad356a', '#8b6500', '#b62d3b', '#347845'];
+    /** MonthlyAvailabilityChart.tsx: fixed categorical order, then the dash changes every seven series. */
+    private const COLORS = ['#374E55', '#DF8F44', '#00A1D5', '#B24745', '#79AF97', '#6A6599', '#80796B'];
 
     private const DASHES = [null, '5 3', '1.4 2.2'];
 
@@ -47,10 +48,231 @@ final class MonthlyReportCharts
      */
     public static function build(array $report, MonthlyReportScope $scope): array
     {
-        [$title, $series] = self::lineSeries($report, $scope);
-        $charts = [self::lineChart($report, $title, $series)];
+        $charts = [];
+        if ($scope->type !== 'grupo') {
+            [$title, $series] = self::lineSeries($report, $scope);
+            $charts[] = self::lineChart($report, $title, $series, $scope->type !== 'area');
+        }
         if ($scope->type === 'general') {
             array_push($charts, ...self::groupBars($report));
+        } elseif ($scope->type === 'area') {
+            array_push($charts, ...self::detailBars($report, $scope));
+        } elseif ($scope->type === 'grupo') {
+            array_push($charts, ...self::nodeBars($report, $scope));
+        }
+
+        return $charts;
+    }
+
+    /** Highest chart that still fits on the first page under the group summary (≈390 pt are free there). */
+    public const NODE_BARS_FIRST_PAGE = 370.0;
+
+    /** Highest chart that fits on a page of its own (text area ≈484 pt). */
+    public const NODE_BARS_PAGE = 465.0;
+
+    /** Smallest font of node names and percentages. */
+    public const NODE_BARS_MIN_FONT = 6.5;
+
+    private const NODE_BARS_GAP = 12.0;
+
+    /**
+     * Horizontal bars with the monthly availability of the nodes of one group, all in one chart (one sheet). When
+     * one column would be too tall, the nodes are set in several side-by-side columns, in the order of the table
+     * (down the first column, then the next one). The layout chosen is the first that fits: under the summary of the
+     * first page, with the largest font, and the fewest columns; otherwise a page of its own. All columns share one
+     * scale. Only a group too large to be legible on one sheet is split into parts.
+     *
+     * @return list<array{svg: string, width: float, height: float}>
+     */
+    private static function nodeBars(array $report, MonthlyReportScope $scope): array
+    {
+        $area = self::areaName($scope->area['area']);
+        $group = self::groupName($scope->group['grupo']);
+        $title = "Disponibilidad mensual de los nodos del grupo {$group} del área {$area}";
+        $items = array_values(array_map(fn ($n) => ['name' => $n['nombre'] ?? 'Nodo #'.$n['node_id'], 'value' => $n['disponibilidad']],
+            array_filter($report['nodos'], fn ($n) => $n['area'] === $scope->area['area'] && $n['grupo'] === $scope->group['grupo'])));
+        $scale = self::scale(array_values(array_filter(array_column($items, 'value'), fn ($value) => $value !== null)));
+        $titleLines = self::wrap($title, self::WIDTH, 11.5, true);
+
+        $layout = self::nodeBarsLayout($items, count($titleLines));
+        if ($layout !== null) {
+            return [self::nodeBarsChart($titleLines, $items, 0, $layout, $scale)];
+        }
+        // Too many nodes for one legible sheet: the fewest balanced parts, one per sheet.
+        $total = count($items);
+        for ($parts = 2; ; $parts++) {
+            $charts = [];
+            for ($start = 0, $k = 0; $k < $parts; $k++) {
+                $length = (int) ceil(($total - $start) / ($parts - $k));
+                $chunk = array_slice($items, $start, $length);
+                $lines = self::wrap($title.sprintf(' (parte %d de %d: nodos %d–%d de %d)', $k + 1, $parts, $start + 1, $start + $length, $total),
+                    self::WIDTH, 11.5, true);
+                $partLayout = self::nodeBarsLayout($chunk, count($lines));
+                if ($partLayout === null) {
+                    continue 2;
+                }
+                $charts[] = self::nodeBarsChart($lines, $chunk, $start, $partLayout, $scale);
+                $start += $length;
+            }
+
+            return $charts;
+        }
+    }
+
+    /**
+     * First layout that fits, or null when not even the smallest font with the most columns fits on a sheet.
+     *
+     * @param  list<array{name: string, value: ?string}>  $items
+     */
+    private static function nodeBarsLayout(array $items, int $titleLines): ?array
+    {
+        foreach ([self::NODE_BARS_FIRST_PAGE, self::NODE_BARS_PAGE] as $budget) {
+            foreach ([8.0, 7.5, 7.0, self::NODE_BARS_MIN_FONT] as $size) {
+                for ($columns = 1; $columns <= min(5, max(count($items), 1)); $columns++) {
+                    $layout = self::nodeBarsTry($items, $titleLines, $size, $columns);
+                    if ($layout !== null && $layout['height'] <= $budget) {
+                        return $layout;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Sizes with this font and number of columns, or null when a name or bar would not be legible. */
+    private static function nodeBarsTry(array $items, int $titleLines, float $size, int $columns): ?array
+    {
+        $colW = (self::WIDTH - ($columns - 1) * self::NODE_BARS_GAP) / $columns;
+        $labelW = $columns === 1 ? 182.0 : round($colW * 0.46, 2);
+        $valueW = self::textWidth('100.000%', $size, true) + 8;
+        $barX = $labelW + 6;
+        $barW = $colW - $barX - $valueW;
+        if ($barW < 30) {
+            return null;
+        }
+        $lead = $size * self::LEADING;
+        $maxLines = $columns === 1 ? 3 : 2;
+        $rows = [];
+        foreach ($items as $item) {
+            $lines = self::wrap($item['name'], $labelW, $size);
+            if (count($lines) > $maxLines) {
+                return null;
+            }
+            $rows[] = [$lines, count($lines) * $lead + max(2.5, $size * 0.35)];
+        }
+        $perColumn = max(1, (int) ceil(count($items) / $columns));
+        $columnRows = array_chunk($rows, $perColumn) ?: [[]];
+        $plotH = max(array_map(fn ($c) => array_sum(array_column($c, 1)), $columnRows));
+        $top = 6 + $titleLines * 11.5 * self::LEADING + 6;
+
+        return ['size' => $size, 'columns' => count($columnRows), 'colW' => $colW, 'barX' => $barX, 'barW' => $barW,
+            'perColumn' => $perColumn, 'rows' => $rows, 'top' => $top, 'plotH' => $plotH,
+            'height' => $top + max($plotH, 14) + 19];
+    }
+
+    /** @param  list<string>  $titleLines */
+    private static function nodeBarsChart(array $titleLines, array $items, int $offset, array $layout, array $scale): array
+    {
+        ['size' => $size, 'colW' => $colW, 'barX' => $barX, 'barW' => $barW, 'top' => $top, 'plotH' => $plotH] = $layout;
+        $lead = $size * self::LEADING;
+        $barH = min(8.0, $size * 1.05);
+        $lower = $scale['lower'];
+        // A little room under the last row, so its text never touches the axis or its break mark.
+        $bottom = $top + $plotH + 3;
+        $out = [];
+        foreach ($titleLines as $k => $text) {
+            $out[] = self::text(0, 12 + $k * 11.5 * self::LEADING, $text, 11.5, ['weight' => 'bold']);
+        }
+        if ($items === []) {
+            $out[] = self::text(0, $top + 10, 'Sin nodos para mostrar.', 8, ['fill' => self::MUTED]);
+        }
+        foreach (array_chunk($items, $layout['perColumn'], true) as $column => $chunk) {
+            $x0 = $column * ($colW + self::NODE_BARS_GAP);
+            $bx = fn (float $v) => $x0 + $barX + max(0.0, min(1.0, ($v - $lower) / (100 - $lower))) * $barW;
+            if ($column > 0) {
+                $out[] = self::line($x0 - self::NODE_BARS_GAP / 2, $top, $x0 - self::NODE_BARS_GAP / 2, $bottom + 12, '#c4cbd4', 0.6);
+            }
+            foreach ($scale['ticks'] as $tick) {
+                $out[] = self::line($bx($tick), $top, $bx($tick), $bottom, self::GRID, 0.6);
+            }
+            $y = $top;
+            foreach ($chunk as $index => $item) {
+                [$lines, $rowH] = $layout['rows'][$index];
+                $mid = $y + $rowH / 2;
+                foreach ($lines as $k => $text) {
+                    $out[] = self::text($x0, $mid + $size * 0.35 + ($k - (count($lines) - 1) / 2) * $lead, $text, $size);
+                }
+                if ($item['value'] === null) {
+                    // No bar: never drawn as 0 %.
+                    $out[] = self::text($x0 + $barX + 3, $mid + $size * 0.35, 'Sin datos', $size, ['fill' => self::MUTED, 'style' => 'italic']);
+                } else {
+                    $out[] = self::rect($x0 + $barX, $mid - $barH / 2, max($bx((float) $item['value']) - $x0 - $barX, 0.6), $barH,
+                        self::color($offset + $index, $item['name']));
+                    $out[] = self::text($x0 + $colW - 4, $mid + $size * 0.35, $item['value'].'%', $size, ['anchor' => 'end', 'weight' => 'bold']);
+                }
+                $y += $rowH;
+            }
+            // Scale of the column: start value and 100 %, with the break mark when it does not start at 0 %.
+            $out[] = self::line($x0 + $barX, $top, $x0 + $barX, $bottom, self::AXIS, 0.8);
+            $out[] = self::line($x0 + $barX, $bottom, $x0 + $barX + $barW, $bottom, self::AXIS, 0.8);
+            if ($scale['zoomed']) {
+                $out[] = self::valueAxisBreak($x0 + $barX + 5, $bottom);
+            }
+            $out[] = self::text($x0 + $barX, $bottom + 10, self::pct($lower, $scale['decimals']), 6.5, ['fill' => self::MUTED]);
+            $out[] = self::text($x0 + $barX + $barW, $bottom + 10, '100%', 6.5, ['anchor' => 'end', 'fill' => self::MUTED]);
+        }
+
+        return self::svg(self::WIDTH, $layout['height'], implode('', $out));
+    }
+
+    /** Horizontal bars for the groups of one area, as in the page. */
+    private static function detailBars(array $report, MonthlyReportScope $scope): array
+    {
+        $area = self::areaName($scope->area['area']);
+        $title = "Disponibilidad mensual de los grupos de {$area}";
+        $items = array_values(array_map(fn ($s) => ['name' => self::groupName($s['grupo']), 'value' => $s['disponibilidad']],
+            array_filter($report['resumen'], fn ($s) => $s['nivel'] === 'GRUPO' && $s['area'] === $scope->area['area'])));
+        $scale = self::scale(array_values(array_filter(array_column($items, 'value'), fn ($value) => $value !== null)));
+        $chunks = array_chunk($items, 14) ?: [[]];
+        $charts = [];
+        foreach ($chunks as $part => $chunk) {
+            $out = [self::text(0, 14, $title.($part ? ' (continuación)' : ''), 11.5, ['weight' => 'bold'])];
+            $labelWidth = 182.0;
+            $barX = 190.0;
+            $barWidth = self::WIDTH - $barX - 88.0;
+            $axisY = 28.0;
+            $position = fn (float $value) => $barX + max(0.0, min(1.0, ($value - $scale['lower']) / (100 - $scale['lower']))) * $barWidth;
+            $rows = [];
+            foreach ($chunk as $item) {
+                $lines = self::wrap($item['name'], $labelWidth, 8);
+                $rows[] = [$item, $lines, max(20.0, count($lines) * 10.0 + 4.0)];
+            }
+            $bottom = $axisY + array_sum(array_column($rows, 2));
+            foreach ($scale['ticks'] as $tick) {
+                $x = $position((float) $tick);
+                $out[] = self::line($x, $axisY, $x, $bottom, self::GRID, 0.6);
+            }
+            $y = $axisY;
+            foreach ($rows as $index => [$item, $lines, $height]) {
+                $mid = $y + $height / 2;
+                foreach ($lines as $line => $word) {
+                    $out[] = self::text(0, $mid + 3 + ($line - (count($lines) - 1) / 2) * 10, $word, 8);
+                }
+                if ($item['value'] === null) {
+                    $out[] = self::text($barX + 5, $mid + 3, 'Sin datos', 8, ['fill' => self::MUTED]);
+                } else {
+                    $x = $position((float) $item['value']);
+                    $out[] = self::rect($barX, $mid - 4, max($x - $barX, 0.6), 8, self::color($part * 14 + $index, $item['name']));
+                    $out[] = self::text(self::WIDTH - 4, $mid + 3, $item['value'].'%', 8, ['anchor' => 'end', 'weight' => 'bold']);
+                }
+                $y += $height;
+            }
+            if ($rows === []) $out[] = self::text(0, $y + 12, 'Sin datos para mostrar.', 8, ['fill' => self::MUTED]);
+            $out[] = self::line($barX, $bottom, $barX + $barWidth, $bottom, self::AXIS, 0.8);
+            $out[] = self::text($barX, $bottom + 14, self::pct($scale['lower'], $scale['decimals']), 7, ['fill' => self::MUTED]);
+            $out[] = self::text($barX + $barWidth, $bottom + 14, '100%', 7, ['anchor' => 'end', 'fill' => self::MUTED]);
+            $charts[] = self::svg(self::WIDTH, $bottom + 22, implode('', $out));
         }
 
         return $charts;
@@ -71,7 +293,7 @@ final class MonthlyReportCharts
         return match ($scope->type) {
             'general' => ['Disponibilidad diaria por área', array_values(array_map(fn ($s) => $summary($s, self::areaName($s['area'])),
                 array_filter($report['resumen'], fn ($s) => $s['nivel'] === 'AREA')))],
-            'area' => ["Disponibilidad diaria de los grupos de $area", array_values(array_map(fn ($s) => $summary($s, self::groupName($s['grupo'])),
+            'area' => ["Disponibilidad diaria de los grupos del área $area", array_values(array_map(fn ($s) => $summary($s, self::groupName($s['grupo'])),
                 array_filter($report['resumen'], fn ($s) => $s['nivel'] === 'GRUPO' && $s['area'] === $scope->area['area'])))],
             'grupo' => ["Disponibilidad diaria de los nodos de $area › $group", array_values(array_map($node,
                 array_filter($report['nodos'], fn ($n) => $n['area'] === $scope->area['area'] && $n['grupo'] === $scope->group['grupo'])))],
@@ -95,6 +317,7 @@ final class MonthlyReportCharts
         $lowest = min(array_map('floatval', $values));
         $span = max(100 - $lowest, 1);
         $raw = $lowest - max($span * 0.1, 0.1);
+        $round = fn (float $n) => round($n * 1000) / 1000;
         $step = 25;
         foreach (self::STEPS as $candidate) {
             if ((100 - $raw) / $candidate <= 6) {
@@ -102,16 +325,24 @@ final class MonthlyReportCharts
                 break;
             }
         }
-        $round = fn (float $n) => round($n * 1000) / 1000;
-        $lower = $round(floor($round($raw / $step)) * $step);
+        // Match scaleAt() on the page: a close plot boundary and evenly spaced axis labels.
+        $boundaryStep = $step;
+        foreach (array_reverse(self::STEPS) as $candidate) {
+            if ($candidate <= $step / 5) {
+                $boundaryStep = $candidate;
+                break;
+            }
+        }
+        $lower = $round(floor($round($raw / $boundaryStep)) * $boundaryStep);
         if ($lower <= 0) {
             return $full;
         }
-        $ticks = [];
-        for ($k = 0; $round($lower + $k * $step) <= 100; $k++) {
-            $ticks[] = $round($lower + $k * $step);
+        $ticks = [$lower];
+        for ($k = floor($round($lower / $step)) + 1; $round($k * $step) <= 100; $k++) {
+            $ticks[] = $round($k * $step);
         }
-        $decimals = strlen(explode('.', rtrim(rtrim(sprintf('%.3F', $step), '0'), '.').'.')[1]);
+        $decimalPlaces = fn (float $n) => strlen(explode('.', rtrim(rtrim(sprintf('%.3F', $n), '0'), '.').'.')[1]);
+        $decimals = max($decimalPlaces($step), $decimalPlaces($lower));
 
         return ['lower' => $lower, 'ticks' => $ticks, 'decimals' => $decimals, 'zoomed' => true];
     }
@@ -129,7 +360,7 @@ final class MonthlyReportCharts
     }
 
     /** @param list<array{name: string, monthly: ?string, days: array<int, ?string>}> $series */
-    private static function lineChart(array $report, string $title, array $series): array
+    private static function lineChart(array $report, string $title, array $series, bool $showTitle = true): array
     {
         $w = self::WIDTH;
         $days = (int) $report['dias_mes'];
@@ -152,13 +383,15 @@ final class MonthlyReportCharts
         $out = [];
 
         $y = 0.0;
-        $out[] = self::text(0, $y + 12, $title, 11.5, ['weight' => 'bold']);
-        $out[] = self::text(0, $y + 25, ucfirst($month).' '.substr($report['mes'], 0, 4)
+        if ($showTitle) {
+            $out[] = self::text(0, $y + 12, $title, 11.5, ['weight' => 'bold']);
+        }
+        $out[] = self::text(0, $y + ($showTitle ? 25 : 12), ucfirst($month).' '.substr($report['mes'], 0, 4)
             .($report['provisional'] ? ' (provisional)' : ''), 8, ['fill' => self::MUTED]);
 
         $left = 46.0;
         $right = $w - 6;
-        $plotTop = $y + 44;
+        $plotTop = $y + ($showTitle ? 44 : 31);
         $plotH = 165.0;
         $bottom = $plotTop + $plotH;
         $px = fn (float $day) => $left + ($day - 0.5) / $days * ($right - $left);
@@ -206,14 +439,14 @@ final class MonthlyReportCharts
         foreach ($drawOrder as $index) {
             $s = $series[$index];
             $segment = [];
-            $flush = function () use (&$segment, &$out, &$isolated, $index) {
+            $flush = function () use (&$segment, &$out, &$isolated, $index, $s) {
                 if (count($segment) === 1) {
                     [$x, $yy] = $segment[0];
-                    $out[] = sprintf('<circle cx="%.2F" cy="%.2F" r="1.9" fill="%s"/>', $x, $yy, self::color($index));
+                    $out[] = sprintf('<circle cx="%.2F" cy="%.2F" r="1.9" fill="%s"/>', $x, $yy, self::color($index, $s['name']));
                     $isolated = true;
                 } elseif (count($segment) > 1) {
                     $out[] = sprintf('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"%s/>',
-                        implode(' ', array_map(fn ($p) => sprintf('%.2F,%.2F', $p[0], $p[1]), $segment)), self::color($index),
+                        implode(' ', array_map(fn ($p) => sprintf('%.2F,%.2F', $p[0], $p[1]), $segment)), self::color($index, $s['name']),
                         self::dash($index) === null ? '' : ' stroke-dasharray="'.self::dash($index).'"');
                 }
                 $segment = [];
@@ -256,8 +489,9 @@ final class MonthlyReportCharts
         if ($future !== []) {
             $notes[] = 'Zona gris: días que aún no transcurren.';
         }
-        $notes[] = 'Valores diarios y mensuales tomados del cálculo guardado; la tabla contiene los mismos valores.';
-        $out[] = self::text(0, $y + 8, implode('  ', $notes), 7, ['fill' => self::MUTED]);
+        if ($notes !== []) {
+            $out[] = self::text(0, $y + 8, implode('  ', $notes), 7, ['fill' => self::MUTED]);
+        }
 
         return self::svg($w, $y + 12, implode('', $out));
     }
@@ -286,6 +520,7 @@ final class MonthlyReportCharts
         }
         $out = [self::text(0, $y + 8, count($series) === 1 ? 'Disponibilidad mensual' : 'Disponibilidad mensual, de menor a mayor', 8, ['weight' => 'bold'])];
         $y += 16;
+        $legendTop = $y;
         for ($r = 0; $r < $rows; $r++) {
             $height = 0;
             for ($c = 0; $c < $columns; $c++) {
@@ -294,7 +529,7 @@ final class MonthlyReportCharts
                     continue;
                 }
                 $x = $c * ($colW + $gap);
-                $out[] = self::line($x, $y + 3.5, $x + $swatch, $y + 3.5, self::color($i), 1.8, self::dash($i));
+                $out[] = self::line($x, $y + 3.5, $x + $swatch, $y + 3.5, self::color($i, $series[$i]['name']), 1.8, self::dash($i));
                 foreach ($lines[$i] as $k => $text) {
                     $out[] = self::text($x + $swatch + 4, $y + 6 + $k * $size * self::LEADING, $text, $size);
                 }
@@ -303,7 +538,16 @@ final class MonthlyReportCharts
                     ['anchor' => 'end', 'weight' => $monthly === null ? 'normal' : 'bold', 'fill' => $monthly === null ? self::MUTED : self::TEXT]);
                 $height = max($height, count($lines[$i]) * $size * self::LEADING);
             }
-            $y += $height + 3;
+            if ($r < $rows - 1) {
+                $y += $height + 9;
+            } else {
+                $y += $height + 3;
+            }
+        }
+        $usedColumns = (int) ceil(count($series) / $rows);
+        for ($c = 1; $c < $usedColumns; $c++) {
+            $separatorX = $c * ($colW + $gap) - $gap / 2;
+            $out[] = self::line($separatorX, $legendTop - 2, $separatorX, $y - 2, '#c4cbd4', 0.6);
         }
 
         return [implode('', $out), $y];
@@ -373,7 +617,7 @@ final class MonthlyReportCharts
 
         $titleLines = self::wrap(self::areaName($area['area']), $width - 2 * $pad - 62, 9, true);
         foreach ($titleLines as $k => $text) {
-            $out[] = self::text($pad, 14 + $k * 9 * self::LEADING, $text, 9, ['weight' => 'bold', 'fill' => self::color($index)]);
+            $out[] = self::text($pad, 14 + $k * 9 * self::LEADING, $text, 9, ['weight' => 'bold', 'fill' => self::color($index, self::areaName($area['area']))]);
         }
         $out[] = self::text($width - $pad, 14, $area['disponibilidad'] === null ? 'Área: sin datos' : 'Área: '.$area['disponibilidad'].'%', 7.5,
             ['anchor' => 'end', 'fill' => self::MUTED]);
@@ -399,7 +643,7 @@ final class MonthlyReportCharts
                 $out[] = self::text($barX + 2, $mid + 2.6, 'Sin datos (sin barra)', 7, ['fill' => self::MUTED, 'style' => 'italic']);
                 $out[] = self::text($width - $pad, $mid + 2.6, 'Sin datos', $size, ['anchor' => 'end', 'fill' => self::MUTED]);
             } else {
-                $out[] = self::rect($barX, $mid - 3.6, max($bx((float) $value) - $barX, 0.6), 7.2, self::color($index));
+                $out[] = self::rect($barX, $mid - 3.6, max($bx((float) $value) - $barX, 0.6), 7.2, self::color($index, self::areaName($area['area'])));
                 $out[] = self::text($width - $pad, $mid + 2.6, $value.'%', $size, ['anchor' => 'end', 'weight' => 'bold']);
             }
             $y += $rowH;
@@ -416,16 +660,19 @@ final class MonthlyReportCharts
             $out[] = self::valueAxisBreak($barX + 5, $y);
         }
         $ticks = $scale['ticks'];
-        $labelEvery = 1;
-        while (count($ticks) > 1 && ($barW / (count($ticks) - 1)) * $labelEvery < self::textWidth(self::pct(100, $scale['decimals']), 6.5) + 3) {
-            $labelEvery++;
-        }
+        $last = count($ticks) - 1;
+        $firstLabel = self::pct($ticks[0], $scale['decimals']);
+        $lastLabel = self::pct($ticks[$last], $scale['decimals']);
+        $occupiedUntil = $bx($ticks[0]) + self::textWidth($firstLabel, 6.5) / 2;
+        $lastStarts = $bx($ticks[$last]) - self::textWidth($lastLabel, 6.5) / 2;
         foreach ($ticks as $k => $tick) {
             $out[] = self::line($bx($tick), $y, $bx($tick), $y + 2.5, self::AXIS, 0.6);
-            // The start of the scale and 100 % are always written; the ticks between only while they fit.
-            $last = count($ticks) - 1;
-            if ($k === 0 || $k === $last || ($k % $labelEvery === 0 && $last - $k >= $labelEvery)) {
-                $out[] = self::text($bx($tick), $y + 10, self::pct($tick, $scale['decimals']), 6.5, ['anchor' => 'middle', 'fill' => self::MUTED]);
+            // Use actual tick positions: the first gap can be much narrower than the regular step.
+            $label = self::pct($tick, $scale['decimals']);
+            $halfWidth = self::textWidth($label, 6.5) / 2;
+            if ($k === 0 || $k === $last || ($bx($tick) - $halfWidth >= $occupiedUntil + 3 && $bx($tick) + $halfWidth <= $lastStarts - 3)) {
+                $out[] = self::text($bx($tick), $y + 10, $label, 6.5, ['anchor' => 'middle', 'fill' => self::MUTED]);
+                $occupiedUntil = $bx($tick) + $halfWidth;
             }
         }
 
@@ -480,9 +727,17 @@ final class MonthlyReportCharts
             .sprintf('<path d="M%.2F %.2F l2 -5 M%.2F %.2F l2 -5" fill="none" stroke="%s" stroke-width="0.9"/>', $x - 3, $y + 2.5, $x + 0, $y + 2.5, self::MUTED);
     }
 
-    private static function color(int $index): string
+    private static function color(int $index, string $name = ''): string
     {
-        return self::COLORS[$index % count(self::COLORS)];
+        return preg_match('/\bdrt\b.*telefon[ií]a/iu', $name)
+            ? '#C0267A'
+            : self::COLORS[$index % count(self::COLORS)];
+    }
+
+    /** Background color for an area row, using the same area index and exception as the general chart. */
+    public static function areaColor(int $index, ?string $area): string
+    {
+        return substr(self::color($index, self::areaName($area)), 1);
     }
 
     private static function dash(int $index): ?string

@@ -1,0 +1,737 @@
+
+=== PAGE 1 ===
+ADMIN (LOGOUT) Settings
+HOME NETWORK
+Summary Groups Environment Quality of Experience Top 10 Events Alerts Syslog Traps Message Center Reports
+thwack Community Custom Summary Training Virtualization
+New Network Performance Monitor Product Update Available » More Details Remind me later
+Events Export to PDF Printable Version Help
+Events From All Network Devices - This Month HIDE
+Network Object Type of Device
+FILTER DEVICES:
+All Network Objects 6 OR All Device Types 6
+Event Type
+All events 6
+Time Period:
+FILTER EVENTS:
+This Month 6
+Number of displayed events: 2000 gfedcbShow Cleared Events
+REFRESH
+Select All Deselect All Clear Selected Events
+TIME OF EVENT MESSAGE
+gfedc 15/01/2026 09:22 a. m. Node Cámara_Salida_Mantenimiento is Up.
+gfedc 15/01/2026 09:22 a. m. Cámara_Salida_Mantenimiento is responding again. Response time is 0 milliseconds.
+gfedc 15/01/2026 09:21 a. m. Node Cámara_STUACH is Up.
+gfedc 15/01/2026 09:20 a. m. Cámara_STUACH is responding again. Response time is 1 milliseconds.
+gfedc 15/01/2026 08:22 a. m. Node Cámara_STUACH is Down.
+gfedc 15/01/2026 08:22 a. m. Node Cámara_Salida_Mantenimiento is Down.
+gfedc 15/01/2026 08:22 a. m. Cámara_STUACH has stopped responding (Request Timed Out)
+gfedc 15/01/2026 08:21 a. m. Cámara_Salida_Mantenimiento has stopped responding (Request Timed Out)
+gfedcb 15/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 15/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 15/01/2026 02:15 a. m. All Audit Events older than Jan 15 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 15 2025 12:00AM were deleted during nightly database
+gfedcb 15/01/2026 02:15 a. m.
+maintenance
+All Maintenance Renewal Notifications older than Jan 15 2025 12:00AM were deleted during nightly database
+gfedcb 15/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 15 2025 12:00AM were deleted during nightly database
+gfedcb 15/01/2026 02:15 a. m.
+maintenance
+gfedcb 15/01/2026 02:15 a. m. All Alert Logs older than Dec 16 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 15/01/2026 02:15 a. m. All Syslog messages older than Jan 8 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 15/01/2026 02:15 a. m. All Trap Messages older than Jan 8 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 15/01/2026 02:15 a. m. All Events older than Dec 16 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 15/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 14/01/2026 10:39 p. m. Node DSIBL7 is Up.
+gfedc 14/01/2026 10:39 p. m. DSIBL7 is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 10:35 p. m. Node DSIBL7 is Down.
+gfedc 14/01/2026 10:34 p. m. DSIBL7 has stopped responding (Request Timed Out)
+
+=== PAGE 2 ===
+gfedc 14/01/2026 01:33 p. m. Node Sw_Rectoría_2 is Up.
+gfedc 14/01/2026 01:32 p. m. Sw_Rectoría_2 is responding again. Response time is 1 milliseconds.
+gfedc 14/01/2026 01:26 p. m. Node Sw_Rectoría_2 is Down.
+gfedc 14/01/2026 01:26 p. m. Sw_Rectoría_2 has stopped responding (Request Timed Out)
+gfedc 14/01/2026 01:24 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 01:24 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 01:19 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 01:19 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 11:44 a. m. Node Cámara_CU_FCA is Up.
+gfedc 14/01/2026 11:44 a. m. Cámara_CU_FCA is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 11:42 a. m. Node Cámara_CU_FCA is Down.
+gfedc 14/01/2026 11:42 a. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedc 14/01/2026 11:01 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 11:01 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 14/01/2026 09:25 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 09:25 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 09:21 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 09:21 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 07:57 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 07:57 a. m. Sw_SUBA_Analisis is responding again. Response time is 3 milliseconds.
+gfedc 14/01/2026 07:55 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 07:54 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 07:46 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 07:46 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 07:42 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 07:41 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 07:38 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 07:37 a. m. Sw_SUBA_Analisis is responding again. Response time is 2 milliseconds.
+gfedc 14/01/2026 07:34 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 07:33 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 07:28 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 07:27 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 07:19 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 07:19 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 07:11 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 07:10 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 07:09 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 07:08 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 14/01/2026 05:50 a. m. Node Cámara_CU_FCA is Up.
+gfedc 14/01/2026 05:50 a. m. Cámara_CU_FCA is responding again. Response time is 0 milliseconds.
+gfedc 14/01/2026 05:48 a. m. Node Cámara_CU_FCA is Down.
+gfedc 14/01/2026 05:47 a. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedcb 14/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 14/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 14/01/2026 02:15 a. m. All Audit Events older than Jan 14 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 14 2025 12:00AM were deleted during nightly database
+gfedcb 14/01/2026 02:15 a. m.
+maintenance
+
+=== PAGE 3 ===
+All Maintenance Renewal Notifications older than Jan 14 2025 12:00AM were deleted during nightly database
+gfedcb 14/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 14 2025 12:00AM were deleted during nightly database
+gfedcb 14/01/2026 02:15 a. m.
+maintenance
+gfedcb 14/01/2026 02:15 a. m. All Alert Logs older than Dec 15 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 14/01/2026 02:15 a. m. All Syslog messages older than Jan 7 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 14/01/2026 02:15 a. m. All Trap Messages older than Jan 7 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 14/01/2026 02:15 a. m. All Events older than Dec 15 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 14/01/2026 02:14 a. m. Starting Nightly Maintenance
+gfedc 14/01/2026 12:06 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 14/01/2026 12:06 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 14/01/2026 12:06 a. m. Sw_SUBA_Analisis is responding again. Response time is 4 milliseconds.
+gfedc 14/01/2026 12:05 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 13/01/2026 01:10 p. m. TwentyFiveGigE1/0/12 · Hacia la CGTI on Sw_FCA has been added to WIN-R2JLV0SCTKO.
+TwentyFiveGigE1/0/11 · hcia edificio de laboratorios planta baja on Sw_FCA has been added to WIN-
+gfedc 13/01/2026 01:10 p. m.
+R2JLV0SCTKO.
+gfedc 13/01/2026 01:10 p. m. TwentyFiveGigE1/0/10 · sw ppal poe A3 on Sw_FCA has been added to WIN-R2JLV0SCTKO.
+gfedc 13/01/2026 01:10 p. m. TwentyFiveGigE1/0/9 · sw_fca_poe_8 on Sw_FCA has been added to WIN-R2JLV0SCTKO.
+gfedc 13/01/2026 01:10 p. m. TwentyFiveGigE1/0/8 · hacia sw_fca_poe_ppal_A2 on Sw_FCA has been added to WIN-R2JLV0SCTKO.
+gfedc 13/01/2026 01:10 p. m. TwentyFiveGigE1/0/7 - Twe1/0/7 on Sw_FCA has been added to WIN-R2JLV0SCTKO.
+gfedc 13/01/2026 01:09 p. m. Community string for Sw_FCA changed
+gfedc 13/01/2026 01:09 p. m. Sw_FCA has changed polling method from ICMP to SNMP
+gfedc 13/01/2026 10:02 a. m. Node DSIDR2 is Up.
+gfedc 13/01/2026 10:02 a. m. DSIDR2 is responding again. Response time is 0 milliseconds.
+gfedc 13/01/2026 10:00 a. m. Node DSIDR2 is Down.
+gfedc 13/01/2026 09:59 a. m. DSIDR2 has stopped responding (Request Timed Out)
+gfedcb 13/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 13/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 13/01/2026 02:15 a. m. All Audit Events older than Jan 13 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 13 2025 12:00AM were deleted during nightly database
+gfedcb 13/01/2026 02:15 a. m.
+maintenance
+All Maintenance Renewal Notifications older than Jan 13 2025 12:00AM were deleted during nightly database
+gfedcb 13/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 13 2025 12:00AM were deleted during nightly database
+gfedcb 13/01/2026 02:15 a. m.
+maintenance
+gfedcb 13/01/2026 02:15 a. m. All Alert Logs older than Dec 14 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 13/01/2026 02:15 a. m. All Syslog messages older than Jan 6 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 13/01/2026 02:15 a. m. All Trap Messages older than Jan 6 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 13/01/2026 02:15 a. m. All Events older than Dec 14 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 13/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 13/01/2026 01:54 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 13/01/2026 01:53 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 13/01/2026 01:53 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 8 milliseconds.
+gfedc 13/01/2026 01:53 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:30 p. m. Node Cámara_CU_FCA is Up.
+gfedc 12/01/2026 05:29 p. m. Cámara_CU_FCA is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 05:26 p. m. Node Sw_FCCF is Up.
+gfedc 12/01/2026 05:25 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Up
+gfedc 12/01/2026 05:25 p. m. Node Cámara_CU_FCA is Down.
+gfedc 12/01/2026 05:25 p. m. Sw_FCCF is responding again. Response time is 0 milliseconds.
+
+=== PAGE 4 ===
+gfedc 12/01/2026 05:25 p. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:23 p. m. Node Sw_FCCF is Down.
+gfedc 12/01/2026 05:22 p. m. Sw_FCCF has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:21 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Down
+gfedc 12/01/2026 05:17 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Up
+gfedc 12/01/2026 05:17 p. m. Node Sw_FCCF is Up.
+gfedc 12/01/2026 05:17 p. m. Node Sw_FCCF is Up.
+gfedc 12/01/2026 05:16 p. m. Sw_FCCF is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 05:16 p. m. Sw_FCCF has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:13 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Down
+gfedc 12/01/2026 03:23 p. m. Node Proxy_RFA_Parral.uach.mx is Up.
+gfedc 12/01/2026 03:23 p. m. Proxy_RFA_Parral.uach.mx is responding again. Response time is 74 milliseconds.
+gfedc 12/01/2026 03:19 p. m. Node Proxy_RFA_Parral.uach.mx is Down.
+gfedc 12/01/2026 03:18 p. m. Proxy_RFA_Parral.uach.mx has stopped responding (Request Timed Out)
+gfedc 12/01/2026 01:47 p. m. Node Sw_Faciatec_Cuauhtémoc has rebooted at lunes, 12 de enero de 2026 01:46 p. m..
+gfedc 12/01/2026 01:47 p. m. Sw_Faciatec_Cuauhtémoc rebooted at 12/01/2026 01:46:00 p. m.
+gfedc 12/01/2026 01:33 p. m. Node Cámara_CU_FCA is Up.
+gfedc 12/01/2026 01:33 p. m. Cámara_CU_FCA is responding again. Response time is 3 milliseconds.
+gfedc 12/01/2026 01:29 p. m. Node Cámara_CU_FCA is Down.
+gfedc 12/01/2026 01:28 p. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedc 12/01/2026 12:34 p. m. Node Cámara_CU_FCA is Up.
+gfedc 12/01/2026 12:34 p. m. Cámara_CU_FCA is responding again. Response time is 1 milliseconds.
+gfedc 12/01/2026 12:32 p. m. Node Sw_FCCF is Up.
+gfedc 12/01/2026 12:32 p. m. Sw_FCCF is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 12:31 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Up
+gfedc 12/01/2026 12:30 p. m. Node Cámara_CU_FCA is Down.
+gfedc 12/01/2026 12:30 p. m. Node Sw_FCCF is Down.
+gfedc 12/01/2026 12:30 p. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedc 12/01/2026 12:29 p. m. Sw_FCCF has stopped responding (Request Timed Out)
+gfedc 12/01/2026 12:27 p. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Down
+gfedc 12/01/2026 12:23 p. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 12:22 p. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 12:20 p. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 12/01/2026 12:20 p. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 11:32 a. m. Node Cámara_STUACH is Up.
+gfedc 12/01/2026 11:32 a. m. Cámara_STUACH is responding again. Response time is 5 milliseconds.
+gfedc 12/01/2026 11:28 a. m. Node Cámara_STUACH is Down.
+gfedc 12/01/2026 11:27 a. m. Cámara_STUACH has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:31 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 10:30 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:30 a. m. Node AP_FacOdon_cafe is Up.
+gfedc 12/01/2026 10:29 a. m. Node Sw_Odontologia is Up.
+gfedc 12/01/2026 10:29 a. m. AP_FacOdon_cafe is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:29 a. m. Node Sw_Odontologia has rebooted at lunes, 12 de enero de 2026 10:26 a. m..
+gfedc 12/01/2026 10:29 a. m. Sw_Odontologia rebooted at 12/01/2026 10:26:00 a. m.
+gfedc 12/01/2026 10:29 a. m. Sw_Odontologia is responding again. Response time is 1 milliseconds.
+gfedc 12/01/2026 10:28 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+
+=== PAGE 5 ===
+gfedc 12/01/2026 10:27 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:24 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 10:24 a. m. Node Sw_FACIATEC_Ppal is Up.
+gfedc 12/01/2026 10:23 a. m. Node Sw_FACIATEC has rebooted at lunes, 12 de enero de 2026 10:20 a. m..
+gfedc 12/01/2026 10:23 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 15 milliseconds.
+gfedc 12/01/2026 10:23 a. m. Node Sw_FACIATEC is Up.
+gfedc 12/01/2026 10:23 a. m. Node Sw_Fac_Derecho is Up.
+gfedc 12/01/2026 10:23 a. m. Sw_FACIATEC_Ppal is responding again. Response time is 5 milliseconds.
+gfedc 12/01/2026 10:23 a. m. Node Cámara_STUACH is Up.
+gfedc 12/01/2026 10:23 a. m. Node Cámara_Salida_Mantenimiento is Up.
+gfedc 12/01/2026 10:22 a. m. Node Sw_Sindicatos is Up.
+gfedc 12/01/2026 10:22 a. m. Node Cámara_Sur is Up.
+gfedc 12/01/2026 10:22 a. m. Sw_FACIATEC rebooted at 12/01/2026 10:20:00 a. m.
+gfedc 12/01/2026 10:22 a. m. Node Cámara_Norte is Up.
+gfedc 12/01/2026 10:22 a. m. Node Cámara_Oeste is Up.
+gfedc 12/01/2026 10:22 a. m. Sw_FACIATEC is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Node Cámara_Este is Up.
+gfedc 12/01/2026 10:21 a. m. Cámara_Salida_Mantenimiento is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Sw_Sindicatos is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Cámara_STUACH is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Sw_Fac_Derecho is responding again. Response time is 1 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Cámara_Norte is responding again. Response time is 26 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Cámara_Oeste is responding again. Response time is 13 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Cámara_Sur is responding again. Response time is 20 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Cámara_Este is responding again. Response time is 16 milliseconds.
+gfedc 12/01/2026 10:21 a. m. Node Cámara_CU_FCA is Up.
+gfedc 12/01/2026 10:20 a. m. Node Cámara_STUACH is Down.
+gfedc 12/01/2026 10:20 a. m. Node Cámara_Salida_Mantenimiento is Down.
+gfedc 12/01/2026 10:20 a. m. Node Sw_Sindicatos is Down.
+gfedc 12/01/2026 10:20 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 12/01/2026 10:20 a. m. Cámara_CU_FCA is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:20 a. m. Node Cámara_Sur is Down.
+gfedc 12/01/2026 10:19 a. m. Node Cámara_Norte is Down.
+gfedc 12/01/2026 10:19 a. m. Node Cámara_Oeste is Down.
+gfedc 12/01/2026 10:19 a. m. Cámara_STUACH has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:19 a. m. Cámara_Salida_Mantenimiento has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:19 a. m. Node Cámara_Este is Down.
+gfedc 12/01/2026 10:19 a. m. Sw_Sindicatos has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:19 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:18 a. m. Cámara_Este has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:18 a. m. Cámara_Sur has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:18 a. m. Cámara_Norte has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:18 a. m. Cámara_Oeste has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:17 a. m. Node Cámara_CU_FCA is Down.
+gfedc 12/01/2026 10:17 a. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Interface Speed changed from 1000000000 to
+gfedc 12/01/2026 10:13 a. m.
+10000000 bps
+
+=== PAGE 6 ===
+gfedc 12/01/2026 10:07 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 10:07 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:06 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 12/01/2026 10:06 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 10:03 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 10:02 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 10:00 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 12/01/2026 10:00 a. m. Node Sw_FACIATEC is Down.
+gfedc 12/01/2026 09:59 a. m. Sw_FACIATEC has stopped responding (TTL expired during transit)
+gfedc 12/01/2026 09:59 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:59 a. m. Node Sw_FACIATEC_Ppal is Down.
+gfedc 12/01/2026 09:58 a. m. Sw_FACIATEC_Ppal has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:50 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 12/01/2026 09:49 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 09:49 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 09:49 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 09:48 a. m. Node Sw_Dir_Academica has rebooted at lunes, 12 de enero de 2026 09:44 a. m..
+gfedc 12/01/2026 09:48 a. m. Sw_Dir_Academica rebooted at 12/01/2026 09:44:00 a. m.
+gfedc 12/01/2026 09:48 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 12/01/2026 09:48 a. m. Node AP_FacOdon_cafe is Down.
+gfedc 12/01/2026 09:47 a. m. Node Sw_Fac_Derecho is Down.
+gfedc 12/01/2026 09:47 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 09:47 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:47 a. m. AP_FacOdon_cafe has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:47 a. m. Node Sw_Odontologia is Down.
+gfedc 12/01/2026 09:47 a. m. Sw_Fac_Derecho has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:46 a. m. Sw_Odontologia has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:46 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 09:46 a. m. Node Sw_Dir_Academica.uach.mx has rebooted at lunes, 12 de enero de 2026 09:45 a. m..
+gfedc 12/01/2026 09:46 a. m. Sw_Dir_Academica.uach.mx rebooted at 12/01/2026 09:45:00 a. m.
+gfedc 12/01/2026 09:01 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 09:00 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 08:50 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 08:50 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 08:39 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 08:39 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 08:35 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 08:35 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 07:33 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 07:33 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 07:31 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 07:31 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:45 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 05:44 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 05:38 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 05:38 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 05:34 a. m. Node Sw_SUBA_Analisis is Up.
+
+=== PAGE 7 ===
+gfedc 12/01/2026 05:34 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 05:24 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 05:23 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 12/01/2026 03:50 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 03:49 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 03:41 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 03:41 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedcb 12/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 12/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 12/01/2026 02:15 a. m. All Audit Events older than Jan 12 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 12 2025 12:00AM were deleted during nightly database
+gfedcb 12/01/2026 02:15 a. m.
+maintenance
+All Maintenance Renewal Notifications older than Jan 12 2025 12:00AM were deleted during nightly database
+gfedcb 12/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 12 2025 12:00AM were deleted during nightly database
+gfedcb 12/01/2026 02:15 a. m.
+maintenance
+gfedcb 12/01/2026 02:15 a. m. All Alert Logs older than Dec 13 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 12/01/2026 02:15 a. m. All Syslog messages older than Jan 5 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 12/01/2026 02:15 a. m. All Trap Messages older than Jan 5 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 12/01/2026 02:15 a. m. All Events older than Dec 13 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 12/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 12/01/2026 12:41 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 12/01/2026 12:41 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 12/01/2026 12:39 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 12/01/2026 12:38 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 11/01/2026 11:55 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 11/01/2026 11:54 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 11:53 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 11/01/2026 11:52 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 11/01/2026 10:54 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 11/01/2026 10:54 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 10:48 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 11/01/2026 10:47 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 11/01/2026 09:15 p. m. Node pfSense-cuauhtemoc.uach.mx is Up.
+gfedc 11/01/2026 09:14 p. m. pfSense-cuauhtemoc.uach.mx is responding again. Response time is 78 milliseconds.
+gfedc 11/01/2026 09:12 p. m. Node Sw_Interno_Cuauhtémoc is Up.
+gfedc 11/01/2026 09:12 p. m. Node pfSense-cuauhtemoc.uach.mx is Down.
+gfedc 11/01/2026 09:12 p. m. Node Sw_Interno_Cuauhtémoc is Up.
+gfedc 11/01/2026 09:12 p. m. pfSense-cuauhtemoc.uach.mx has stopped responding (Request Timed Out)
+gfedc 11/01/2026 09:11 p. m. Node Sw_Faciatec_Cuauhtémoc has rebooted at domingo, 11 de enero de 2026 09:10 p. m..
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauhtemoc_253 is responding again. Response time is 6 milliseconds.
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauh_Biblio is responding again. Response time is 3 milliseconds.
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauh_Admin is responding again. Response time is 11 milliseconds.
+gfedc 11/01/2026 09:11 p. m. Sw_Interno_Cuauhtémoc is responding again. Response time is 4 milliseconds.
+gfedc 11/01/2026 09:11 p. m. Sw_Faciatec_Cuauhtémoc rebooted at 11/01/2026 09:10:00 p. m.
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauh_Biblio has stopped responding (Request Timed Out)
+gfedc 11/01/2026 09:11 p. m. Sw_Interno_Cuauhtémoc has stopped responding (Request Timed Out)
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauhtemoc_253 has stopped responding (Request Timed Out)
+
+=== PAGE 8 ===
+gfedc 11/01/2026 09:11 p. m. Sw_Cuauh_Admin has stopped responding (Request Timed Out)
+gfedc 11/01/2026 08:00 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 11/01/2026 07:59 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 07:57 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 11/01/2026 07:57 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 11/01/2026 01:03 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 01:02 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 11/01/2026 12:35 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 11/01/2026 12:34 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 12:34 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 11/01/2026 12:34 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedcb 11/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 11/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 11/01/2026 02:15 a. m. All Audit Events older than Jan 11 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 11 2025 12:00AM were deleted during nightly database
+gfedcb 11/01/2026 02:15 a. m.
+maintenance
+All Maintenance Renewal Notifications older than Jan 11 2025 12:00AM were deleted during nightly database
+gfedcb 11/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 11 2025 12:00AM were deleted during nightly database
+gfedcb 11/01/2026 02:15 a. m.
+maintenance
+gfedcb 11/01/2026 02:15 a. m. All Alert Logs older than Dec 12 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 11/01/2026 02:15 a. m. All Syslog messages older than Jan 4 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 11/01/2026 02:15 a. m. All Trap Messages older than Jan 4 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 11/01/2026 02:15 a. m. All Events older than Dec 12 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 11/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 11/01/2026 12:14 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 11/01/2026 12:13 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 11/01/2026 12:10 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 11/01/2026 12:09 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 10/01/2026 03:28 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 10/01/2026 03:27 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 10/01/2026 03:25 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 10/01/2026 03:24 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 10/01/2026 05:43 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 10/01/2026 05:42 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 10/01/2026 05:40 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 10/01/2026 05:40 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 10/01/2026 04:38 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 10/01/2026 04:38 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 10/01/2026 04:36 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 10/01/2026 04:36 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedcb 10/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 10/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 10/01/2026 02:15 a. m. All Audit Events older than Jan 10 2025 12:00AM were deleted during nightly database maintenance
+All Generic Notification Items older than Jan 10 2025 12:00AM were deleted during nightly database
+gfedcb 10/01/2026 02:15 a. m.
+maintenance
+All Maintenance Renewal Notifications older than Jan 10 2025 12:00AM were deleted during nightly database
+gfedcb 10/01/2026 02:15 a. m.
+maintenance
+All Product Blog Notifications older than Jan 10 2025 12:00AM were deleted during nightly database
+gfedcb 10/01/2026 02:15 a. m.
+maintenance
+
+=== PAGE 9 ===
+gfedcb 10/01/2026 02:15 a. m. All Alert Logs older than Dec 11 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 10/01/2026 02:15 a. m. All Syslog messages older than Jan 3 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 10/01/2026 02:15 a. m. All Trap Messages older than Jan 3 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 10/01/2026 02:15 a. m. All Events older than Dec 11 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 10/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 09/01/2026 08:30 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 09/01/2026 08:30 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 09/01/2026 08:28 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 09/01/2026 08:27 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 09/01/2026 02:52 p. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Down
+gfedc 09/01/2026 11:54 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 09/01/2026 11:53 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 09/01/2026 11:52 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 09/01/2026 11:51 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 09/01/2026 09:04 a. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Up
+gfedc 09/01/2026 08:34 a. m. Node CHECADOR_ESTADIO is Up.
+gfedc 09/01/2026 08:34 a. m. CHECADOR_ESTADIO is responding again. Response time is 6 milliseconds.
+gfedcb 09/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 09/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 09/01/2026 02:15 a. m. All Audit Events older than Jan 9 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. All Generic Notification Items older than Jan 9 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 9 2025 12:00AM were deleted during nightly database
+gfedcb 09/01/2026 02:15 a. m.
+maintenance
+gfedcb 09/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 9 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. All Alert Logs older than Dec 10 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. All Syslog messages older than Jan 2 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. All Trap Messages older than Jan 2 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. All Events older than Dec 10 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 09/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 08/01/2026 08:16 p. m. Node CHECADOR_ESTADIO is Down.
+gfedc 08/01/2026 08:15 p. m. CHECADOR_ESTADIO has stopped responding (Request Timed Out)
+gfedc 08/01/2026 03:38 p. m. Node Proxy_FCPyS is Up.
+gfedc 08/01/2026 03:37 p. m. Proxy_FCPyS is responding again. Response time is 46 milliseconds.
+gfedc 08/01/2026 03:00 p. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Down
+gfedc 08/01/2026 02:09 p. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 08/01/2026 02:09 p. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 08/01/2026 02:07 p. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 08/01/2026 02:06 p. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 08/01/2026 01:28 p. m. Sw_FEI - GigabitEthernet0/5 · Enlace hacia edificio FCA Up
+gfedc 08/01/2026 01:24 p. m. Sw_FEI - GigabitEthernet0/5 · Enlace hacia edificio FCA Down
+gfedc 08/01/2026 10:26 a. m. Node CHECADOR_ESTADIO is Up.
+gfedc 08/01/2026 10:25 a. m. CHECADOR_ESTADIO is responding again. Response time is 10 milliseconds.
+gfedc 08/01/2026 10:19 a. m. Node CHECADOR_ESTADIO is Down.
+gfedc 08/01/2026 10:19 a. m. CHECADOR_ESTADIO has stopped responding (Request Timed Out)
+gfedc 08/01/2026 08:41 a. m. Node CHECADOR_ESTADIO is Up.
+gfedc 08/01/2026 08:41 a. m. CHECADOR_ESTADIO is responding again. Response time is 5 milliseconds.
+gfedc 08/01/2026 08:39 a. m. Node CHECADOR_ESTADIO is Down.
+
+=== PAGE 10 ===
+gfedc 08/01/2026 08:38 a. m. CHECADOR_ESTADIO has stopped responding (Request Timed Out)
+gfedc 08/01/2026 08:32 a. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Up
+gfedc 08/01/2026 08:23 a. m. Node CHECADOR_ESTADIO is Up.
+gfedc 08/01/2026 08:22 a. m. CHECADOR_ESTADIO is responding again. Response time is 6 milliseconds.
+gfedc 08/01/2026 08:19 a. m. Node CHECADOR_ESTADIO is Down.
+gfedc 08/01/2026 08:18 a. m. CHECADOR_ESTADIO has stopped responding (Request Timed Out)
+gfedc 08/01/2026 08:05 a. m. Node CHECADOR_ESTADIO is Up.
+gfedc 08/01/2026 08:04 a. m. CHECADOR_ESTADIO is responding again. Response time is 6 milliseconds.
+gfedc 08/01/2026 07:56 a. m. Node CHECADOR_ESTADIO is Down.
+gfedc 08/01/2026 07:56 a. m. CHECADOR_ESTADIO has stopped responding (Request Timed Out)
+gfedc 08/01/2026 07:25 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 08/01/2026 07:25 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 08/01/2026 07:21 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 08/01/2026 07:21 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedcb 08/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 08/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 08/01/2026 02:15 a. m. All Audit Events older than Jan 8 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. All Generic Notification Items older than Jan 8 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 8 2025 12:00AM were deleted during nightly database
+gfedcb 08/01/2026 02:15 a. m.
+maintenance
+gfedcb 08/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 8 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. All Alert Logs older than Dec 9 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. All Syslog messages older than Jan 1 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. All Trap Messages older than Jan 1 2026 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. All Events older than Dec 9 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 08/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 07/01/2026 06:55 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 07/01/2026 06:55 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 07/01/2026 06:53 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 07/01/2026 06:52 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 07/01/2026 06:49 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 07/01/2026 06:48 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 07/01/2026 06:46 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 07/01/2026 06:46 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 07/01/2026 02:54 p. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Down
+gfedc 07/01/2026 02:42 p. m. Node CHECADOR_MBA is Up.
+gfedc 07/01/2026 02:41 p. m. CHECADOR_MBA is responding again. Response time is 0 milliseconds.
+gfedc 07/01/2026 02:36 p. m. Node Cámara_Salida_TeatroH is Up.
+gfedc 07/01/2026 02:36 p. m. Cámara_Salida_TeatroH is responding again. Response time is 0 milliseconds.
+gfedc 07/01/2026 02:33 p. m. Node Sw_FacArtes is Up.
+gfedc 07/01/2026 02:32 p. m. Sw_FacArtes is responding again. Response time is 1 milliseconds.
+gfedc 07/01/2026 02:22 p. m. Node Sw_FacArtes is Down.
+gfedc 07/01/2026 02:22 p. m. Sw_FacArtes has stopped responding (Request Timed Out)
+gfedc 07/01/2026 02:22 p. m. Node Cámara_Salida_TeatroH is Down.
+gfedc 07/01/2026 02:21 p. m. Node CHECADOR_MBA is Down.
+gfedc 07/01/2026 02:21 p. m. Cámara_Salida_TeatroH has stopped responding (Request Timed Out)
+gfedc 07/01/2026 02:21 p. m. CHECADOR_MBA has stopped responding (Request Timed Out)
+
+=== PAGE 11 ===
+gfedc 07/01/2026 10:02 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 07/01/2026 10:02 a. m. Sw_SUBA_Analisis is responding again. Response time is 3 milliseconds.
+gfedc 07/01/2026 10:00 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 07/01/2026 10:00 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Interface Speed changed from 10000000 to
+gfedc 07/01/2026 09:13 a. m.
+1000000000 bps
+gfedc 07/01/2026 09:02 a. m. Sw_Dir_Academica.uach.mx - GigabitEthernet0/7 - Gi0/7 Up
+gfedcb 07/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 07/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 07/01/2026 02:15 a. m. All Audit Events older than Jan 7 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:15 a. m. All Generic Notification Items older than Jan 7 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 7 2025 12:00AM were deleted during nightly database
+gfedcb 07/01/2026 02:15 a. m.
+maintenance
+gfedcb 07/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 7 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:15 a. m. All Alert Logs older than Dec 8 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:15 a. m. All Syslog messages older than Dec 31 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:15 a. m. All Trap Messages older than Dec 31 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:15 a. m. All Events older than Dec 8 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 07/01/2026 02:14 a. m. Starting Nightly Maintenance
+gfedc 06/01/2026 01:28 p. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 06/01/2026 01:28 p. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 06/01/2026 01:28 p. m. Node Sw_Construcción,Carnet,CIDE,Dalton is Up.
+gfedc 06/01/2026 01:28 p. m. Sw_Construcción,Carnet,CIDE,Dalton is responding again. Response time is 1 milliseconds.
+gfedc 06/01/2026 01:26 p. m. Node Sw_Construcción is Up.
+gfedc 06/01/2026 01:26 p. m. Sw_Construcción is responding again. Response time is 0 milliseconds.
+gfedc 06/01/2026 01:00 p. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 06/01/2026 01:00 p. m. Node Sw_Construcción is Down.
+gfedc 06/01/2026 01:00 p. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedc 06/01/2026 01:00 p. m. Node Sw_Construcción,Carnet,CIDE,Dalton is Down.
+gfedc 06/01/2026 12:59 p. m. Sw_Construcción has stopped responding (Request Timed Out)
+gfedc 06/01/2026 12:59 p. m. Sw_Construcción,Carnet,CIDE,Dalton has stopped responding (Request Timed Out)
+gfedc 06/01/2026 11:42 a. m. Node Sw_Construcción,Carnet,CIDE,Dalton is Up.
+gfedc 06/01/2026 11:41 a. m. Sw_Construcción,Carnet,CIDE,Dalton is responding again. Response time is 1 milliseconds.
+gfedc 06/01/2026 11:38 a. m. Node Sw_Construcción is Up.
+gfedc 06/01/2026 11:37 a. m. Sw_Construcción is responding again. Response time is 0 milliseconds.
+gfedc 06/01/2026 11:36 a. m. Node Sw_Construcción is Down.
+gfedc 06/01/2026 11:35 a. m. Node Sw_Construcción,Carnet,CIDE,Dalton is Down.
+gfedc 06/01/2026 11:35 a. m. Sw_Construcción has stopped responding (TTL expired during transit)
+gfedc 06/01/2026 11:35 a. m. Sw_Construcción,Carnet,CIDE,Dalton has stopped responding (TTL expired during transit)
+gfedc 06/01/2026 08:22 a. m. Node Sw_FACIATEC has rebooted at martes, 6 de enero de 2026 08:20 a. m..
+gfedc 06/01/2026 08:22 a. m. Sw_FACIATEC rebooted at 06/01/2026 08:20:00 a. m.
+gfedc 06/01/2026 07:46 a. m. Node Sw_AuditoriaInterna is Up.
+gfedc 06/01/2026 07:45 a. m. Sw_AuditoriaInterna is responding again. Response time is 2 milliseconds.
+gfedcb 06/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 06/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 06/01/2026 02:15 a. m. All Audit Events older than Jan 6 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. All Generic Notification Items older than Jan 6 2025 12:00AM were deleted during nightly database maintenance
+
+=== PAGE 12 ===
+All Maintenance Renewal Notifications older than Jan 6 2025 12:00AM were deleted during nightly database
+gfedcb 06/01/2026 02:15 a. m.
+maintenance
+gfedcb 06/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 6 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. All Alert Logs older than Dec 7 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. All Syslog messages older than Dec 30 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. All Trap Messages older than Dec 30 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. All Events older than Dec 7 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 06/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 05/01/2026 08:26 p. m. Node Sw_SUBA_Analisis is Up.
+gfedc 05/01/2026 08:25 p. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 05/01/2026 08:20 p. m. Node Sw_SUBA_Analisis is Down.
+gfedc 05/01/2026 08:19 p. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedc 05/01/2026 08:16 a. m. Node Sw_AuditoriaInterna is Down.
+gfedc 05/01/2026 08:15 a. m. Sw_AuditoriaInterna has stopped responding (Request Timed Out)
+gfedcb 05/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 05/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 05/01/2026 02:15 a. m. All Audit Events older than Jan 5 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. All Generic Notification Items older than Jan 5 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 5 2025 12:00AM were deleted during nightly database
+gfedcb 05/01/2026 02:15 a. m.
+maintenance
+gfedcb 05/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 5 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. All Alert Logs older than Dec 6 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. All Syslog messages older than Dec 29 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. All Trap Messages older than Dec 29 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. All Events older than Dec 6 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 05/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 04/01/2026 06:36 a. m. Node Sw_SUBA_Analisis is Up.
+gfedc 04/01/2026 06:35 a. m. Sw_SUBA_Analisis is responding again. Response time is 0 milliseconds.
+gfedc 04/01/2026 06:33 a. m. Node Sw_SUBA_Analisis is Down.
+gfedc 04/01/2026 06:33 a. m. Sw_SUBA_Analisis has stopped responding (Request Timed Out)
+gfedcb 04/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedcb 04/01/2026 02:15 a. m. All Audit Events older than Jan 4 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. All Generic Notification Items older than Jan 4 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 4 2025 12:00AM were deleted during nightly database
+gfedcb 04/01/2026 02:15 a. m.
+maintenance
+gfedcb 04/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 4 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. All Alert Logs older than Dec 5 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. All Syslog messages older than Dec 28 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. All Trap Messages older than Dec 28 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. All Events older than Dec 5 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 04/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 03/01/2026 01:23 p. m. Node pfSense-cuauhtemoc.uach.mx is Up.
+gfedc 03/01/2026 01:23 p. m. Node Sw_Cuauhtemoc_253 is Up.
+gfedc 03/01/2026 01:22 p. m. Node Sw_Cuauh_Biblio is Up.
+gfedc 03/01/2026 01:22 p. m. Node Sw_Cuauh_Admin is Up.
+gfedc 03/01/2026 01:22 p. m. Node Sw_Interno_Cuauhtémoc is Up.
+gfedc 03/01/2026 01:22 p. m. Node Sw_Faciatec_Cuauhtémoc has rebooted at sábado, 3 de enero de 2026 01:19 p. m..
+gfedc 03/01/2026 01:21 p. m. Node Sw_Cuauhtemoc_253 is Up.
+
+=== PAGE 13 ===
+gfedc 03/01/2026 01:21 p. m. Node Sw_Cuauh_Biblio is Up.
+gfedc 03/01/2026 01:21 p. m. pfSense-cuauhtemoc.uach.mx is responding again. Response time is 94 milliseconds.
+gfedc 03/01/2026 01:21 p. m. Node Sw_Cuauh_Admin is Up.
+gfedc 03/01/2026 01:21 p. m. Node Sw_Interno_Cuauhtémoc is Up.
+gfedc 03/01/2026 01:21 p. m. Sw_Faciatec_Cuauhtémoc rebooted at 03/01/2026 01:19:00 p. m.
+gfedc 03/01/2026 01:21 p. m. Sw_Cuauhtemoc_253 is responding again. Response time is 59 milliseconds.
+gfedc 03/01/2026 01:21 p. m. Sw_Cuauh_Biblio is responding again. Response time is 4 milliseconds.
+gfedc 03/01/2026 01:21 p. m. Sw_Cuauh_Admin is responding again. Response time is 4 milliseconds.
+gfedc 03/01/2026 01:21 p. m. Sw_Interno_Cuauhtémoc is responding again. Response time is 11 milliseconds.
+gfedc 03/01/2026 01:20 p. m. pfSense-cuauhtemoc.uach.mx has stopped responding (Request Timed Out)
+gfedc 03/01/2026 01:20 p. m. Sw_Cuauhtemoc_253 has stopped responding (Request Timed Out)
+gfedc 03/01/2026 01:20 p. m. Sw_Cuauh_Biblio has stopped responding (Request Timed Out)
+gfedc 03/01/2026 01:20 p. m. Sw_Interno_Cuauhtémoc has stopped responding (Request Timed Out)
+gfedc 03/01/2026 01:20 p. m. Sw_Cuauh_Admin has stopped responding (Request Timed Out)
+gfedc 03/01/2026 08:05 a. m. Node ConmutadorFIng is Up.
+Sending the email to
+mcardona@uach.mx,michellecardona1@hotmail.com,erodrigu@uach.mx,rrodriguez@uach.mx,drt.cgti@uach.mx
+gfedc 03/01/2026 08:05 a. m. with subject RESET: Node ConmutadorFIng is Up. using SMTP Server smtp.gmail.com failed. The message
+could not be sent to the SMTP server. The transport error code was 0x80040217. The server response was not
+available
+gfedc 03/01/2026 08:04 a. m. ConmutadorFIng is responding again. Response time is 0 milliseconds.
+gfedc 03/01/2026 08:04 a. m. Node Sw_Fac.Ingeniería is Up.
+gfedc 03/01/2026 08:03 a. m. Node Sw_FCCF is Up.
+gfedc 03/01/2026 08:03 a. m. Node Sw_Fing.uach.mx is Up.
+gfedc 03/01/2026 08:03 a. m. Node Sw_Fing.uach.mx has rebooted at sábado, 3 de enero de 2026 08:01 a. m..
+gfedc 03/01/2026 08:03 a. m. Sw_FCCF is responding again. Response time is 0 milliseconds.
+gfedc 03/01/2026 08:03 a. m. Sw_Fing.uach.mx is responding again. Response time is 4 milliseconds.
+gfedc 03/01/2026 08:03 a. m. Sw_Fac.Ingeniería is responding again. Response time is 3 milliseconds.
+gfedc 03/01/2026 08:03 a. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Up
+gfedc 03/01/2026 08:03 a. m. Sw_Fing.uach.mx rebooted at 03/01/2026 08:01:00 a. m.
+gfedc 03/01/2026 08:02 a. m. Node Sw_Fac.Ingeniería is Down.
+gfedc 03/01/2026 08:01 a. m. Node Sw_FCCF is Down.
+gfedc 03/01/2026 08:01 a. m. Node Sw_Fing.uach.mx is Down.
+gfedc 03/01/2026 08:00 a. m. Sw_Fing.uach.mx has stopped responding (Request Timed Out)
+gfedc 03/01/2026 08:00 a. m. Sw_Fac.Ingeniería has stopped responding (Request Timed Out)
+gfedc 03/01/2026 08:00 a. m. Sw_FCCF has stopped responding (Request Timed Out)
+gfedc 03/01/2026 07:59 a. m. Sw_Campus_Nvo_10GB - TenGigabitEthernet1/0/4 · Conexion hacia FEFCD Down
+gfedcb 03/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 03/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 03/01/2026 02:15 a. m. All Audit Events older than Jan 3 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. All Generic Notification Items older than Jan 3 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 3 2025 12:00AM were deleted during nightly database
+gfedcb 03/01/2026 02:15 a. m.
+maintenance
+gfedcb 03/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 3 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. All Alert Logs older than Dec 4 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. All Syslog messages older than Dec 27 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. All Trap Messages older than Dec 27 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. All Events older than Dec 4 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 03/01/2026 02:15 a. m. Starting Nightly Maintenance
+
+=== PAGE 14 ===
+gfedc 02/01/2026 12:29 p. m. Node Sw_AuditoriaInterna is Up.
+gfedc 02/01/2026 12:29 p. m. Sw_AuditoriaInterna is responding again. Response time is 0 milliseconds.
+gfedc 02/01/2026 09:01 a. m. Node Sw_FEI has rebooted at viernes, 2 de enero de 2026 08:58 a. m..
+gfedc 02/01/2026 09:00 a. m. Node Sw_FCA_Parral has rebooted at viernes, 2 de enero de 2026 08:57 a. m..
+gfedc 02/01/2026 09:00 a. m. Sw_FEI rebooted at 02/01/2026 08:58:00 a. m.
+gfedc 02/01/2026 09:00 a. m. Node Sw_FEI is Up.
+gfedc 02/01/2026 09:00 a. m. Sw_FCA_Parral rebooted at 02/01/2026 08:57:00 a. m.
+gfedc 02/01/2026 09:00 a. m. Sw_FEI is responding again. Response time is 5 milliseconds.
+gfedc 02/01/2026 09:00 a. m. Node Sw_FEI is Down.
+gfedc 02/01/2026 08:59 a. m. Sw_FEI has stopped responding (Request Timed Out)
+gfedc 02/01/2026 08:30 a. m. Node Sw_Diplomado_Confucio_Idiomas is Up.
+gfedc 02/01/2026 08:30 a. m. Sw_Diplomado_Confucio_Idiomas is responding again. Response time is 0 milliseconds.
+gfedc 02/01/2026 08:28 a. m. Node Sw_Diplomado_Confucio_Idiomas is Down.
+gfedc 02/01/2026 08:27 a. m. Sw_Diplomado_Confucio_Idiomas has stopped responding (Request Timed Out)
+gfedcb 02/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 02/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 02/01/2026 02:15 a. m. All Audit Events older than Jan 2 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. All Generic Notification Items older than Jan 2 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 2 2025 12:00AM were deleted during nightly database
+gfedcb 02/01/2026 02:15 a. m.
+maintenance
+gfedcb 02/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 2 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. All Alert Logs older than Dec 3 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. All Syslog messages older than Dec 26 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. All Trap Messages older than Dec 26 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. All Events older than Dec 3 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 02/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 01/01/2026 10:25 a. m. Node Cámara_CU_FCA is Up.
+gfedc 01/01/2026 10:24 a. m. Cámara_CU_FCA is responding again. Response time is 4 milliseconds.
+gfedc 01/01/2026 10:21 a. m. Node Cámara_CU_FCA is Down.
+gfedc 01/01/2026 10:20 a. m. Cámara_CU_FCA has stopped responding (Request Timed Out)
+gfedc 01/01/2026 10:13 a. m. Node Sw_AuditoriaInterna is Down.
+gfedc 01/01/2026 10:13 a. m. Sw_AuditoriaInterna has stopped responding (Request Timed Out)
+gfedc 01/01/2026 10:11 a. m. Node Cámara_STUACH is Up.
+gfedc 01/01/2026 10:11 a. m. Node Cámara_Salida_Mantenimiento is Up.
+gfedc 01/01/2026 10:10 a. m. Cámara_STUACH is responding again. Response time is 0 milliseconds.
+gfedc 01/01/2026 10:10 a. m. Cámara_Salida_Mantenimiento is responding again. Response time is 0 milliseconds.
+gfedc 01/01/2026 10:09 a. m. Node Cámara_STUACH is Down.
+gfedc 01/01/2026 10:09 a. m. Node Cámara_Salida_Mantenimiento is Down.
+gfedc 01/01/2026 10:08 a. m. Cámara_Salida_Mantenimiento has stopped responding (Request Timed Out)
+gfedc 01/01/2026 10:08 a. m. Cámara_STUACH has stopped responding (Request Timed Out)
+gfedc 01/01/2026 08:29 a. m. Node PfSense_Camargo.uach.mx is Up.
+gfedc 01/01/2026 08:28 a. m. PfSense_Camargo.uach.mx is responding again. Response time is 89 milliseconds.
+gfedcb 01/01/2026 02:15 a. m. Nightly Maintenance Completed
+gfedc 01/01/2026 02:15 a. m. Indexes with fragmentation over 90% found during DB maintenance.
+gfedcb 01/01/2026 02:15 a. m. All Audit Events older than Jan 1 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. All Generic Notification Items older than Jan 1 2025 12:00AM were deleted during nightly database maintenance
+All Maintenance Renewal Notifications older than Jan 1 2025 12:00AM were deleted during nightly database
+gfedcb 01/01/2026 02:15 a. m.
+maintenance
+
+=== PAGE 15 ===
+gfedcb 01/01/2026 02:15 a. m. All Product Blog Notifications older than Jan 1 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. All Alert Logs older than Dec 2 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. All Syslog messages older than Dec 25 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. All Trap Messages older than Dec 25 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. All Events older than Dec 2 2025 12:00AM were deleted during nightly database maintenance
+gfedcb 01/01/2026 02:15 a. m. Starting Nightly Maintenance
+gfedc 01/01/2026 12:08 a. m. Node PfSense_Camargo.uach.mx is Down.
+gfedc 01/01/2026 12:08 a. m. PfSense_Camargo.uach.mx has stopped responding (Request Timed Out)
+Select All Deselect All Clear Selected Events
+Orion Platform 2015.1.0, QoE 2.0, NPM 11.5, IVIM 2.0.0 © 1995-2015 SolarWinds Worldwide, LLC. All Rights Reserved.
