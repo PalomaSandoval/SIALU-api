@@ -110,9 +110,16 @@ class OrionIncidentsController extends Controller
         usort($rows, fn ($a, $b) => [$a['caido_desde'] === null, $a['caido_desde'], (int) $a['nodo']] <=> [$b['caido_desde'] === null, $b['caido_desde'], (int) $b['nodo']]);
         [$page, $lastPage] = $this->page(count($rows), (int) ($data['page'] ?? 1));
 
+        $pageRows = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        $circuits = $this->circuitsForNodes($db, $sourceId, array_column($pageRows, 'nodo'));
+        foreach ($pageRows as &$row) {
+            $row['circuitos'] = $circuits[$row['nodo']] ?? [];
+        }
+        unset($row);
+
         return response()->json(['data' => $base + [
             'resumen' => $summary,
-            'nodos' => array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
+            'nodos' => $pageRows,
             'total' => count($rows), 'page' => $page, 'last_page' => $lastPage,
         ]]);
     }
@@ -307,6 +314,36 @@ class OrionIncidentsController extends Controller
         }
 
         return $names;
+    }
+
+    /** Circuit and escalation details registered in SIALU for currently down Orion NodeIDs. */
+    private function circuitsForNodes(ConnectionInterface $db, int $sourceId, array $nodeIds): array
+    {
+        if (! $nodeIds) return [];
+        $byNode = [];
+        foreach (array_chunk($nodeIds, 1000) as $chunk) {
+            $rows = $db->select('EXEC dbo.sp_ConsultarCircuitosOrion @IdFuente=?, @NodeIDs=?', [
+                $sourceId, json_encode(array_map('intval', $chunk), JSON_THROW_ON_ERROR),
+            ]);
+            foreach ($rows as $row) {
+                $nodeId = (string) $row->NodoOrigen;
+                $circuitId = (int) $row->IdCircuito;
+                if (! isset($byNode[$nodeId][$circuitId])) {
+                    $byNode[$nodeId][$circuitId] = [
+                        'id' => $circuitId, 'proveedor' => $row->Proveedor, 'cid' => $row->CID,
+                        'enlace' => $row->Enlace,
+                        'capacidad_mbps' => (int) $row->CapacidadMbps, 'contactos' => [],
+                    ];
+                }
+                if ($row->IdContacto !== null) {
+                    $byNode[$nodeId][$circuitId]['contactos'][] = [
+                        'nombre' => $row->NombreContacto, 'tipo' => $row->Tipo,
+                        'valor' => $row->Valor, 'orden' => (int) $row->OrdenEscalamiento,
+                    ];
+                }
+            }
+        }
+        return array_map('array_values', $byNode);
     }
 
     private function match(array $assets): string

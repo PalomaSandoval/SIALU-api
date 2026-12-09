@@ -68,6 +68,19 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/ubicaciones/activos', [\App\Http\Controllers\Catalogos\LocationsController::class, 'assets'])->name('ubicaciones.assets');
                 Route::get('/equivalencias-acciones', [\App\Http\Controllers\Catalogos\TrafficActionsController::class, 'index']);
                 Route::put('/equivalencias-acciones/{id}', [\App\Http\Controllers\Catalogos\TrafficActionsController::class, 'update'])->whereNumber('id');
+                // Circuitos Orion: solo actualización (incluye su NodeID CERT/WAN) y baja lógica individual (sin altas, reactivación ni baja del proveedor).
+                // Medios de contacto del proveedor: alta, actualización, baja lógica y reactivación del contacto completo.
+                Route::prefix('/circuitos-bestel')->name('circuitos-bestel.')->group(function (): void {
+                    $circuits = \App\Http\Controllers\Catalogos\OrionCircuitsController::class;
+                    Route::get('/', [$circuits, 'index'])->name('index');
+                    Route::get('/nodos', [$circuits, 'nodes'])->name('nodos');
+                    Route::put('/{id}', [$circuits, 'updateCircuit'])->whereNumber('id')->name('update');
+                    Route::post('/{id}/desactivar', [$circuits, 'deactivateCircuit'])->whereNumber('id')->name('deactivate');
+                    Route::post('/contactos', [$circuits, 'createContact'])->name('contactos.store');
+                    Route::put('/contactos/{id}', [$circuits, 'updateContact'])->whereNumber('id')->name('contactos.update');
+                    Route::post('/contactos/{id}/desactivar', [$circuits, 'deactivateContact'])->whereNumber('id')->name('contactos.deactivate');
+                    Route::post('/contactos/{id}/reactivar', [$circuits, 'reactivateContact'])->whereNumber('id')->name('contactos.reactivate');
+                });
                 foreach (array_keys(config('reference_catalogs')) as $reference) {
                     $controller = \App\Http\Controllers\Catalogos\ReferenceCatalogController::class;
                     Route::get('/'.$reference, [$controller, 'index'])->defaults('reference', $reference)->name($reference.'.index');
