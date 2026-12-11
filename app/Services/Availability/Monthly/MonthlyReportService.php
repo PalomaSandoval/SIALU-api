@@ -134,16 +134,4 @@ class MonthlyReportService
             'nodos' => array_map(fn ($n) => $strip(['estado' => strtolower($n['estado'])] + $n), $stored['nodos']),
         ];
     }
-
-    /** Calculations of a month, for administrators. */
-    public function calculations(string $month): array
-    {
-        return array_map(fn ($c) => [
-            'id' => (int) $c->IdCalculo, 'origen' => $c->Origen, 'estado' => $c->Estado, 'version' => $c->VersionCalculo,
-            'provisional' => $c->Provisional === null ? null : (bool) $c->Provisional,
-            'solicitada' => MonthlyCalculationRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio),
-            'fin' => MonthlyCalculationRepository::iso($c->FechaFin), 'utc_corte' => MonthlyCalculationRepository::iso($c->UtcCorte),
-            'mensaje_error' => $c->MensajeError, 'hash' => $c->HashContenido,
-        ], $this->repository->forMonth($month));
-    }
 }

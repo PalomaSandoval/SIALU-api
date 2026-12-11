@@ -76,13 +76,6 @@ class MonthlyCalculationRepository
         return $this->db->table('dbo.movdDispCalculo')->whereIn('Estado', ['PENDIENTE', 'EN_PROCESO'])->exists();
     }
 
-    public function lastManualRequest(string $month): ?CarbonImmutable
-    {
-        $at = $this->db->table('dbo.movdDispCalculo')->where('Mes', $month)->where('Origen', 'MANUAL')->max('FechaSolicitud');
-
-        return $at === null ? null : CarbonImmutable::parse($at, 'UTC');
-    }
-
     /** Scheduled and manual calculations of $month requested in [$from, $to). */
     public function requestedBetween(string $month, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -238,12 +231,6 @@ class MonthlyCalculationRepository
         }
 
         return $out;
-    }
-
-    /** Calculations of $month, newest first. */
-    public function forMonth(string $month): array
-    {
-        return $this->db->table('dbo.movdDispCalculo')->where('Mes', $month)->orderByDesc('IdCalculo')->get()->all();
     }
 
     /** UTC offset (minutes) reported by Orion's clock at the latest calculation; null when none has it. */

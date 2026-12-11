@@ -38,6 +38,15 @@ class OrionParser implements EventParserInterface
             throw new InvalidArgumentException('Fecha fuera del rango de SQL Server.');
         }
 
+        $message = $rawEvent['Message'] ?? null;
+        if ($message !== null && ! is_string($message)) {
+            throw new InvalidArgumentException('Mensaje de Orion inválido.');
+        }
+        $message = $message === null ? null : trim($message);
+        if ($message === '' || ($message !== null && strlen(mb_convert_encoding($message, 'UTF-16LE', 'UTF-8')) / 2 > 1000)) {
+            $message = null;
+        }
+
         // Availability transitions have no source severity; alert severity is ingested by OrionAlertParser.
         return [
             'external_id' => (string) $rawEvent['EventID'],
@@ -45,6 +54,7 @@ class OrionParser implements EventParserInterface
             'occurred_at' => $occurredAt,
             'event_type' => $type,
             'state' => $type === '1' ? 'DOWN' : 'UP',
+            'description' => $message,
             'action' => null,
             'raw_payload' => $rawEvent,
         ];

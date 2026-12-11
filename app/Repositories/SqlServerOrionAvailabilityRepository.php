@@ -120,6 +120,7 @@ class SqlServerOrionAvailabilityRepository
                         'IdTipoEvento' => $maps[$event['event_type']], 'IdSeveridad' => $severityId,
                         'SeveridadOrigen' => null,
                         'TipoEventoOrigen' => $event['event_type'], 'IdActivoOrigen' => $assetId,
+                        'Descripcion' => $event['description'] ?? null,
                         'IdLote' => $attemptId, 'IdStgEvento' => $stagingId,
                         'AtributosExtra' => json_encode(['node_id' => $event['node_id'], 'raw_batch_uuid' => $rawBatchId], JSON_THROW_ON_ERROR),
                     ], 'IdEvento');

@@ -6,6 +6,7 @@ use App\Contracts\Repositories\StagingRepositoryInterface;
 use App\Integrations\Orion\OrionEventSource;
 use App\Integrations\Orion\OrionNodeStatusParser;
 use App\Repositories\SqlServerOrionStatusRepository;
+use App\Services\Catalogos\OrionAssetMetadata;
 use App\Services\Ingestion\IngestionDatabase;
 use App\Services\Ingestion\SourceIdentity;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ class SyncOrionStatusCommand extends Command
 
     protected $description = 'Consulta Orion.Nodes.Status y guarda una instantánea del estado actual de los nodos.';
 
-    public function handle(StagingRepositoryInterface $staging, OrionNodeStatusParser $parser, SqlServerOrionStatusRepository $repository): int
+    public function handle(StagingRepositoryInterface $staging, OrionNodeStatusParser $parser, SqlServerOrionStatusRepository $repository, OrionAssetMetadata $metadata): int
     {
         if (! $this->option('persist') || ! config('sialu.persistence_enabled')) {
             $this->error('Se requiere --persist y SIALU_PERSISTENCE_ENABLED=true.');
@@ -84,6 +85,11 @@ class SyncOrionStatusCommand extends Command
             }
 
             $r = $repository->persist($sourceId, $nodes, $uuid, $consultedAt);
+            try {
+                $metadata->sync($raw, true);
+            } catch (Throwable $e) {
+                Log::warning('No fue posible completar metadatos de activos Orion.', ['type' => class_basename($e)]);
+            }
             $this->info('Instantánea '.$r['snapshot_id'].' ('.$consultedAt->format('Y-m-d H:i:s').' UTC); intento '.$r['attempt_id']
                 .'; nodos '.$r['nodes'].'; con activo '.$r['matched'].'; sin activo '.$r['unmatched'].'; ambiguos '.$r['ambiguous']);
             $purged = $repository->purge($sourceId, $retention);

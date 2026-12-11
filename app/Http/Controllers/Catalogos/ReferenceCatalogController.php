@@ -111,7 +111,7 @@ class ReferenceCatalogController extends Controller
         if ($current && (int)$current['IdUsuario'] === (int)app(\App\Services\SessionManager::class)->userValue('IdUsuario')) {
             abort_if((int)$current['IdTipoUsuario'] !== $parameters['IdTipoUsuario'] || strtolower($current['Uid']) !== strtolower($parameters['Uid']),409,'No puedes cambiar tu propia cuenta o rol desde este catálogo.');
         }
-        foreach (['IdTipoUsuario' => ['dbo.catcTiposUsuarios','tipo_usuario'], 'IdArea' => ['dbo.catcAreas','area']] as $column => [$table, $field]) {
+        foreach (['IdTipoUsuario' => ['dbo.catcTiposUsuarios','tipo_usuario']] as $column => [$table, $field]) {
             if ($parameters[$column] === null) continue;
             $relation = DB::connection('sqlsrv')->table($table)->where($column, $parameters[$column])->first(['Vigente']);
             if (! $relation || (! $relation->Vigente && (int) ($current[$column] ?? 0) !== $parameters[$column])) {

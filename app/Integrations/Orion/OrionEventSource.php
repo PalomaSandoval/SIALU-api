@@ -17,6 +17,10 @@ class OrionEventSource
                 n.NodeID,
                 n.Caption,
                 n.IPAddress,
+                n.DNS,
+                n.SysName,
+                n.Contact,
+                n.Description,
                 n.Status,
                 n.CustomProperties.Department AS Department,
                 n.CustomProperties.City AS City
@@ -52,7 +56,7 @@ class OrionEventSource
         $limit = max(1, min(5000, $limit));
         $date = $since->utc()->format('Y-m-d\TH:i:s');
 
-        return $this->client->query("SELECT TOP {$limit} EventID, EventTime, EventType, NetworkNode, NetObjectType
+        return $this->client->query("SELECT TOP {$limit} EventID, EventTime, EventType, NetworkNode, NetObjectType, Message
             FROM Orion.Events
             WHERE EventType IN (1, 5) AND NetObjectType = 'N' AND EventTime >= '{$date}'
             ORDER BY EventTime ASC, EventID ASC");
@@ -66,7 +70,7 @@ class OrionEventSource
         $date = $since->utc()->format('Y-m-d\TH:i:s.v');
         $end = $until->utc()->format('Y-m-d\TH:i:s.v');
 
-        return $this->client->query("SELECT TOP {$limit} EventID, EventTime, EventType, NetworkNode, NetObjectType
+        return $this->client->query("SELECT TOP {$limit} EventID, EventTime, EventType, NetworkNode, NetObjectType, Message
             FROM Orion.Events WHERE EventType IN (1, 5) AND NetObjectType = 'N'
             AND (EventTime > '{$date}' OR (EventTime = '{$date}' AND EventID > {$afterId}))
             AND EventTime <= '{$end}' ORDER BY EventTime ASC, EventID ASC");

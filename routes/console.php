@@ -16,7 +16,7 @@ Event::listen(ScheduledTaskFailed::class, function (ScheduledTaskFailed $failed)
 
 // Programador de Laravel. Lo ejecuta cada minuto el servicio de Windows SialuScheduler
 // (scripts/windows-service). Orion estado de nodos, Orion eventos DOWN/UP y Palo Alto THREAT.
-// TRAFFIC y sialu:paloalto-watch NO se programan.
+// Palo Alto TRAFFIC no se programa.
 
 // Valor numérico de sialu.schedule.{$job}.{$key}; fuera de rango se registra y se usa $default.
 // No se lanza excepción: rompería todos los comandos artisan, no solo el programador.

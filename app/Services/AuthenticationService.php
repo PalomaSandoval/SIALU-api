@@ -170,12 +170,13 @@ final class AuthenticationService
 
         $databaseSession = null;
 
+        $clientHost = $this->resolveClientHost();
+
         try {
             $databaseSession = $this->sesiones->create(
                 $applicationUser->idUsuario(),
                 $this->request->ip(),
-                $this->resolveClientHost(),
-                null
+                $clientHost
             );
 
             /*
@@ -235,6 +236,19 @@ final class AuthenticationService
             );
         }
 
+        try {
+            $this->usuarios->recordSuccessfulLogin(
+                $applicationUser->idUsuario(),
+                $this->request->ip(),
+                filter_var($clientHost, FILTER_VALIDATE_IP) === false && $clientHost !== 'DESCONOCIDO' ? $clientHost : null
+            );
+        } catch (Throwable $exception) {
+            $this->logger->database('No fue posible actualizar el último acceso del usuario.', [
+                'IdUsuario' => $applicationUser->idUsuario(),
+                'exception' => get_class($exception),
+            ], 'warning');
+        }
+
         /*
          * ---------------------------------------------------------
          * 7. AUDITORÍA
@@ -249,7 +263,7 @@ final class AuthenticationService
                 'IdSesion' => $databaseSession->idSesion(),
                 'TipoUsuario' => $authenticatedUser->tipoUsuario(),
                 'ip' => $this->request->ip(),
-                'host' => $this->resolveClientHost(),
+                'host' => $clientHost,
             ]
         );
 

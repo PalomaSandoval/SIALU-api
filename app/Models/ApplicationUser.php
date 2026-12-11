@@ -21,7 +21,6 @@ final class ApplicationUser
         private string $primerApellido,
         private string $segundoApellido,
         private string $email,
-        private ?string $extension,
         private int $intentos,
         private bool $bloqueado,
         private bool $vigente,
@@ -88,11 +87,6 @@ final class ApplicationUser
     public function email(): string
     {
         return $this->email;
-    }
-
-    public function extension(): ?string
-    {
-        return $this->extension;
     }
 
     public function intentos(): int

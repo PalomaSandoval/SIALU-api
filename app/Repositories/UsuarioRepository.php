@@ -15,7 +15,8 @@ use Throwable;
 /**
  * Acceso a usuarios de la aplicación SGUU.
  *
- * Toda consulta se realiza mediante procedimientos almacenados.
+ * Las consultas de usuario usan procedimientos almacenados; el último acceso
+ * se actualiza directamente después de autenticar la sesión.
  */
 final class UsuarioRepository
 {
@@ -154,6 +155,19 @@ final class UsuarioRepository
         return $user;
     }
 
+    /** Registra los datos observables del último acceso autenticado. */
+    public function recordSuccessfulLogin(int $idUsuario, string $ip, ?string $host): void
+    {
+        if ($idUsuario < 1 || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            throw new InvalidArgumentException('Datos de acceso inválidos.');
+        }
+
+        $this->database->execute(
+            'UPDATE dbo.catcUsuarios SET UltimoAcceso = GETDATE(), UltimaIP = :ip, UltimoHost = :host WHERE IdUsuario = :id',
+            ['ip' => $ip, 'host' => $host, 'id' => $idUsuario]
+        )->closeCursor();
+    }
+
     /**
      * Convierte una fila SQL Server en ApplicationUser.
      *
@@ -227,10 +241,6 @@ final class UsuarioRepository
             ),
 
             (string) ($normalized['email'] ?? ''),
-
-            isset($normalized['extension'])
-                ? (string) $normalized['extension']
-                : null,
 
             max(
                 0,

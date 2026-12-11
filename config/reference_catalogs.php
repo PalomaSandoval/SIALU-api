@@ -20,7 +20,5 @@ $catalogs['usuarios'] = ['procedure' => 'dbo.sp_catcUsuarios', 'id' => 'IdUsuari
     'nombre' => $text('Nombre', 50), 'primer_apellido' => $text('Primer_Apellido', 50),
     'segundo_apellido' => $text('Segundo_Apellido', 50, false),
     'email' => ['column' => 'Email', 'rules' => ['required','string','email','max:50']],
-    'extension' => $number('Extension', 0, 2147483647),
-    'area' => $number('IdArea', 1, 2147483647, false),
 ]];
 return $catalogs;

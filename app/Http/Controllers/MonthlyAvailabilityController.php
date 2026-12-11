@@ -6,23 +6,18 @@ use App\Services\Availability\Monthly\MonthlyCalculationRepository;
 use App\Services\Availability\Monthly\MonthlyReportPdf;
 use App\Services\Availability\Monthly\MonthlyReportScope;
 use App\Services\Availability\Monthly\MonthlyReportService;
-use App\Services\SessionManager;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
 
 /**
- * Monthly availability report (disp-mensual-v2, source Orion.ResponseTime). The API never queries Orion: requesting
- * a calculation only registers it (the scheduler runs it) and every report or PDF is rebuilt from stored calculations.
- * Users see one report per month (GET /meses/{mes}); calculations, their history and requests are administrative.
+ * Monthly availability report (disp-mensual-v2, source Orion.ResponseTime). The API never queries Orion: the
+ * calculations are requested and run by the scheduler (or sialu:orion-monthly-capture) and every report or PDF is
+ * rebuilt from stored calculations. Users see one report per month (GET /meses/{mes}).
  */
 class MonthlyAvailabilityController extends Controller
 {
-    /** Minimum minutes between manual requests for the same month. */
-    public const REQUEST_INTERVAL_MINUTES = 5;
-
     public function __construct(private ?MonthlyCalculationRepository $repository = null)
     {
         $this->repository ??= new MonthlyCalculationRepository;
@@ -31,51 +26,6 @@ class MonthlyAvailabilityController extends Controller
     private function service(): MonthlyReportService
     {
         return new MonthlyReportService($this->repository);
-    }
-
-    /** POST /capturas {mes} (administrators): calculate (again) a month from Orion.ResponseTime. */
-    public function request(Request $request, SessionManager $session)
-    {
-        try {
-            $month = $this->service()->assertAvailable((string) $request->input('mes', ''));
-        } catch (InvalidArgumentException $e) {
-            return $this->invalid($e);
-        }
-        $last = $this->repository->lastManualRequest($month);
-        if ($last !== null && $last->gt(CarbonImmutable::now('UTC')->subMinutes(self::REQUEST_INTERVAL_MINUTES))) {
-            return response()->json(['message' => "Ya se solicitó un cálculo de $month hace menos de ".self::REQUEST_INTERVAL_MINUTES.' minutos.'], 429);
-        }
-        $userId = $session->userValue('IdUsuario');
-        $result = $this->repository->request($month, 'MANUAL', is_numeric($userId) ? (int) $userId : null);
-        if (! $result['creada']) {
-            return response()->json(['message' => "Ya hay un cálculo de $month pendiente o en proceso.", 'data' => $this->status($result['id'])], 409);
-        }
-
-        return response()->json(['data' => $this->status($result['id'])], 202);
-    }
-
-    /** GET /capturas/{id} */
-    public function show(string $id)
-    {
-        $calculation = ctype_digit($id) ? $this->status((int) $id) : null;
-
-        return $calculation === null ? response()->json(['message' => 'El cálculo no existe.'], 404) : response()->json(['data' => $calculation]);
-    }
-
-    /** GET /capturas?mes=YYYY-MM (administrators): stored monthly calculations. */
-    public function index(Request $request)
-    {
-        try {
-            $month = $this->service()->assertAvailable((string) $request->query('mes', ''));
-        } catch (InvalidArgumentException $e) {
-            return $this->invalid($e);
-        }
-
-        return response()->json(['data' => [
-            'mes' => $month,
-            'calculos' => $this->service()->calculations($month),
-            'en_curso' => $this->repository->openFor($month),
-        ]]);
     }
 
     /** GET /meses: months the report covers (first month … current month on Orion's clock) and their state. */
@@ -161,23 +111,5 @@ class MonthlyAvailabilityController extends Controller
     private function invalid(InvalidArgumentException $e, string $field = 'mes')
     {
         return response()->json(['message' => $e->getMessage(), 'errors' => [$field => [$e->getMessage()]]], 422);
-    }
-
-    private function status(int $id): ?array
-    {
-        $c = $this->repository->find($id);
-        if ($c === null) {
-            return null;
-        }
-
-        return [
-            'id' => $id, 'mes' => $c->Mes, 'origen' => $c->Origen, 'estado' => strtolower($c->Estado), 'version' => $c->VersionCalculo,
-            'provisional' => $c->Provisional === null ? null : (bool) $c->Provisional,
-            'solicitada' => MonthlyCalculationRepository::iso($c->FechaSolicitud), 'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio),
-            'fin' => MonthlyCalculationRepository::iso($c->FechaFin), 'latido' => MonthlyCalculationRepository::iso($c->Latido),
-            'utc_corte' => MonthlyCalculationRepository::iso($c->UtcCorte),
-            'conteos' => $c->TotalNodos === null ? null : ['total' => (int) $c->TotalNodos, 'con_datos' => (int) $c->NodosConDatos, 'sin_datos' => (int) $c->NodosSinDatos],
-            'mensaje_error' => $c->MensajeError, 'hash' => $c->HashContenido,
-        ];
     }
 }

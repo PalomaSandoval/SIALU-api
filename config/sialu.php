@@ -30,8 +30,8 @@ return [
             'enabled' => (bool) env('ORION_EVENTS_SCHEDULE_ENABLED', false),
             'lock_minutes' => (int) env('ORION_EVENTS_SCHEDULE_LOCK_MINUTES', 10),
         ],
-        // Only `sialu:sync paloalto-threat --persist` (existing cursor, never --since). TRAFFIC and
-        // paloalto-watch are deliberately not scheduled. Each run reads at most page_size × max_pages rows.
+        // Only `sialu:sync paloalto-threat --persist` (existing cursor, never --since). TRAFFIC is
+        // deliberately not scheduled. Each run reads at most page_size × max_pages rows.
         'paloalto_threat' => [
             'enabled' => (bool) env('PALOALTO_THREAT_SCHEDULE_ENABLED', false),
             'lock_minutes' => (int) env('PALOALTO_THREAT_SCHEDULE_LOCK_MINUTES', 30),

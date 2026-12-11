@@ -24,7 +24,6 @@ class LocationDependencies
         };
         return [
             'equipos' => $count('catdActivos'), 'equipos_activos' => $count('catdActivos', true),
-            'usuarios_activos' => $catalog === 'areas' ? $count('catcUsuarios', true) : 0,
         ];
     }
 
@@ -37,7 +36,7 @@ class LocationDependencies
         $db->table('dbo.'.$definition['table'])->where($definition['column'], $id)->lockForUpdate()->first();
         $counts = $this->counts($catalog, $id, true);
         $reasons = [];
-        foreach (['equipos_activos' => 'equipos activos', 'usuarios_activos' => 'usuarios activos'] as $key => $label) {
+        foreach (['equipos_activos' => 'equipos activos'] as $key => $label) {
             if ($counts[$key]) $reasons[] = $counts[$key].' '.$label;
         }
         abort_if((bool) $reasons, 409, 'No se puede desactivar: tiene '.implode(', ', $reasons).'. Reasigna o desactiva esos registros primero.');

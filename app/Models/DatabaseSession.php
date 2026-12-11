@@ -19,8 +19,6 @@ final class DatabaseSession
 
     private string $host;
 
-    private ?string $mac;
-
     private string $fechaInicio;
 
     private ?string $fechaFin;
@@ -34,7 +32,6 @@ final class DatabaseSession
         int $idUsuario,
         string $ip,
         string $host,
-        ?string $mac,
         string $fechaInicio,
         ?string $fechaFin,
         int $tiempoSesion,
@@ -60,10 +57,6 @@ final class DatabaseSession
         $this->idUsuario = $idUsuario;
         $this->ip = trim($ip);
         $this->host = trim($host);
-
-        $this->mac = $mac !== null && trim($mac) !== ''
-            ? trim($mac)
-            : null;
 
         $this->fechaInicio = trim($fechaInicio);
 
@@ -98,11 +91,6 @@ final class DatabaseSession
     public function host(): string
     {
         return $this->host;
-    }
-
-    public function mac(): ?string
-    {
-        return $this->mac;
     }
 
     public function fechaInicio(): string

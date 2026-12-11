@@ -1,6 +1,7 @@
 /*
   Permisos mínimos de SQL Server para el servicio SialuScheduler.
-  Incluye `sialu:orion-status --persist`, `sialu:sync orion --persist` y `sialu:sync paloalto-threat --persist`.
+  Incluye `sialu:orion-status --persist`, `sialu:sync orion --persist`, `sialu:sync paloalto-threat --persist`
+  y `sialu:orion-monthly-capture` (--process, --ensure, --ensure-current).
   Idempotente. Ejecutar con un login sysadmin/securityadmin + db_owner de SIALU:
     sqlcmd -S DESKTOP-36O2DIJ -E -No -d SIALU -b -i scripts\windows-service\grant-scheduler-sql.sql
   La cuenta virtual NT SERVICE\SialuScheduler solo se resuelve cuando el servicio ya existe; si aún no existe,
@@ -17,6 +18,8 @@ IF DATABASE_PRINCIPAL_ID(N'rol_SialuProgramador') IS NULL
 GRANT SELECT ON dbo.catcFuentes                   TO rol_SialuProgramador;
 GRANT SELECT ON dbo.catdActivoIdentificadorFuente TO rol_SialuProgramador;
 GRANT SELECT ON dbo.catdActivos                   TO rol_SialuProgramador;
+-- sialu:orion-status completa con OrionAssetMetadata solo los metadatos vacíos de activos ya asociados.
+GRANT UPDATE (Hostname, Responsable, Descripcion) ON dbo.catdActivos TO rol_SialuProgramador;
 -- Intentos del proceso orion-status-v1 (EN_PROCESO -> COMPLETADO/FALLIDO).
 GRANT SELECT, INSERT, UPDATE ON dbo.movdProcesamiento TO rol_SialuProgramador;
 -- Instantáneas: alta y retención (purge). Los nodos se borran por la FK ON DELETE CASCADE.

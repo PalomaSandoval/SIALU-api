@@ -14,9 +14,7 @@ class FuenteController extends Controller
 {
     private const FIELDS = [
         'nombre' => 'Nombre', 'fabricante' => 'Fabricante', 'origen' => 'OrigenDatos',
-        'metodo' => 'MetodoIntegracion', 'version' => 'VersionFuente', 'zona' => 'ZonaHoraria',
-        'responsable' => 'Responsable', 'raw' => 'DiasRetencionRaw',
-        'eventos' => 'DiasRetencionEventos', 'parametros' => 'ParametrosJson',
+        'metodo' => 'MetodoIntegracion', 'zona' => 'ZonaHoraria',
     ];
     public function __construct(private Database $database) {}
 
@@ -119,16 +117,8 @@ class FuenteController extends Controller
         $data = $request->validate([
             'nombre' => ['required', 'string', 'max:100'], 'fabricante' => ['nullable', 'string', 'max:100'],
             'origen' => ['nullable', 'string', 'max:200'], 'metodo' => [$id === null ? 'required' : 'sometimes', Rule::in(['API','SYSLOG','BD','ARCHIVO','AGENTE','WEF','OTRO'])],
-            'version' => ['nullable', 'string', 'max:50'], 'zona' => [$id === null ? 'required' : 'sometimes', 'string', 'max:64', 'timezone:all'],
-            'responsable' => ['nullable', 'string', 'max:150'],
-            'raw' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            'eventos' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            'parametros' => ['nullable', 'string', 'json', 'max:65536'],
+            'zona' => [$id === null ? 'required' : 'sometimes', 'string', 'max:64', 'timezone:all'],
         ]);
-        if (isset($data['parametros']) && trim($data['parametros']) !== '') {
-            $json = json_decode($data['parametros']);
-            if (! is_object($json) && ! is_array($json)) throw ValidationException::withMessages(['parametros' => 'Use un objeto o arreglo JSON.']);
-        }
         $result = DB::connection('sqlsrv')->transaction(function () use ($id, $data) {
             $current = $id === null ? null : $this->find($id);
             foreach (['metodo' => 'El método de integración', 'zona' => 'La zona horaria'] as $field => $label) {
@@ -144,7 +134,7 @@ class FuenteController extends Controller
             $parameters = [];
             foreach (self::FIELDS as $field => $column) {
                 $value = $current && ! array_key_exists($field, $data) ? ($current[$field] === '' ? null : $current[$field]) : ($data[$field] ?? null);
-                $parameters[$column] = in_array($field, ['raw','eventos'], true) ? ($value === null ? null : (int) $value) : (is_string($value) ? trim($value) : $value);
+                $parameters[$column] = is_string($value) ? trim($value) : $value;
             }
             if ($id !== null) $parameters['IdFuente'] = $id;
             else $parameters['Vigente'] = 1;

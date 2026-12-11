@@ -50,8 +50,7 @@ final class SesionRepository
     public function create(
         int $idUsuario,
         string $ip,
-        string $host,
-        ?string $mac = null
+        string $host
     ): DatabaseSession {
         if ($idUsuario < 1) {
             throw new InvalidArgumentException(
@@ -61,7 +60,6 @@ final class SesionRepository
 
         $ip = $this->validateIp($ip);
         $host = $this->sanitizeHost($host);
-        $mac = $this->sanitizeMac($mac);
 
         $procedure = $this->sessionsProcedure();
 
@@ -77,7 +75,6 @@ final class SesionRepository
                     'IdUsuario' => $idUsuario,
                     'IP' => $ip,
                     'HOST' => $host,
-                    'MAC' => $mac,
                     /*'Estatus_Sesion' =>
                         SessionStatus::ACTIVE,*/
                 ]
@@ -387,10 +384,6 @@ final class SesionRepository
 
             (string) ($row['host'] ?? ''),
 
-            isset($row['mac'])
-                ? (string) $row['mac']
-                : null,
-
             $this->dateToString(
                 $row['fecha_inicio'] ??
                 $row['fechainicio'] ??
@@ -513,38 +506,6 @@ final class SesionRepository
             $host,
             0,
             80
-        );
-    }
-
-    private function sanitizeMac(
-        ?string $mac
-    ): ?string {
-        if ($mac === null) {
-            return null;
-        }
-
-        $mac = trim($mac);
-
-        if ($mac === '') {
-            return null;
-        }
-
-        if (
-            preg_match(
-                '/^([0-9A-Fa-f]{2}[:-]){5}'
-                .'[0-9A-Fa-f]{2}$/',
-                $mac
-            ) !== 1
-        ) {
-            return null;
-        }
-
-        return strtoupper(
-            str_replace(
-                '-',
-                ':',
-                $mac
-            )
         );
     }
 

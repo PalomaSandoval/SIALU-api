@@ -4,7 +4,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Catalogos\PermisoController;
 use App\Http\Controllers\Catalogos\TipoUsuarioController;
 use App\Http\Controllers\Catalogos\TipoUsuarioPermisoController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UsuarioLdapController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,21 +23,16 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware ('sialu.auth')->group(function (): void {
             Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
             Route::get('/me', [AuthController::class, 'me'])->name('me');
-            Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
             Route::get('/monitoreo/dispositivos/estado', [\App\Http\Controllers\DeviceStatusController::class, 'show'])->name('monitoreo.dispositivos.estado');
             Route::get('/monitoreo/dispositivos/actividad', [\App\Http\Controllers\DeviceActivityController::class, 'show'])->name('monitoreo.dispositivos.actividad');
             Route::get('/monitoreo/dispositivos/actividad/historial', [\App\Http\Controllers\DeviceActivityController::class, 'history'])->name('monitoreo.dispositivos.actividad.historial');
             Route::get('/monitoreo/orion/incidentes/caidas', [\App\Http\Controllers\OrionIncidentsController::class, 'open'])->name('monitoreo.orion.incidentes.caidas');
             Route::get('/monitoreo/orion/incidentes/intermitencias', [\App\Http\Controllers\OrionIncidentsController::class, 'intermittent'])->name('monitoreo.orion.incidentes.intermitencias');
-            Route::get('/monitoreo/disponibilidad/areas', [\App\Http\Controllers\AreaAvailabilityController::class, 'show'])->name('monitoreo.disponibilidad.areas');
             Route::get('/monitoreo/disponibilidad/nodos/orion', [\App\Http\Controllers\OrionNodesController::class, 'index'])->name('monitoreo.disponibilidad.nodos.orion');
             Route::get('/monitoreo/disponibilidad/nodos/{nodeId}/orion',[\App\Http\Controllers\NodeAvailabilityStatsController::class, 'show'])->name('monitoreo.disponibilidad.nodo.orion');
-            // Reporte mensual (Orion.ResponseTime): un reporte por mes leído de cálculos guardados. Los cálculos
-            // (historial, estado y solicitudes) son de administradores; las rutas conservan el nombre «capturas».
+            // Reporte mensual (Orion.ResponseTime): un reporte por mes leído de cálculos guardados. Los cálculos los
+            // solicita y ejecuta el programador (o `sialu:orion-monthly-capture`), no la API.
             Route::prefix('/monitoreo/disponibilidad/reporte-mensual')->name('monitoreo.disponibilidad.mensual.')->group(function (): void {
-                Route::get('/capturas', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'index'])->middleware('sialu.role:ADMINISTRADOR')->name('capturas');
-                Route::post('/capturas', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'request'])->middleware('sialu.role:ADMINISTRADOR')->name('capturas.solicitar');
-                Route::get('/capturas/{id}', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'show'])->whereNumber('id')->middleware('sialu.role:ADMINISTRADOR')->name('capturas.estado');
                 Route::get('/meses', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'months'])->name('meses');
                 Route::get('/meses/{mes}', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'month'])->name('mes');
                 Route::get('/meses/{mes}/pdf', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'pdf'])->name('mes.pdf');
@@ -62,7 +56,6 @@ Route::prefix('v1')->group(function (): void {
                     Route::post('/'.$identity,[$controller,'store'])->defaults('identity',$identity);
                     Route::put('/'.$identity.'/{id}',[$controller,'update'])->whereNumber('id')->defaults('identity',$identity);
                 }
-                Route::get('/zonas-firewall',[\App\Http\Controllers\Catalogos\NetworkZonesController::class,'index']);
                 Route::get('/ubicaciones', [\App\Http\Controllers\Catalogos\LocationsController::class, 'index'])->name('ubicaciones.index');
                 Route::get('/ubicaciones/activos', [\App\Http\Controllers\Catalogos\LocationsController::class, 'assets'])->name('ubicaciones.assets');
                 Route::get('/equivalencias-acciones', [\App\Http\Controllers\Catalogos\TrafficActionsController::class, 'index']);
