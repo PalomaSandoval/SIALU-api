@@ -8,7 +8,7 @@ class LocationDependencies
 {
     public const CATALOGS = [
         'areas' => ['table' => 'catcAreas', 'column' => 'IdArea'],
-        'campus' => ['table' => 'catcCampus', 'column' => 'IdCampus'],
+        'campus' => ['table' => 'catcGrupos', 'column' => 'IdCampus'],
     ];
 
     public function counts(string $catalog, int $id, bool $lock = false): array

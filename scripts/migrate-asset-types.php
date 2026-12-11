@@ -85,13 +85,13 @@ function behaviourSnapshot($db,$app,$rows,$until): array {
     $locations=$app->make(App\Http\Controllers\Catalogos\LocationsController::class);
     return [
         'activos'=>$rows($db,"SELECT IdActivo, Nombre, Hostname, Servicio, AreaResponsable, Responsable, Descripcion, CONVERT(varchar(33),FechaAlta,126) FechaAlta,
-            CONVERT(varchar(33),FechaBaja,126) FechaBaja, Vigente, IdArea, IdCampus, IdZonaRed FROM dbo.catdActivos ORDER BY IdActivo"),
+            CONVERT(varchar(33),FechaBaja,126) FechaBaja, Vigente, IdArea, IdCampus FROM dbo.catdActivos ORDER BY IdActivo"),
         'referencias_a_activos'=>array_map(fn($r)=>$r+['filas'=>$db->table('dbo.'.$r['tabla'])->whereNotNull($r['col'])->count()],$references),
         'identificadores_fuente'=>$rows($db,'SELECT IdActivoIdentificador, IdActivo, IdFuente, TipoIdentificador, ValorIdentificador, CONVERT(varchar(33),FechaInicio,126) FechaInicio, CONVERT(varchar(33),FechaFin,126) FechaFin FROM dbo.catdActivoIdentificadorFuente ORDER BY 1'),
-        'activos_ip'=>$rows($db,'SELECT IdActivoIP, IdActivo, DireccionIP, CONVERT(varchar(34),IPBin,1) IPBin, IdContextoRed, IdInterfaz, Vigente, CONVERT(varchar(33),FechaInicio,126) FechaInicio, CONVERT(varchar(33),FechaFin,126) FechaFin FROM dbo.catdActivoIP ORDER BY 1'),
+        'activos_ip'=>$rows($db,'SELECT IdActivoIP, IdActivo, DireccionIP, CONVERT(varchar(34),IPBin,1) IPBin, Vigente, CONVERT(varchar(33),FechaInicio,126) FechaInicio, CONVERT(varchar(33),FechaFin,126) FechaFin FROM dbo.catdActivoIP ORDER BY 1'),
         'orion_nodo_a_activo'=>$nodes,
         'severidad'=>$catalogs->index('severidad')->getData(true)['data'],
-        'otros_catalogos'=>array_map(fn($c)=>$catalogs->index($c)->getData(true)['data'],['areas'=>'areas','acciones'=>'acciones','zonas-red'=>'zonas-red']),
+        'otros_catalogos'=>array_map(fn($c)=>$catalogs->index($c)->getData(true)['data'],['areas'=>'areas','acciones'=>'acciones']),
         'mapeos'=>$rows($db,'SELECT (SELECT COUNT(*) FROM dbo.catdMapeoSeveridad) severidad, (SELECT COUNT(*) FROM dbo.catdMapeoTipoEvento) tipo_evento, (SELECT COUNT(*) FROM dbo.catdMapeoAccion) accion'),
         'mapeo_severidad'=>$rows($db,'SELECT IdMapeoSeveridad, IdFuente, ValorOrigen, IdSeveridad, Vigente FROM dbo.catdMapeoSeveridad ORDER BY IdMapeoSeveridad'),
         'eventos'=>$rows($db,'SELECT IdFuente, IdSeveridad, COUNT(*) n, COUNT(IdActivoOrigen) con_origen, COUNT(IdActivoDestino) con_destino, CHECKSUM_AGG(CHECKSUM(IdEvento, IdActivoOrigen, IdActivoDestino)) h FROM dbo.movdEventos GROUP BY IdFuente, IdSeveridad ORDER BY 1,2'),
@@ -103,8 +103,7 @@ function behaviourSnapshot($db,$app,$rows,$until): array {
     ];
 }
 
-// Real ingestion paths against existing assets, rolled back to a savepoint. Orion resolves the node of the first
-// asset; Palo Alto resolves the IP of an existing asset through a temporary network context.
+// Real ingestion paths against existing assets, rolled back to a savepoint.
 function ingestionProbe($db): array {
     $db->beginTransaction();
     try {
@@ -127,17 +126,14 @@ function ingestionProbe($db): array {
         $ip=$db->table('dbo.catdActivoIP as ip')->join('dbo.catdActivos as a','a.IdActivo','=','ip.IdActivo')->where('a.Vigente',1)->where('ip.Vigente',1)->whereNull('ip.FechaFin')
             ->where('ip.DireccionIP','like','%.%')->orderBy('ip.IdActivoIP')->first(['ip.IdActivoIP','ip.IdActivo','ip.DireccionIP']);
         $serial='MIGRATION-'.bin2hex(random_bytes(6));
-        $context=$db->table('dbo.catcContextosRed')->insertGetId(['Nombre'=>'Prueba migración '.$serial,'Vigente'=>1],'IdContextoRed');
-        $db->table('dbo.catdContextoFuente')->insert(['IdFuente'=>$paloalto,'Serial'=>$serial,'Vsys'=>'vsys1','Zona'=>'inside','IdContextoRed'=>$context]);
-        $db->table('dbo.catdActivoIP')->where('IdActivoIP',$ip->IdActivoIP)->update(['IdContextoRed'=>$context]);
         $event=(new App\Integrations\PaloAlto\PaloAltoParser)->parse(['serial'=>$serial,'seqno'=>'1','type'=>'THREAT','subtype'=>'vulnerability','severity'=>'HIGH',
             'time_generated'=>$at->format('Y-m-d\TH:i:s\Z'),'src'=>$ip->DireccionIP,'dst'=>'198.51.100.10','vsys'=>'vsys1','from'=>'inside','to'=>'outside','sessionid'=>'1']);
         $stored=(new App\Repositories\SqlServerPaloAltoRepository)->persist($paloalto,[$event],(string)Illuminate\Support\Str::uuid(),$at->toIso8601ZuluString());
         $row=$db->table('dbo.movdEventos')->where('IdFuente',$paloalto)->where('IdOrigenExterno',$event['external_id'])->first();
         $mapped=$db->table('dbo.catdMapeoSeveridad')->where('IdFuente',$paloalto)->where('ValorOrigen','high')->where('Vigente',1)->value('IdSeveridad');
-        if ($stored['stored']!==1 || !$row || (int)$row->IdActivoOrigen!==(int)$ip->IdActivo || $row->IdActivoDestino!==null || (int)$row->IdSeveridad!==(int)$mapped) throw new RuntimeException('La ingesta Palo Alto no identificó el activo existente.');
+        if ($stored['stored']!==1 || !$row || $row->IdActivoOrigen!==null || $row->IdActivoDestino!==null || (int)$row->IdSeveridad!==(int)$mapped) throw new RuntimeException('La ingesta Palo Alto no conservó el evento esperado.');
         return ['orion'=>['nodo'=>$node->ValorIdentificador,'activo'=>(int)$node->IdActivo,'eventos'=>$result['stored'],'intervalo_cerrado'=>$closed],
-                'paloalto'=>['ip'=>$ip->DireccionIP,'activo_origen'=>(int)$row->IdActivoOrigen,'severidad'=>(int)$row->IdSeveridad,'eventos'=>$stored['stored']]];
+                'paloalto'=>['ip'=>$ip->DireccionIP,'severidad'=>(int)$row->IdSeveridad,'eventos'=>$stored['stored']]];
     } finally { $db->rollBack(); }
 }
 

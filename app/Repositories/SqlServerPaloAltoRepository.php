@@ -99,8 +99,6 @@ class SqlServerPaloAltoRepository
                     $action = $event['action'] === null ? null : $this->mapped($db, $sourceId, 'catdMapeoAccion', 'catcAcciones', 'IdAccion', $event['action']);
                     $stamp = now('UTC')->format('Y-m-d H:i:s.v');
                     $received = CarbonImmutable::parse($collectedAt)->utc()->format('Y-m-d H:i:s.v');
-                    $origin = app(\App\Services\Ingestion\AssetIdentity::class)->byIp($db, $sourceId, $event, true, $date);
-                    $destination = app(\App\Services\Ingestion\AssetIdentity::class)->byIp($db, $sourceId, $event, false, $date);
                     $payload = json_encode($event['raw_payload'], JSON_THROW_ON_ERROR);
                     $payloadHash = DB::raw("CONVERT(binary(32), '".hash('sha256', $payload)."', 2)");
                     $staging = $db->table('dbo.movdstgEventos')->insertGetId([
@@ -113,11 +111,10 @@ class SqlServerPaloAltoRepository
                         'TipoEventoOrigen' => $event['event_type'], 'SeveridadOrigen' => $event['raw_payload']['severity'] ?? null, 'AccionOrigen' => $event['action'],
                         'IPOrigenBin' => $this->ipBinary($event['source_ip']), 'IPDestinoBin' => $this->ipBinary($event['destination_ip']),
                         'IPOrigen' => $event['source_ip'], 'IPDestino' => $event['destination_ip'], 'IdLote' => $attempt, 'IdStgEvento' => $staging,
-                        'IdActivoOrigen' => $origin, 'IdActivoDestino' => $destination, 'HashEventoOriginal' => $payloadHash,
+                        'HashEventoOriginal' => $payloadHash,
                         'AtributosExtra' => json_encode(['serial' => $event['serial'], 'source_external_id' => $event['source_external_id'],
                             'subtype' => $event['event_subtype'], 'estado_severidad' => $event['severity'] === null ? 'NO_APLICA' : 'INFORMADA', 'fingerprint' => $event['fingerprint'], 'raw_batch_uuid' => $rawId,
                             'enrichment_fingerprint' => $event['enrichment_fingerprint'],
-                            'resolucion_activos' => ['origen'=>$origin === null ? 'SIN_EVIDENCIA_UNIVOCA':'RESUELTO','destino'=>$destination === null ? 'SIN_EVIDENCIA_UNIVOCA':'RESUELTO'],
                             'clasificacion_fecha' => $stamp, 'clasificacion_version' => 1], JSON_THROW_ON_ERROR),
                     ], 'IdEvento');
                     $db->table('dbo.movdEventosRed')->insert([

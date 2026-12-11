@@ -27,7 +27,7 @@ try {
     if ($checking) $db->beginTransaction();
     else {
         $backup=[];
-        foreach(['catcSeveridad','catdTipoEventos','catdActivoIP','catdActivoIdentificadorFuente','catdRedesInstitucionales','catdZonaPresentacion'] as $table) $backup[$table]=$db->table('dbo.'.$table)->get()->all();
+        foreach(['catcSeveridad','catdTipoEventos','catdActivoIP','catdActivoIdentificadorFuente','catdRedesInstitucionales'] as $table) $backup[$table]=$db->table('dbo.'.$table)->get()->all();
         foreach($backup as &$rows) foreach($rows as $row) foreach(['IPBin','RangoInicio','RangoFin'] as $binary) if(isset($row->$binary)) $row->$binary=['encoding'=>'base64','value'=>base64_encode($row->$binary)];
         unset($rows);
         $backup['definitions']=$db->select("SELECT o.name,m.definition FROM sys.sql_modules m JOIN sys.objects o ON o.object_id=m.object_id WHERE o.name IN ('fnRedDeIP','tr_ActivoIP_Intervalos','tr_Identificador_Intervalos')");

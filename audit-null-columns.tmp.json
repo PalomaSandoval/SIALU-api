@@ -1,0 +1,336 @@
+{
+    "dbo.catcAcciones": {
+        "rows": 7,
+        "nullable": 1,
+        "all_null": []
+    },
+    "dbo.catcAreas": {
+        "rows": 6,
+        "nullable": 1,
+        "all_null": []
+    },
+    "dbo.catcFuentes": {
+        "rows": 2,
+        "nullable": 3,
+        "all_null": [
+            {
+                "column": "ParametrosJson",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catcGrupos": {
+        "rows": 7,
+        "nullable": 1,
+        "all_null": []
+    },
+    "dbo.catcPermisos": {
+        "rows": 2,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catcSeveridad": {
+        "rows": 7,
+        "nullable": 2,
+        "all_null": []
+    },
+    "dbo.catcTiposUsuarios": {
+        "rows": 2,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catcUsuarios": {
+        "rows": 2,
+        "nullable": 4,
+        "all_null": [
+            {
+                "column": "IdArea",
+                "type": "int",
+                "default": false
+            },
+            {
+                "column": "UltimoAcceso",
+                "type": "smalldatetime",
+                "default": false
+            },
+            {
+                "column": "UltimaIP",
+                "type": "varchar",
+                "default": false
+            },
+            {
+                "column": "UltimoHost",
+                "type": "varchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catdActivoIdentificadorFuente": {
+        "rows": 168,
+        "nullable": 2,
+        "all_null": [
+            {
+                "column": "FechaInicio",
+                "type": "datetime2",
+                "default": false
+            },
+            {
+                "column": "FechaFin",
+                "type": "datetime2",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catdActivoIP": {
+        "rows": 168,
+        "nullable": 2,
+        "all_null": [
+            {
+                "column": "FechaFin",
+                "type": "datetime2",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catdActivos": {
+        "rows": 168,
+        "nullable": 8,
+        "all_null": [
+            {
+                "column": "Hostname",
+                "type": "nvarchar",
+                "default": false
+            },
+            {
+                "column": "Servicio",
+                "type": "nvarchar",
+                "default": false
+            },
+            {
+                "column": "AreaResponsable",
+                "type": "nvarchar",
+                "default": false
+            },
+            {
+                "column": "Responsable",
+                "type": "nvarchar",
+                "default": false
+            },
+            {
+                "column": "Descripcion",
+                "type": "nvarchar",
+                "default": false
+            },
+            {
+                "column": "FechaBaja",
+                "type": "datetime2",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catdCircuitoNodoOrion": {
+        "rows": 4,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catdCircuitos": {
+        "rows": 4,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catdContactosProveedor": {
+        "rows": 5,
+        "nullable": 1,
+        "all_null": []
+    },
+    "dbo.catdMapeoAccion": {
+        "rows": 7,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catdMapeoSeveridad": {
+        "rows": 6,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catdMapeoTipoEvento": {
+        "rows": 4,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.catdProveedoresServicio": {
+        "rows": 1,
+        "nullable": 1,
+        "all_null": [
+            {
+                "column": "Procedimiento",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.catdTipoEventos": {
+        "rows": 6,
+        "nullable": 3,
+        "all_null": []
+    },
+    "dbo.catdTiposUsuariosPermisos": {
+        "rows": 2,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.movcSesiones": {
+        "rows": 96,
+        "nullable": 2,
+        "all_null": [
+            {
+                "column": "MAC",
+                "type": "varchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdAlertasOrion": {
+        "rows": 23,
+        "nullable": 13,
+        "all_null": []
+    },
+    "dbo.movdAmenazas": {
+        "rows": 173886,
+        "nullable": 4,
+        "all_null": [
+            {
+                "column": "IndicadorCompromiso",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdDispCalculo": {
+        "rows": 30,
+        "nullable": 20,
+        "all_null": [
+            {
+                "column": "MensajeError",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdDispCalculoDia": {
+        "rows": 108016,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.movdDispCalculoNodo": {
+        "rows": 5040,
+        "nullable": 8,
+        "all_null": []
+    },
+    "dbo.movdDispCalculoResumen": {
+        "rows": 810,
+        "nullable": 5,
+        "all_null": []
+    },
+    "dbo.movdDisponibilidad": {
+        "rows": 284,
+        "nullable": 4,
+        "all_null": [
+            {
+                "column": "Causa",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdEstadoNodoOrion": {
+        "rows": 124152,
+        "nullable": 3,
+        "all_null": []
+    },
+    "dbo.movdEventoPaloAlto": {
+        "rows": 194486,
+        "nullable": 25,
+        "all_null": [
+            {
+                "column": "IPNATOrigen",
+                "type": "varchar",
+                "default": false
+            },
+            {
+                "column": "IPNATDestino",
+                "type": "varchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdEventos": {
+        "rows": 195057,
+        "nullable": 16,
+        "all_null": [
+            {
+                "column": "IdActivoDestino",
+                "type": "int",
+                "default": false
+            },
+            {
+                "column": "Descripcion",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.movdEventosRed": {
+        "rows": 194486,
+        "nullable": 10,
+        "all_null": []
+    },
+    "dbo.movdInstantaneasEstadoOrion": {
+        "rows": 739,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.movdProcesamiento": {
+        "rows": 3816,
+        "nullable": 5,
+        "all_null": []
+    },
+    "dbo.movdstgEventos": {
+        "rows": 195057,
+        "nullable": 5,
+        "all_null": [
+            {
+                "column": "NumeroLinea",
+                "type": "bigint",
+                "default": false
+            },
+            {
+                "column": "MensajeError",
+                "type": "nvarchar",
+                "default": false
+            }
+        ]
+    },
+    "dbo.SialuSchemaChanges": {
+        "rows": 10,
+        "nullable": 0,
+        "all_null": []
+    },
+    "dbo.sysdiagrams": {
+        "rows": 0,
+        "nullable": 2,
+        "all_null": [
+            {
+                "column": "version",
+                "type": "int",
+                "default": false
+            },
+            {
+                "column": "definition",
+                "type": "varbinary",
+                "default": false
+            }
+        ]
+    }
+}

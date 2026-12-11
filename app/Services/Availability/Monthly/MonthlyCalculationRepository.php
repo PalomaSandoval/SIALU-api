@@ -331,20 +331,6 @@ class MonthlyCalculationRepository
         return $hash !== null && hash_equals($hash, hash('sha256', $this->canonical($id)));
     }
 
-    /** Legacy captures of migration 020 («Availability Statistics»), kept unchanged for audit. */
-    public function legacyCaptures(string $month): array
-    {
-        if (! $this->db->getSchemaBuilder()->hasTable('movdDispCaptura')) {
-            return [];
-        }
-
-        return $this->db->table('dbo.movdDispCaptura')->where(fn ($q) => $q->where('MesAnterior', $month)->orWhere('MesActual', $month))
-            ->orderByDesc('IdCaptura')->get(['IdCaptura', 'Origen', 'Estado', 'Valida', 'MesAnterior', 'MesActual', 'FechaInicio', 'FechaFin', 'VersionCalculo', 'HashContenido'])
-            ->map(fn ($c) => ['id' => (int) $c->IdCaptura, 'origen' => $c->Origen, 'estado' => $c->Estado, 'valida' => (bool) $c->Valida,
-                'periodo_orion' => $c->MesAnterior === $month ? 'Last Month' : 'This Month', 'inicio' => self::iso($c->FechaInicio),
-                'fin' => self::iso($c->FechaFin), 'version' => $c->VersionCalculo, 'hash' => $c->HashContenido])->all();
-    }
-
     private static function dayMap(array $json, int $days): array
     {
         $out = [];

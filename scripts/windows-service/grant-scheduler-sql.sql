@@ -29,7 +29,6 @@ GRANT SELECT ON dbo.catdMapeoSeveridad TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.catdMapeoAccion TO rol_SialuProgramador;
 GRANT SELECT ON dbo.catcSeveridad TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.catcAcciones TO rol_SialuProgramador;
-GRANT SELECT ON dbo.catdContextoFuente TO rol_SialuProgramador;
 GRANT SELECT ON dbo.catdActivoIP TO rol_SialuProgramador;
 -- Lotes y eventos THREAT; el proceso consulta duplicados y puede completar contexto faltante.
 GRANT SELECT, INSERT ON dbo.movdEventos TO rol_SialuProgramador;
@@ -40,16 +39,7 @@ GRANT INSERT ON dbo.movdAmenazas TO rol_SialuProgramador;
 -- Orion.Events DOWN/UP (`sialu:sync orion --persist`): además de movdEventos/movdstgEventos y los mapas de arriba,
 -- abre y cierra intervalos de disponibilidad.
 GRANT SELECT, INSERT, UPDATE ON dbo.movdDisponibilidad TO rol_SialuProgramador;
--- Reporte mensual de disponibilidad (`sialu:orion-monthly-capture`, migración 020): atiende solicitudes y guarda
--- capturas. Lee la cobertura de DOWN/UP en movdDisponibilidad y movdProcesamiento (ya concedidos arriba).
-GRANT SELECT, INSERT, UPDATE ON dbo.movdDispCaptura TO rol_SialuProgramador;
-GRANT SELECT, INSERT ON dbo.movdDispCapturaNodo TO rol_SialuProgramador;
-GRANT SELECT, INSERT ON dbo.movdDispCapturaDia TO rol_SialuProgramador;
-GRANT SELECT, INSERT ON dbo.movdDispCapturaCaida TO rol_SialuProgramador;
-GRANT SELECT, INSERT ON dbo.movdDispCapturaResumen TO rol_SialuProgramador;
-GRANT SELECT, INSERT ON dbo.movdDispSeleccionMes TO rol_SialuProgramador;
--- Reporte mensual v2 (Orion.ResponseTime, migración 021): atiende solicitudes y guarda cálculos. Las tablas de la
--- versión 1 quedan solo para consulta histórica.
+-- Reporte mensual de disponibilidad (Orion.ResponseTime, migración 021): atiende solicitudes y guarda cálculos.
 GRANT SELECT, INSERT, UPDATE ON dbo.movdDispCalculo TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCalculoNodo TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCalculoDia TO rol_SialuProgramador;

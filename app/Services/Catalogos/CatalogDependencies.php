@@ -11,7 +11,6 @@ final class CatalogDependencies
         $dependencies=match($catalog) {
             'severidad'=>[['catdMapeoSeveridad','IdSeveridad']],
             'acciones'=>[['catdMapeoAccion','IdAccion']],
-            'zonas-red'=>[['catdActivos','IdZonaRed']],
             default=>[],
         };
         if ($catalog==='severidad' && $db->table('dbo.catcSeveridad')->where('IdSeveridad',$id)->whereIn('Codigo',['DESCONOCIDA','NO_APLICA'])->lockForUpdate()->exists()) abort(409,'La severidad técnica es necesaria para la ingesta.');

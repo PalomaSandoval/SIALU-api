@@ -10,7 +10,6 @@ $catalogs = [
     'areas' => $basic('dbo.sp_catcAreas', 'IdArea', 150),
     'severidad' => $basic('dbo.sp_catcSeveridad', 'IdSeveridad', 50),
     'acciones' => $basic('dbo.sp_catcAcciones', 'IdAccion', 50),
-    'zonas-red' => $basic('dbo.sp_catcZonasRed', 'IdZonaRed', 100),
 ];
 $catalogs['severidad']['fields']['nivel'] = $number('Nivel', 0, 255);
 $catalogs['acciones']['fields']['resultado'] = ['column' => 'Resultado', 'rules' => ['required', 'in:PERMITIDO,BLOQUEADO,OBSERVADO,DESCONOCIDO']];

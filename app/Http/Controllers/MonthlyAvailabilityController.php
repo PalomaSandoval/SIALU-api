@@ -62,7 +62,7 @@ class MonthlyAvailabilityController extends Controller
         return $calculation === null ? response()->json(['message' => 'El cálculo no existe.'], 404) : response()->json(['data' => $calculation]);
     }
 
-    /** GET /capturas?mes=YYYY-MM (administrators): stored calculations, plus the legacy v1 captures kept for audit. */
+    /** GET /capturas?mes=YYYY-MM (administrators): stored monthly calculations. */
     public function index(Request $request)
     {
         try {
@@ -75,7 +75,6 @@ class MonthlyAvailabilityController extends Controller
             'mes' => $month,
             'calculos' => $this->service()->calculations($month),
             'en_curso' => $this->repository->openFor($month),
-            'capturas_v1' => $this->repository->legacyCaptures($month),
         ]]);
     }
 

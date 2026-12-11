@@ -18,8 +18,8 @@ class CleanupReversedOrionCatalogs extends Command
             'references' => [['catdActivos', 'IdArea'], ['catcUsuarios', 'IdArea']],
         ],
         'ubicaciones' => [
-            'table' => 'catcCampus', 'id' => 'IdCampus', 'description' => 'Valor de Department de Orion.',
-            'references' => [['catdActivos', 'IdCampus'], ['catdRedesInstitucionales', 'IdCampus']],
+            'table' => 'catcGrupos', 'id' => 'IdCampus', 'description' => 'Valor de Department de Orion.',
+            'references' => [['catdActivos', 'IdCampus']],
         ],
     ];
 

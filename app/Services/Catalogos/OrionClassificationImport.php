@@ -10,7 +10,7 @@ use RuntimeException;
 class OrionClassificationImport
 {
     private const MAP = [
-        'City' => ['table' => 'catcCampus', 'id' => 'IdCampus', 'procedure' => 'dbo.sp_catcCampus', 'previous' => 'Department'],
+        'City' => ['table' => 'catcGrupos', 'id' => 'IdCampus', 'procedure' => 'dbo.sp_catcCampus', 'previous' => 'Department'],
         'Department' => ['table' => 'catcAreas', 'id' => 'IdArea', 'procedure' => 'dbo.sp_catcAreas', 'previous' => 'City'],
     ];
 

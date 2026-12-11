@@ -56,14 +56,13 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('sialu.permission:USUARIO_LDAP_CONSULTAR')->name('usuarios-ldap.consultar');
 
             Route::prefix('catalogos')->name('catalogos.')->middleware('sialu.role:ADMINISTRADOR')->group(function (): void {
-                foreach (['contextos-red','contextos-fuente','asignaciones-ip','grupos-infraestructura','grupos-activos','interfaces','identificadores-interfaz','identificadores-activo'] as $identity) {
+                foreach (['asignaciones-ip','identificadores-activo'] as $identity) {
                     $controller=\App\Http\Controllers\Catalogos\NetworkIdentityController::class;
                     Route::get('/'.$identity,[$controller,'index'])->defaults('identity',$identity);
                     Route::post('/'.$identity,[$controller,'store'])->defaults('identity',$identity);
                     Route::put('/'.$identity.'/{id}',[$controller,'update'])->whereNumber('id')->defaults('identity',$identity);
                 }
                 Route::get('/zonas-firewall',[\App\Http\Controllers\Catalogos\NetworkZonesController::class,'index']);
-                Route::put('/zonas-firewall',[\App\Http\Controllers\Catalogos\NetworkZonesController::class,'update']);
                 Route::get('/ubicaciones', [\App\Http\Controllers\Catalogos\LocationsController::class, 'index'])->name('ubicaciones.index');
                 Route::get('/ubicaciones/activos', [\App\Http\Controllers\Catalogos\LocationsController::class, 'assets'])->name('ubicaciones.assets');
                 Route::get('/equivalencias-acciones', [\App\Http\Controllers\Catalogos\TrafficActionsController::class, 'index']);
@@ -103,11 +102,8 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/fuentes', [$fuentes, 'index'])->name('fuentes.index');
                 Route::post('/fuentes', [$fuentes, 'store'])->name('fuentes.store');
                 Route::get('/fuentes/{id}', [$fuentes, 'show'])->whereNumber('id')->name('fuentes.show');
-                Route::get('/fuentes/{id}/dependencias', [$fuentes, 'dependencies'])->whereNumber('id')->name('fuentes.dependencies');
                 Route::put('/fuentes/{id}', [$fuentes, 'update'])->whereNumber('id')->name('fuentes.update');
                 Route::post('/fuentes/{id}/icono', [$fuentes, 'uploadIcon'])->whereNumber('id')->name('fuentes.icono.upload');
-                Route::post('/fuentes/{id}/activar', [$fuentes, 'activate'])->whereNumber('id')->name('fuentes.activate');
-                Route::post('/fuentes/{id}/desactivar', [$fuentes, 'deactivate'])->whereNumber('id')->name('fuentes.deactivate');
                 Route::get('/tipos-usuarios/vigentes', [TipoUsuarioController::class, 'active'])->name('tipos-usuarios.vigentes');
                 Route::get('/permisos/vigentes', [PermisoController::class, 'active'])->name('permisos.vigentes');
                 foreach ([

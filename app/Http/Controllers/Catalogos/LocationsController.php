@@ -38,7 +38,7 @@ class LocationsController extends Controller
         ]);
         $query = DB::connection('sqlsrv')->table('dbo.catdActivos as a')
             ->leftJoin('dbo.catcAreas as g', 'g.IdArea', '=', 'a.IdArea')
-            ->leftJoin('dbo.catcCampus as c', 'c.IdCampus', '=', 'a.IdCampus');
+            ->leftJoin('dbo.catcGrupos as c', 'c.IdCampus', '=', 'a.IdCampus');
         foreach (['area' => 'IdArea','campus' => 'IdCampus'] as $key => $column) {
             if (isset($data[$key])) $query->where('a.'.$column, $data[$key]);
         }
