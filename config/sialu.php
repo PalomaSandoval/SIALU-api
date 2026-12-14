@@ -10,12 +10,9 @@ return [
     ],
     'paloalto' => ['timezone' => env('PALOALTO_TIMEZONE')],
     // Severity comes only from triggered Orion alerts. Re-read this many minutes of AlertHistory before the cursor.
-    // Dashboard device state is shown only from an Orion.Nodes.Status snapshot at most this old; older snapshots are purged.
+    // Orion.Nodes.Status snapshots older than status_retention_days are purged.
     'orion' => ['alert_history_overlap_minutes' => (int) env('ORION_ALERT_HISTORY_OVERLAP_MINUTES', 60),
-        'status_max_age_minutes' => (int) env('ORION_STATUS_MAX_AGE_MINUTES', 15),
         'status_retention_days' => (int) env('ORION_STATUS_RETENTION_DAYS', 7),
-        // DOWN/UP activity is shown as current only if Orion.Events was read through at most this many minutes ago.
-        'events_max_age_minutes' => (int) env('ORION_EVENTS_MAX_AGE_MINUTES', 15),
         // Orion local time offset, used only until a monthly calculation has measured it on Orion's clock.
         'utc_offset_minutes' => (int) env('ORION_UTC_OFFSET_MINUTES', -360)],
     // Laravel Scheduler (routes/console.php), run every minute by the SialuScheduler Windows service.

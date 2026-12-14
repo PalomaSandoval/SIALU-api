@@ -9,7 +9,8 @@ final class TipoUsuario
     public function __construct(
         private int $idTipoUsuario,
         private string $descripcion,
-        private bool $vigente
+        private bool $vigente,
+        private ?string $nombreVisible = null
     ) {}
 
     public function idTipoUsuario(): int
@@ -22,6 +23,16 @@ final class TipoUsuario
         return $this->descripcion;
     }
 
+    /**
+     * Nombre que se muestra a las personas. Si falta, se usa la clave técnica (Descripcion).
+     */
+    public function nombreVisible(): string
+    {
+        $nombre = trim((string) $this->nombreVisible);
+
+        return $nombre !== '' ? $nombre : $this->descripcion;
+    }
+
     public function vigente(): bool
     {
         return $this->vigente;
@@ -31,6 +42,7 @@ final class TipoUsuario
      * @return array{
      *     IdTipoUsuario: int,
      *     Descripcion: string,
+     *     NombreVisible: string,
      *     Vigente: bool
      * }
      */
@@ -39,7 +51,10 @@ final class TipoUsuario
         return [
             'IdTipoUsuario' => $this->idTipoUsuario,
 
+            // Clave técnica: la usan la autenticación y la autorización; no cambia.
             'Descripcion' => $this->descripcion,
+
+            'NombreVisible' => $this->nombreVisible(),
 
             'Vigente' => $this->vigente,
         ];

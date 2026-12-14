@@ -161,7 +161,8 @@ final class TipoUsuarioRepository
      * Devuelve el IdTipoUsuario generado.
      */
     public function create(
-        string $descripcion
+        string $descripcion,
+        string $nombreVisible
     ): int {
         $row = $this->database
             ->callProcedureOne(
@@ -170,6 +171,8 @@ final class TipoUsuarioRepository
                     'Accion' => self::ACTION_CREATE,
 
                     'Descripcion' => $descripcion,
+
+                    'NombreVisible' => $nombreVisible,
 
                     'Vigente' => 1,
                 ]
@@ -203,13 +206,13 @@ final class TipoUsuarioRepository
     }
 
     /**
-     * Modifica la descripción.
+     * Modifica el nombre visible.
      *
-     * Vigente NO se modifica mediante update().
+     * La clave técnica (Descripcion) y Vigente NO se modifican mediante update().
      */
     public function update(
         int $idTipoUsuario,
-        string $descripcion
+        string $nombreVisible
     ): bool {
         $this->assertValidId(
             $idTipoUsuario
@@ -223,7 +226,7 @@ final class TipoUsuarioRepository
 
                     'IdTipoUsuario' => $idTipoUsuario,
 
-                    'Descripcion' => $descripcion,
+                    'NombreVisible' => $nombreVisible,
                 ]
             );
 
@@ -334,7 +337,11 @@ final class TipoUsuarioRepository
 
             $this->toBool(
                 $row['Vigente']
-            )
+            ),
+
+            array_key_exists('NombreVisible', $row) && $row['NombreVisible'] !== null
+                ? trim((string) $row['NombreVisible'])
+                : null
         );
     }
 

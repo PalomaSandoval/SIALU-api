@@ -3,6 +3,7 @@
 use App\Exceptions\AuthenticationException;
 use App\Http\Middleware\AuthenticateSession;
 use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\RequireReadAccess;
 use App\Http\Middleware\RequireRole;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'sialu.auth' => AuthenticateSession::class,
             'sialu.role' => RequireRole::class,
             'sialu.permission' => RequirePermission::class,
+            'sialu.read' => RequireReadAccess::class,
         ]);
         $middleware->append(SecurityHeaders::class);
     })

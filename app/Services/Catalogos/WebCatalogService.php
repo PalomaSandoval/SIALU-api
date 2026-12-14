@@ -14,7 +14,8 @@ class WebCatalogService
     {
         return match ($catalog) {
             'tipos-usuarios' => ['title' => 'Tipos de usuario', 'id' => 'IdTipoUsuario', 'fields' => [
-                'descripcion' => ['column' => 'Descripcion', 'label' => 'Descripción', 'max' => 50],
+                'descripcion' => ['column' => 'Descripcion', 'label' => 'Clave técnica', 'max' => 50],
+                'nombre_visible' => ['column' => 'NombreVisible', 'label' => 'Nombre visible', 'max' => 50],
             ]],
             'permisos' => ['title' => 'Permisos', 'id' => 'IdPermiso', 'fields' => [
                 'clave' => ['column' => 'Clave', 'label' => 'Clave', 'max' => 50],
@@ -68,7 +69,8 @@ class WebCatalogService
     {
         $service = $this->service($catalog);
         $arguments = match ($catalog) {
-            'tipos-usuarios' => [$data['descripcion']],
+            // Alta: clave técnica y nombre visible. Edición: solo el nombre visible (la clave no cambia).
+            'tipos-usuarios' => $id === null ? [$data['descripcion'], $data['nombre_visible']] : [$data['nombre_visible']],
             'permisos' => [$data['clave'], $data['descripcion']],
             default => [(int) $data['id_tipo_usuario'], (int) $data['id_permiso']],
         };

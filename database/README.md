@@ -48,6 +48,7 @@ abajo). Para una base nueva no sirven, y la única base conocida ya las tiene ap
 | 040 | `sqlcmd` (transacción propia) | — | Aplicada; idempotente |
 | 041 | `scripts/migrate-unused-catalog-fields.php` | `retire-unused-catalog-fields-2026-12-11-v1` | Aplicada; reescribe `sp_catcFuentes` y `sp_catcUsuarios` |
 | 042 | `scripts/migrate-user-extension.php` | `retire-user-extension-2026-12-11-v1` | Aplicada; reescribe `sp_catcUsuarios` |
+| 043 | `scripts/migrate-role-display-name.php` | `role-display-name-2026-12-14-v1` | Aplicada; agrega `catcTiposUsuarios.NombreVisible` y reescribe `sp_catcTiposUsuarios` |
 
 No hay archivo 002–005 ni 023.
 
@@ -78,13 +79,24 @@ No hay archivo 002–005 ni 023.
    - 040: `sqlcmd … -i database\migrations\040_completar_ultimo_acceso_desde_sesiones.sql`
    - 041: `php scripts/migrate-unused-catalog-fields.php --check`, luego `--apply`
    - 042: `php scripts/migrate-user-extension.php --check`, luego `--apply`
+   - 043: `php scripts/migrate-role-display-name.php --check`, luego `--apply`. Después,
+     `php tests/Catalogos/RoleDisplayNameTest.php` y `php tests/Auth/ReadOnlyRoleTest.php`.
+
+### 043: nombre visible de los roles
+
+`catcTiposUsuarios.Descripcion` es la clave técnica (`ADMINISTRADOR`, `CONSULTA`): la devuelve `sp_catcUsuarios`
+(acción 7) al iniciar sesión y de ella dependen los middleware de rol y la autorización. 043 agrega `NombreVisible`
+(`varchar(50) NULL`), lo inicializa con `Descripcion` y cambia `sp_catcTiposUsuarios`: el alta recibe
+`@NombreVisible` (si falta, usa la clave) y la acción 3 solo modifica `NombreVisible`; la clave ya no cambia después
+del alta. La interfaz muestra `NombreVisible` y, si está vacío, `Descripcion`. La API y la aplicación nueva necesitan
+043 aplicada: sin la columna, `/catalogos/usuarios` y la edición de roles fallan.
 4. Ejecutar `scripts/windows-service/grant-scheduler-sql.sql`, que es idempotente. Una tabla o columna nueva que
    escriba el programador necesita su `GRANT` en ese archivo.
 
 ## Plan: esquema inicial generado desde la base real
 
 **Objetivo:** un `database/schema/000_esquema_inicial.sql` y un `database/schema/001_datos_iniciales.sql` que, sobre
-una instancia vacía, den la misma huella que `SIALU`. Las migraciones nuevas seguirían desde 043.
+una instancia vacía, den la misma huella que `SIALU`. Las migraciones nuevas seguirían a partir de la última incluida en ese esquema.
 
 1. **Confirmar el alcance.** `DESKTOP-36O2DIJ/SIALU` debe ser la única instalación; si hay otra, compararla antes con
    `scripts/schema-fingerprint.php --database=…`.

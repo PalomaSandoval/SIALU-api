@@ -23,31 +23,30 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware ('sialu.auth')->group(function (): void {
             Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
             Route::get('/me', [AuthController::class, 'me'])->name('me');
-            Route::get('/monitoreo/dispositivos/estado', [\App\Http\Controllers\DeviceStatusController::class, 'show'])->name('monitoreo.dispositivos.estado');
-            Route::get('/monitoreo/dispositivos/actividad', [\App\Http\Controllers\DeviceActivityController::class, 'show'])->name('monitoreo.dispositivos.actividad');
-            Route::get('/monitoreo/dispositivos/actividad/historial', [\App\Http\Controllers\DeviceActivityController::class, 'history'])->name('monitoreo.dispositivos.actividad.historial');
-            Route::get('/monitoreo/orion/incidentes/caidas', [\App\Http\Controllers\OrionIncidentsController::class, 'open'])->name('monitoreo.orion.incidentes.caidas');
-            Route::get('/monitoreo/orion/incidentes/intermitencias', [\App\Http\Controllers\OrionIncidentsController::class, 'intermittent'])->name('monitoreo.orion.incidentes.intermitencias');
-            Route::get('/monitoreo/disponibilidad/nodos/orion', [\App\Http\Controllers\OrionNodesController::class, 'index'])->name('monitoreo.disponibilidad.nodos.orion');
-            Route::get('/monitoreo/disponibilidad/nodos/{nodeId}/orion',[\App\Http\Controllers\NodeAvailabilityStatsController::class, 'show'])->name('monitoreo.disponibilidad.nodo.orion');
-            // Reporte mensual (Orion.ResponseTime): un reporte por mes leído de cálculos guardados. Los cálculos los
-            // solicita y ejecuta el programador (o `sialu:orion-monthly-capture`), no la API.
-            Route::prefix('/monitoreo/disponibilidad/reporte-mensual')->name('monitoreo.disponibilidad.mensual.')->group(function (): void {
-                Route::get('/meses', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'months'])->name('meses');
-                Route::get('/meses/{mes}', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'month'])->name('mes');
-                Route::get('/meses/{mes}/pdf', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'pdf'])->name('mes.pdf');
+
+            // Consulta (solo lectura): ADMINISTRADOR, o CONSULTA con el permiso USUARIO_LECTURA vigente.
+            // Aquí solo van rutas GET; cualquier escritura o administración pertenece al grupo de ADMINISTRADOR.
+            Route::middleware('sialu.read')->group(function (): void {
+                Route::get('/monitoreo/disponibilidad/nodos/orion', [\App\Http\Controllers\OrionNodesController::class, 'index'])->name('monitoreo.disponibilidad.nodos.orion');
+                // Reporte mensual (Orion.ResponseTime): un reporte por mes leído de cálculos guardados. Los cálculos los
+                // solicita y ejecuta el programador (o `sialu:orion-monthly-capture`), no la API.
+                Route::prefix('/monitoreo/disponibilidad/reporte-mensual')->name('monitoreo.disponibilidad.mensual.')->group(function (): void {
+                    Route::get('/meses', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'months'])->name('meses');
+                    Route::get('/meses/{mes}', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'month'])->name('mes');
+                    Route::get('/meses/{mes}/pdf', [\App\Http\Controllers\MonthlyAvailabilityController::class, 'pdf'])->name('mes.pdf');
+                });
+                Route::get('/monitoreo/amenazas/severidad', [\App\Http\Controllers\ThreatSeverityController::class, 'show'])->name('monitoreo.amenazas.severidad');
+                Route::get('/monitoreo/amenazas/detalle', [\App\Http\Controllers\ThreatSeverityController::class, 'threats'])->name('monitoreo.amenazas.detalle');
+                Route::get('/monitoreo/amenazas/ficha', [\App\Http\Controllers\ThreatSeverityController::class, 'profile'])->name('monitoreo.amenazas.ficha');
+                Route::get('/fuentes-navegacion', [\App\Http\Controllers\Catalogos\FuenteController::class, 'navigation'])->name('fuentes.navigation');
+                Route::get('/catalogos/fuentes/{id}/icono', [\App\Http\Controllers\Catalogos\FuenteController::class, 'showIcon'])->whereNumber('id')->name('catalogos.fuentes.icono.show');
+                Route::get('/consultas/eventos', [\App\Http\Controllers\EventQueriesController::class, 'index'])->name('consultas.eventos');
             });
-            Route::get('/monitoreo/amenazas/severidad', [\App\Http\Controllers\ThreatSeverityController::class, 'show'])->name('monitoreo.amenazas.severidad');
-            Route::get('/monitoreo/amenazas/detalle', [\App\Http\Controllers\ThreatSeverityController::class, 'threats'])->name('monitoreo.amenazas.detalle');
-            Route::get('/monitoreo/amenazas/ficha', [\App\Http\Controllers\ThreatSeverityController::class, 'profile'])->name('monitoreo.amenazas.ficha');
-            Route::get('/fuentes-navegacion', [\App\Http\Controllers\Catalogos\FuenteController::class, 'navigation'])->name('fuentes.navigation');
-            Route::get('/catalogos/fuentes/{id}/icono', [\App\Http\Controllers\Catalogos\FuenteController::class, 'showIcon'])->whereNumber('id')->name('catalogos.fuentes.icono.show');
+
             Route::get('/integraciones/{adapter}/estado', [\App\Http\Controllers\IntegrationStatusController::class, 'show'])->middleware('sialu.role:ADMINISTRADOR');
             Route::get('/integraciones/{adapter}/cobertura', [\App\Http\Controllers\IngestionCoverageController::class, 'show'])->whereIn('adapter', ['orion', 'paloalto'])->middleware('sialu.role:ADMINISTRADOR');
-            Route::get('/integraciones/orion/alertas', [\App\Http\Controllers\OrionAlertsController::class, 'index'])->middleware('sialu.role:ADMINISTRADOR');
-            Route::get('/consultas/eventos', [\App\Http\Controllers\EventQueriesController::class, 'index'])->middleware('sialu.role:ADMINISTRADOR');
             Route::get('/usuarios-ldap/consultar', [UsuarioLdapController::class, 'consultar'])
-                ->middleware('sialu.permission:USUARIO_LDAP_CONSULTAR')->name('usuarios-ldap.consultar');
+                ->middleware(['sialu.role:ADMINISTRADOR', 'sialu.permission:USUARIO_LDAP_CONSULTAR'])->name('usuarios-ldap.consultar');
 
             Route::prefix('catalogos')->name('catalogos.')->middleware('sialu.role:ADMINISTRADOR')->group(function (): void {
                 foreach (['asignaciones-ip','identificadores-activo'] as $identity) {

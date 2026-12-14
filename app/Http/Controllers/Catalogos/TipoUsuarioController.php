@@ -27,15 +27,20 @@ class TipoUsuarioController extends Controller
 
     public function store(TipoUsuarioRequest $request)
     {
-        return response()->json(['data' => $this->service->create($request->validated('descripcion'))->toArray()], 201);
+        return response()->json(['data' => $this->service->create($request->validated('descripcion'), $request->validated('nombre_visible'))->toArray()], 201);
     }
 
+    /**
+     * Solo cambia NombreVisible. La clave técnica (Descripcion) queda fija: de ella dependen el inicio de
+     * sesión, los middleware de rol y la autorización. Si se envía, debe coincidir con la actual.
+     */
     public function update(TipoUsuarioRequest $request, int $id)
     {
         $item = $this->find($id);
-        abort_if(in_array($item->descripcion(), \App\Models\UserRole::all(), true) && strtoupper(trim($request->validated('descripcion'))) !== $item->descripcion(), 409, 'Los roles técnicos no se pueden renombrar.');
+        $descripcion = $request->validated('descripcion');
+        abort_if($descripcion !== null && mb_strtoupper(trim((string) $descripcion), 'UTF-8') !== $item->descripcion(), 409, 'La clave técnica del rol no se puede modificar.');
 
-        return response()->json(['data' => $this->service->update($id, $request->validated('descripcion'))->toArray()]);
+        return response()->json(['data' => $this->service->update($id, $request->validated('nombre_visible'))->toArray()]);
     }
 
     public function activate(int $id)

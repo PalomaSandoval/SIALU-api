@@ -21,7 +21,7 @@ class ReferenceCatalogController extends Controller
     {
         return $this->database->callProcedureAll($this->definition($reference)['procedure'], ['Accion' => $action] + $parameters);
     }
-    private function present(string $reference, array $row): array
+    private function present(string $reference, array $row, ?array $roles = null): array
     {
         $definition = $this->definition($reference);
         $result = ['id' => (int) $row[$definition['id']], 'vigente' => in_array($row['Vigente'], [true, 1, '1'], true)];
@@ -29,7 +29,28 @@ class ReferenceCatalogController extends Controller
             $value = $row[$spec['column']] ?? null;
             $result[$field] = ($spec['numeric'] ?? false) ? ($value === null ? null : (int)$value) : (string)($value ?? '');
         }
+        if ($reference === 'usuarios') {
+            $roles ??= $this->roleNames([$row]);
+            $result['rol'] = $roles[(int) ($row['IdTipoUsuario'] ?? 0)] ?? null;
+        }
         return $result;
+    }
+    /**
+     * Display names of the roles for the given user rows, resolved in a single query: catcTiposUsuarios.NombreVisible,
+     * or Descripcion (the technical key) when it is missing.
+     *
+     * @return array<int, string>
+     */
+    private function roleNames(array $rows): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn ($row) => (int) ($row['IdTipoUsuario'] ?? 0), $rows))));
+        if ($ids === []) return [];
+        return DB::connection('sqlsrv')->table('dbo.catcTiposUsuarios')->whereIn('IdTipoUsuario', $ids)
+            ->selectRaw("IdTipoUsuario, COALESCE(NULLIF(LTRIM(RTRIM(NombreVisible)), ''), Descripcion) AS Nombre")
+            ->pluck('Nombre', 'IdTipoUsuario')
+            ->mapWithKeys(fn ($name, $id) => [(int) $id => trim((string) $name)])
+            ->filter(fn ($name) => $name !== '')
+            ->all();
     }
     private function raw(string $reference, int $id): array
     {
@@ -39,7 +60,9 @@ class ReferenceCatalogController extends Controller
     }
     public function index(string $reference)
     {
-        return response()->json(['data' => array_map(fn ($row) => $this->present($reference, $row), $this->call($reference, 4))]);
+        $rows = $this->call($reference, 4);
+        $roles = $reference === 'usuarios' ? $this->roleNames($rows) : null;
+        return response()->json(['data' => array_map(fn ($row) => $this->present($reference, $row, $roles), $rows)]);
     }
     public function show(int $id, string $reference)
     {

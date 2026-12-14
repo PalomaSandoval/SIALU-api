@@ -107,7 +107,11 @@ final class AuthorizationService
         $normalized = [];
 
         foreach ($permissions as $permission) {
-            $permission = trim($permission);
+            /*
+             * Las claves se comparan sin distinguir mayúsculas:
+             * en la BD existen claves como "Usuario_Lectura".
+             */
+            $permission = strtoupper(trim($permission));
 
             if ($permission === '') {
                 continue;
@@ -275,7 +279,7 @@ final class AuthorizationService
         string $permission
     ): string {
         $permission =
-            trim($permission);
+            strtoupper(trim($permission));
 
         if ($permission === '') {
             throw new RuntimeException(

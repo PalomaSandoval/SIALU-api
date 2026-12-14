@@ -6,13 +6,21 @@ namespace App\Models;
 
 use InvalidArgumentException;
 
+/**
+ * Roles vigentes de SIALU (catcTiposUsuarios.Descripcion).
+ *
+ * - ADMINISTRADOR: acceso completo, incluida la administración de catálogos.
+ * - CONSULTA: solo lectura de la información operativa; requiere además el permiso
+ *   READ_PERMISSION vigente en catdTiposUsuariosPermisos.
+ */
 final class UserRole
 {
     public const ADMINISTRATOR = 'ADMINISTRADOR';
 
-    public const SERVICE = 'SERVICIO';
+    public const READ_ONLY = 'CONSULTA';
 
-    public const SUPPORT = 'SOPORTE';
+    /** Clave del permiso que habilita el acceso de consulta (catcPermisos.Clave, sin distinguir mayúsculas). */
+    public const READ_PERMISSION = 'USUARIO_LECTURA';
 
     private function __construct() {}
 
@@ -41,8 +49,7 @@ final class UserRole
     {
         return [
             self::ADMINISTRATOR,
-            self::SERVICE,
-            self::SUPPORT,
+            self::READ_ONLY,
         ];
     }
 

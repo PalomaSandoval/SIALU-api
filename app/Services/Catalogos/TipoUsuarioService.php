@@ -147,7 +147,8 @@ final class TipoUsuarioService
      * Registra un nuevo tipo de usuario.
      */
     public function create(
-        string $descripcion
+        string $descripcion,
+        ?string $nombreVisible = null
     ): TipoUsuario {
         /*
          * Las validaciones de negocio deben ocurrir
@@ -163,10 +164,23 @@ final class TipoUsuarioService
             $descripcion
         );
 
+        /*
+         * Sin nombre visible se muestra la clave técnica.
+         */
+        $nombreVisible =
+            $nombreVisible === null || trim($nombreVisible) === ''
+                ? $descripcion
+                : $this->normalizeDisplayName($nombreVisible);
+
+        $this->ensureDisplayNameIsUnique(
+            $nombreVisible
+        );
+
         try {
             $idTipoUsuario =
                 $this->repository->create(
-                    $descripcion
+                    $descripcion,
+                    $nombreVisible
                 );
 
             $tipoUsuario =
@@ -187,6 +201,8 @@ final class TipoUsuarioService
                     'IdTipoUsuario' => $tipoUsuario->idTipoUsuario(),
 
                     'Descripcion' => $tipoUsuario->descripcion(),
+
+                    'NombreVisible' => $tipoUsuario->nombreVisible(),
 
                     'Vigente' => $tipoUsuario->vigente(),
                 ]
@@ -216,13 +232,14 @@ final class TipoUsuarioService
     }
 
     /**
-     * Modifica la descripción.
+     * Modifica el nombre visible.
      *
-     * Vigente NO se modifica aquí.
+     * La clave técnica (Descripcion) no cambia: la usan la autenticación
+     * y la autorización. Vigente tampoco se modifica aquí.
      */
     public function update(
         int $idTipoUsuario,
-        string $descripcion
+        string $nombreVisible
     ): TipoUsuario {
         if ($idTipoUsuario < 1) {
             throw new InvalidArgumentException(
@@ -230,21 +247,14 @@ final class TipoUsuarioService
             );
         }
 
-        /*
-         * Confirmamos primero que exista.
-         */
         $actual =
             $this->findOrFail(
                 $idTipoUsuario
             );
 
-        /*
-         * Validación y normalización antes
-         * de entrar al try de persistencia.
-         */
-        $descripcion =
-            $this->normalizeDescription(
-                $descripcion
+        $nombreVisible =
+            $this->normalizeDisplayName(
+                $nombreVisible
             );
 
         /*
@@ -252,18 +262,14 @@ final class TipoUsuarioService
          * evitamos un UPDATE innecesario.
          */
         if (
-            $actual->descripcion()
-            === $descripcion
+            $actual->nombreVisible()
+            === $nombreVisible
         ) {
             return $actual;
         }
 
-        /*
-         * Verifica que la descripción no
-         * pertenezca a otro registro.
-         */
-        $this->ensureDescriptionIsUnique(
-            $descripcion,
+        $this->ensureDisplayNameIsUnique(
+            $nombreVisible,
             $idTipoUsuario
         );
 
@@ -271,7 +277,7 @@ final class TipoUsuarioService
             $updated =
                 $this->repository->update(
                     $idTipoUsuario,
-                    $descripcion
+                    $nombreVisible
                 );
 
             if (! $updated) {
@@ -293,12 +299,23 @@ final class TipoUsuarioService
                 );
             }
 
+            if ($tipoUsuario->descripcion() !== $actual->descripcion()) {
+                throw new RuntimeException(
+                    'La clave técnica del tipo de usuario '
+                    .'cambió al modificar el nombre visible.'
+                );
+            }
+
             $this->logger->database(
-                'Tipo de usuario actualizado correctamente.',
+                'Nombre visible del tipo de usuario actualizado correctamente.',
                 [
                     'IdTipoUsuario' => $idTipoUsuario,
 
-                    'Descripcion' => $descripcion,
+                    'Descripcion' => $tipoUsuario->descripcion(),
+
+                    'NombreVisibleAnterior' => $actual->nombreVisible(),
+
+                    'NombreVisible' => $tipoUsuario->nombreVisible(),
                 ]
             );
 
@@ -310,7 +327,7 @@ final class TipoUsuarioService
                 [
                     'IdTipoUsuario' => $idTipoUsuario,
 
-                    'Descripcion' => $descripcion,
+                    'NombreVisible' => $nombreVisible,
 
                     'exception' => get_class($exception),
 
@@ -572,6 +589,75 @@ final class TipoUsuarioService
             $descripcion,
             'UTF-8'
         );
+    }
+
+    /**
+     * Normaliza y valida NombreVisible: obligatorio, espacios
+     * colapsados y máximo 50 caracteres. Conserva mayúsculas
+     * y minúsculas tal como se capturan.
+     */
+    private function normalizeDisplayName(
+        string $nombreVisible
+    ): string {
+        $normalized = preg_replace(
+            '/\s+/u',
+            ' ',
+            trim($nombreVisible)
+        );
+
+        if ($normalized === null) {
+            throw new RuntimeException(
+                'No fue posible normalizar '
+                .'el nombre visible.'
+            );
+        }
+
+        $nombreVisible = trim($normalized);
+
+        if ($nombreVisible === '') {
+            throw new InvalidArgumentException(
+                'El nombre visible es obligatorio.'
+            );
+        }
+
+        $length = mb_strlen($nombreVisible, 'UTF-8');
+
+        if ($length > self::MAX_DESCRIPTION_LENGTH) {
+            throw new InvalidArgumentException(
+                sprintf(
+                    'El nombre visible no puede exceder '
+                    .'%d caracteres. Se recibieron %d caracteres.',
+                    self::MAX_DESCRIPTION_LENGTH,
+                    $length
+                )
+            );
+        }
+
+        return $nombreVisible;
+    }
+
+    /**
+     * Evita que dos roles se muestren con el mismo nombre
+     * (sin distinguir mayúsculas), incluidos los inactivos.
+     */
+    private function ensureDisplayNameIsUnique(
+        string $nombreVisible,
+        ?int $ignoreId = null
+    ): void {
+        $wanted = mb_strtolower($nombreVisible, 'UTF-8');
+
+        foreach ($this->repository->all() as $tipoUsuario) {
+            if ($ignoreId !== null && $tipoUsuario->idTipoUsuario() === $ignoreId) {
+                continue;
+            }
+
+            if (mb_strtolower($tipoUsuario->nombreVisible(), 'UTF-8') === $wanted) {
+                throw new InvalidArgumentException(
+                    'Ya existe un tipo de usuario '
+                    .'con el mismo nombre visible.'
+                );
+            }
+        }
     }
 
     /**
