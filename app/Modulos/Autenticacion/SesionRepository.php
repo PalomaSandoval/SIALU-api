@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Repositories;
+namespace App\Modulos\Autenticacion;
 
-use App\Models\DatabaseSession;
-use App\Models\SessionStatus;
-use App\Support\Config;
-use App\Support\Database;
-use App\Support\Logger;
+use App\Modulos\Autenticacion\Modelos\EstadoSesion;
+use App\Modulos\Autenticacion\Modelos\SesionBaseDatos;
+use App\Modulos\Compartido\BaseDatos;
+use App\Modulos\Compartido\Bitacora;
+use App\Modulos\Compartido\Configuracion;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -28,16 +28,16 @@ use Throwable;
  */
 final class SesionRepository
 {
-    private Database $database;
+    private BaseDatos $database;
 
-    private Config $config;
+    private Configuracion $config;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     public function __construct(
-        Database $database,
-        Config $config,
-        Logger $logger
+        BaseDatos $database,
+        Configuracion $config,
+        Bitacora $logger
     ) {
         $this->database = $database;
         $this->config = $config;
@@ -51,7 +51,7 @@ final class SesionRepository
         int $idUsuario,
         string $ip,
         string $host
-    ): DatabaseSession {
+    ): SesionBaseDatos {
         if ($idUsuario < 1) {
             throw new InvalidArgumentException(
                 'IdUsuario debe ser mayor que cero.'
@@ -76,7 +76,7 @@ final class SesionRepository
                     'IP' => $ip,
                     'HOST' => $host,
                     /*'Estatus_Sesion' =>
-                        SessionStatus::ACTIVE,*/
+                        EstadoSesion::ACTIVE,*/
                 ]
             );
 
@@ -101,7 +101,7 @@ final class SesionRepository
                     'IdUsuario' => $idUsuario,
                     'ip' => $ip,
                     'host' => $host,
-                    'status' => SessionStatus::ACTIVE,
+                    'status' => EstadoSesion::ACTIVE,
                 ]
             );
 
@@ -132,7 +132,7 @@ final class SesionRepository
      */
     public function find(
         int $idSesion
-    ): ?DatabaseSession {
+    ): ?SesionBaseDatos {
         $this->validateSessionId(
             $idSesion
         );
@@ -184,10 +184,10 @@ final class SesionRepository
      */
     public function close(
         int $idSesion
-    ): DatabaseSession {
+    ): SesionBaseDatos {
         return $this->finish(
             $idSesion,
-            SessionStatus::CLOSED,
+            EstadoSesion::CLOSED,
             'close'
         );
     }
@@ -197,10 +197,10 @@ final class SesionRepository
      */
     public function expire(
         int $idSesion
-    ): DatabaseSession {
+    ): SesionBaseDatos {
         return $this->finish(
             $idSesion,
-            SessionStatus::EXPIRED,
+            EstadoSesion::EXPIRED,
             'expire'
         );
     }
@@ -215,16 +215,16 @@ final class SesionRepository
         int $idSesion,
         string $status,
         string $actionName
-    ): DatabaseSession {
+    ): SesionBaseDatos {
         $this->validateSessionId(
             $idSesion
         );
 
-        $status = SessionStatus::normalize(
+        $status = EstadoSesion::normalize(
             $status
         );
 
-        if ($status === SessionStatus::ACTIVE) {
+        if ($status === EstadoSesion::ACTIVE) {
             throw new InvalidArgumentException(
                 'Una sesión finalizada no puede quedar ACTIVA.'
             );
@@ -322,13 +322,13 @@ final class SesionRepository
     }
 
     /**
-     * Convierte una fila SQL en DatabaseSession.
+     * Convierte una fila SQL en SesionBaseDatos.
      *
      * @param  array<string, mixed>  $row
      */
     private function mapSession(
         array $row
-    ): DatabaseSession {
+    ): SesionBaseDatos {
         $row = $this->normalizeRow(
             $row
         );
@@ -375,7 +375,7 @@ final class SesionRepository
             );
         }
 
-        return new DatabaseSession(
+        return new SesionBaseDatos(
             (int) $idSesion,
 
             (int) $row['idusuario'],

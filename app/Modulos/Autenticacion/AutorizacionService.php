@@ -2,20 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Services;
+namespace App\Modulos\Autenticacion;
 
-use App\Repositories\AuthorizationRepository;
-use App\Support\Logger;
+use App\Modulos\Compartido\Bitacora;
 use RuntimeException;
 use Throwable;
 
-final class AuthorizationService
+final class AutorizacionService
 {
-    private AuthorizationRepository $repository;
+    private AutorizacionRepository $repository;
 
-    private SessionManager $session;
+    private GestorSesion $session;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     /**
      * Cache de permisos durante la petición HTTP actual.
@@ -30,9 +29,9 @@ final class AuthorizationService
     private ?int $cachedTipoUsuarioId = null;
 
     public function __construct(
-        AuthorizationRepository $repository,
-        SessionManager $session,
-        Logger $logger
+        AutorizacionRepository $repository,
+        GestorSesion $session,
+        Bitacora $logger
     ) {
         $this->repository = $repository;
         $this->session = $session;

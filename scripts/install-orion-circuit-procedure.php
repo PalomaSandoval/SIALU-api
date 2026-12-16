@@ -12,15 +12,15 @@ if (! $apply && ! in_array('--check', $argv, true)) {
 }
 
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
-    $db = Illuminate\Support\Facades\DB::connection(App\Services\Ingestion\IngestionDatabase::name());
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
+    $db = Illuminate\Support\Facades\DB::connection(App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::name());
     foreach (['catdCircuitoNodoOrion', 'catdCircuitos', 'catdProveedoresServicio', 'catdContactosProveedor'] as $table) {
         if (! $db->getSchemaBuilder()->hasTable($table)) throw new RuntimeException("Falta dbo.{$table}.");
     }
     if (! $db->getSchemaBuilder()->hasColumn('catdContactosProveedor', 'NombreContacto')) {
         throw new RuntimeException('Falta dbo.catdContactosProveedor.NombreContacto.');
     }
-    $sourceId = App\Services\Ingestion\SourceIdentity::id('orion');
+    $sourceId = App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
     $db->beginTransaction();
     try {
         $sql = file_get_contents(__DIR__.'/../database/migrations/022_procedimientos_circuitos_orion.sql');

@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Orion\Comandos;
 
-use App\Contracts\Repositories\StagingRepositoryInterface;
-use App\Integrations\Orion\OrionAlertParser;
-use App\Integrations\Orion\OrionAlertSource;
-use App\Repositories\SqlServerOrionAlertRepository;
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionCursor;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\AreaPreparacionRepository;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\CursorIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
+use App\Modulos\Integraciones\Orion\AlertasOrionRepository;
+use App\Modulos\Integraciones\Orion\AnalizadorAlertasOrion;
+use App\Modulos\Integraciones\Orion\FuenteAlertasOrion;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ use Throwable;
  * 2) Once history is caught up, the complete AlertActive snapshot reconciles active alerts,
  *    including old ones whose history Orion no longer retains.
  */
-class SyncOrionAlertsCommand extends Command
+class SincronizarAlertasOrionCommand extends Command
 {
     private const NEAR_EXPIRY_DAYS = 3;
 
@@ -30,7 +30,7 @@ class SyncOrionAlertsCommand extends Command
 
     protected $description = 'Importa alertas disparadas y resueltas de Orion y concilia las activas, sin tocar DOWN/UP.';
 
-    public function handle(IngestionCursor $cursor, IngestionAttempts $attempts, StagingRepositoryInterface $staging, OrionAlertParser $parser, SqlServerOrionAlertRepository $repository): int
+    public function handle(CursorIngesta $cursor, IntentosIngesta $attempts, AreaPreparacionRepository $staging, AnalizadorAlertasOrion $parser, AlertasOrionRepository $repository): int
     {
         if (! $this->option('persist') || ! config('sialu.persistence_enabled')) {
             $this->error('Se requiere --persist y SIALU_PERSISTENCE_ENABLED=true.');
@@ -38,7 +38,7 @@ class SyncOrionAlertsCommand extends Command
             return self::FAILURE;
         }
         try {
-            IngestionDatabase::verifyConfiguredConnection();
+            BaseDatosIngesta::verifyConfiguredConnection();
             $size = filter_var($this->option('page-size'), FILTER_VALIDATE_INT);
             $pages = filter_var($this->option('max-pages'), FILTER_VALIDATE_INT);
             if ($size === false || $size < 1 || $size > 5000 || $pages === false || $pages < 1 || $pages > 1000) {
@@ -55,8 +55,8 @@ class SyncOrionAlertsCommand extends Command
                     throw new RuntimeException('Fecha inválida.');
                 }
             }
-            $sourceId = SourceIdentity::id('orion');
-            $db = DB::connection(IngestionDatabase::name());
+            $sourceId = IdentidadFuente::id('orion');
+            $db = DB::connection(BaseDatosIngesta::name());
             $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
             if (! $source || $source->ZonaHoraria !== 'UTC') {
                 throw new RuntimeException('Orion requiere una fuente vigente en UTC.');
@@ -65,7 +65,7 @@ class SyncOrionAlertsCommand extends Command
                 throw new RuntimeException('Falta dbo.movdAlertasOrion; aplicar primero la migración 016 autorizada.');
             }
             $attempts->recover($sourceId, 15, true);
-            $orion = app(OrionAlertSource::class);
+            $orion = app(FuenteAlertasOrion::class);
 
             $cursor->run($sourceId, 'orion-alerts', function ($state, $save) use ($since, $size, $pages, $overlap, $sourceId, $orion, $staging, $parser, $repository) {
                 $end = CarbonImmutable::now('UTC')->subMinute()->startOfSecond();
@@ -147,8 +147,8 @@ class SyncOrionAlertsCommand extends Command
                 }
 
                 $raw = $orion->obtenerActivas();
-                if (count($raw) > OrionAlertSource::ACTIVE_LIMIT) {
-                    throw new RuntimeException('AlertActive supera '.OrionAlertSource::ACTIVE_LIMIT.' filas; no se concilia una instantánea incompleta.');
+                if (count($raw) > FuenteAlertasOrion::ACTIVE_LIMIT) {
+                    throw new RuntimeException('AlertActive supera '.FuenteAlertasOrion::ACTIVE_LIMIT.' filas; no se concilia una instantánea incompleta.');
                 }
                 $uuid = $staging->store($sourceId, 'orion-alert-active', $raw);
                 $this->line('Lote crudo: '.$uuid);
@@ -185,7 +185,7 @@ class SyncOrionAlertsCommand extends Command
             }
         }
         if ($errors) {
-            $id = app(IngestionAttempts::class)->reject($sourceId, SqlServerOrionAlertRepository::PROCESS, $uuid, count($raw), $errors);
+            $id = app(IntentosIngesta::class)->reject($sourceId, AlertasOrionRepository::PROCESS, $uuid, count($raw), $errors);
             throw new RuntimeException('Lote de alertas rechazado. Intento '.$id);
         }
 

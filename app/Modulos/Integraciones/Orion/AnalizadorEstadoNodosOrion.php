@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
 use InvalidArgumentException;
 
 /** Validates Orion.Nodes status rows. Only verified Status values are interpreted; anything else stays SIN_ESTADO. */
-class OrionNodeStatusParser
+class AnalizadorEstadoNodosOrion
 {
     /** Status => [classification, name Orion.StatusInfo must report for it]. Extend only after confirming with Orion. */
     public const VERIFIED = [1 => ['EN_LINEA', 'Up'], 2 => ['CAIDO', 'Down']];

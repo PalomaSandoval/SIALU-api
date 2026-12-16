@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
 use RuntimeException;
 
-class OrionClient
+class ClienteOrion
 {
     private string $host;
     private int $port;
+    private ?int $fallbackPort;
     private string $username;
     private string $password;
     private bool $verifySsl;
@@ -27,6 +28,13 @@ class OrionClient
             'services.orion.port',
             17778
         );
+        $fallbackPort = config('services.orion.fallback_port');
+        $parsedFallbackPort = $fallbackPort === null || $fallbackPort === '' ? null : filter_var($fallbackPort, FILTER_VALIDATE_INT);
+        if ($this->port < 1 || $this->port > 65535 || $parsedFallbackPort === false
+            || ($parsedFallbackPort !== null && ($parsedFallbackPort < 1 || $parsedFallbackPort > 65535))) {
+            throw new RuntimeException('ORION_PORT u ORION_FALLBACK_PORT no es un puerto válido.');
+        }
+        $this->fallbackPort = $parsedFallbackPort;
 
         $this->username = trim(
             (string) config('services.orion.username')
@@ -91,10 +99,25 @@ class OrionClient
 
     public function query(string $swql): array
     {
+        try {
+            return $this->queryOnPort($swql, $this->port);
+        } catch (PuertoOrionNoDisponible $e) {
+            if ($this->fallbackPort === null || $this->fallbackPort === $this->port) {
+                throw $e;
+            }
+            $results = $this->queryOnPort($swql, $this->fallbackPort);
+            // Keep the working port first for subsequent queries in this process.
+            [$this->port, $this->fallbackPort] = [$this->fallbackPort, $this->port];
+            return $results;
+        }
+    }
+
+    protected function queryOnPort(string $swql, int $port): array
+    {
         $url = sprintf(
             'https://%s:%d/SolarWinds/InformationService/v3/Json/Query',
             $this->host,
-            $this->port
+            $port
         );
 
         $payload = json_encode(
@@ -152,14 +175,19 @@ class OrionClient
         $response = curl_exec($ch);
 
         if ($response === false) {
+            $errno = curl_errno($ch);
+            $tcpConnected = (int) curl_getinfo($ch, CURLINFO_CONNECT_TIME_T) > 0;
             $message = self::connectionError(
-                curl_errno($ch),
+                $errno,
                 (int) curl_getinfo($ch, CURLINFO_APPCONNECT_TIME_T),
                 curl_error($ch)
             );
 
             curl_close($ch);
 
+            if ($errno === CURLE_COULDNT_CONNECT || ($errno === CURLE_OPERATION_TIMEDOUT && ! $tcpConnected)) {
+                throw new PuertoOrionNoDisponible($message);
+            }
             throw new RuntimeException($message);
         }
 
@@ -195,4 +223,9 @@ class OrionClient
 
         return $data['results'];
     }
+}
+
+/** The remote TCP port could not be reached; another configured port may work. */
+class PuertoOrionNoDisponible extends RuntimeException
+{
 }

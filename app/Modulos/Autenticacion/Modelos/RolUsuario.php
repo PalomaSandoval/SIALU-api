@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Modulos\Autenticacion\Modelos;
 
 use InvalidArgumentException;
 
@@ -10,14 +10,14 @@ use InvalidArgumentException;
  * Roles vigentes de SIALU (catcTiposUsuarios.Descripcion).
  *
  * - ADMINISTRADOR: acceso completo, incluida la administración de catálogos.
- * - CONSULTA: solo lectura de la información operativa; requiere además el permiso
+ * - LECTURA: solo lectura de la información operativa; requiere además el permiso
  *   READ_PERMISSION vigente en catdTiposUsuariosPermisos.
  */
-final class UserRole
+final class RolUsuario
 {
     public const ADMINISTRATOR = 'ADMINISTRADOR';
 
-    public const READ_ONLY = 'CONSULTA';
+    public const READ_ONLY = 'LECTURA';
 
     /** Clave del permiso que habilita el acceso de consulta (catcPermisos.Clave, sin distinguir mayúsculas). */
     public const READ_PERMISSION = 'USUARIO_LECTURA';
@@ -27,9 +27,12 @@ final class UserRole
     public static function normalize(
         string $role
     ): string {
-        return strtoupper(
+        $role = strtoupper(
             trim($role)
         );
+
+        // Mantiene válidas las sesiones iniciadas antes del cambio de clave en la BD.
+        return $role === 'CONSULTA' ? self::READ_ONLY : $role;
     }
 
     public static function isValid(

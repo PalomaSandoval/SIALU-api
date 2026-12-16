@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -10,7 +10,7 @@ use InvalidArgumentException;
  * Orion when it is calculated (TOUTC); here only the month on Orion's local clock is needed (which months exist, which
  * is current), using the UTC offset Orion reported at the latest calculation, or `sialu.orion.utc_offset_minutes`.
  */
-final class MonthlyPeriod
+final class PeriodoMensual
 {
     public static function assertMonth(mixed $value): string
     {

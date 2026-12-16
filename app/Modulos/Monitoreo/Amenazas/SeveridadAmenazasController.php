@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Modulos\Monitoreo\Amenazas;
 
-use App\Services\Catalogos\NetworkZoneDiscovery;
-use App\Services\ThreatSeverity;
+use App\Http\Controllers\Controller;
+use App\Modulos\Consultas\Eventos\DescubrimientoZonasRed;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -14,23 +14,23 @@ use Illuminate\Support\Facades\DB;
  * Periods are whole UTC days, the same bounds /consultas/eventos applies to desde/hasta,
  * so each count matches the event query it links to.
  */
-class ThreatSeverityController extends Controller
+class SeveridadAmenazasController extends Controller
 {
     /** Days before the last day of the period; yesterday ends a day earlier. */
     private const DAYS = ['today' => 0, 'yesterday' => 0, '7d' => 6, '30d' => 29, '90d' => 89];
 
-    public function show(Request $request, NetworkZoneDiscovery $discovery)
+    public function show(Request $request, DescubrimientoZonasRed $discovery)
     {
         [$period, $from, $to] = $this->period($request);
 
-        $counts = array_fill_keys(ThreatSeverity::keys(), 0);
+        $counts = array_fill_keys(SeveridadAmenazas::keys(), 0);
         $this->threatEvents($discovery, $from, $to)
             ->groupBy('v.NivelSeveridad')->selectRaw('v.NivelSeveridad, COUNT_BIG(*) as Total')->get()
-            ->each(function ($row) use (&$counts) { $counts[ThreatSeverity::key($row->NivelSeveridad)] += (int) $row->Total; });
+            ->each(function ($row) use (&$counts) { $counts[SeveridadAmenazas::key($row->NivelSeveridad)] += (int) $row->Total; });
 
         $severities = [];
         foreach ($counts as $key => $total) {
-            $severities[] = ['clave' => $key, 'nombre' => ThreatSeverity::LABELS[$key], 'total' => $total];
+            $severities[] = ['clave' => $key, 'nombre' => SeveridadAmenazas::LABELS[$key], 'total' => $total];
         }
 
         return response()->json(['data' => [
@@ -44,13 +44,13 @@ class ThreatSeverityController extends Controller
      * A threat is its ThreatID when present, else its name; the rows add up to the severity's event total,
      * and grouping them by subtype gives the subtype totals, so the chart, the list and its filters agree.
      */
-    public function threats(Request $request, NetworkZoneDiscovery $discovery)
+    public function threats(Request $request, DescubrimientoZonasRed $discovery)
     {
-        $severity = $request->validate(['severidad' => ['required', 'in:'.implode(',', ThreatSeverity::keys())]])['severidad'];
+        $severity = $request->validate(['severidad' => ['required', 'in:'.implode(',', SeveridadAmenazas::keys())]])['severidad'];
         [$period, $from, $to] = $this->period($request);
 
-        $events = ThreatSeverity::joinThreat(ThreatSeverity::filter($this->threatEvents($discovery, $from, $to), $severity))
-            ->selectRaw('v.Subtipo, v.FechaEvento, '.ThreatSeverity::THREAT_ID.' as ThreatID, '.ThreatSeverity::THREAT_NAME.' as Nombre');
+        $events = SeveridadAmenazas::joinThreat(SeveridadAmenazas::filter($this->threatEvents($discovery, $from, $to), $severity))
+            ->selectRaw('v.Subtipo, v.FechaEvento, '.SeveridadAmenazas::THREAT_ID.' as ThreatID, '.SeveridadAmenazas::THREAT_NAME.' as Nombre');
         $rows = DB::connection('sqlsrv')->query()->fromSub($events, 't')
             ->groupBy('t.Subtipo', 't.ThreatID')->groupByRaw('CASE WHEN t.ThreatID IS NULL THEN t.Nombre END')
             ->selectRaw('t.Subtipo, t.ThreatID, MAX(t.Nombre) as Nombre, COUNT_BIG(*) as Total, MAX(t.FechaEvento) as Ultima')
@@ -64,7 +64,7 @@ class ThreatSeverityController extends Controller
             $subtype = $row->Subtipo === null ? null : (string) $row->Subtipo;
             $total = (int) $row->Total;
             $threats[] = [
-                'clave' => ThreatSeverity::threatKey($id, $name),
+                'clave' => SeveridadAmenazas::threatKey($id, $name),
                 'threat_id' => $id, 'nombre' => $name, 'subtipo' => $subtype,
                 'eventos' => $total, 'ultima_deteccion' => substr((string) $row->Ultima, 0, 19),
             ];
@@ -78,7 +78,7 @@ class ThreatSeverityController extends Controller
 
         return response()->json(['data' => [
             'periodo' => $period, 'desde' => $from->format('Y-m-d'), 'hasta' => $to->format('Y-m-d'),
-            'severidad' => ['clave' => $severity, 'nombre' => ThreatSeverity::LABELS[$severity]],
+            'severidad' => ['clave' => $severity, 'nombre' => SeveridadAmenazas::LABELS[$severity]],
             'eventos' => array_sum(array_column($threats, 'eventos')),
             'subtipos' => $subtypes, 'amenazas' => $threats,
         ]]);
@@ -89,31 +89,31 @@ class ThreatSeverityController extends Controller
      * (same period, severity and base query), summed over every subtype the ThreatID appears in.
      * "fuente_oficial" never carries text SIALU did not receive from Palo Alto.
      */
-    public function profile(Request $request, NetworkZoneDiscovery $discovery)
+    public function profile(Request $request, DescubrimientoZonasRed $discovery)
     {
         $data = $request->validate([
             'threat_id' => ['required', 'string', 'max:50', 'regex:/^\S(.*\S)?$/'],
-            'severidad' => ['sometimes', 'required', 'in:'.implode(',', ThreatSeverity::keys())],
+            'severidad' => ['sometimes', 'required', 'in:'.implode(',', SeveridadAmenazas::keys())],
         ]);
         [$period, $from, $to] = $this->period($request);
 
-        $events = ThreatSeverity::joinThreat($this->threatEvents($discovery, $from, $to))
-            ->whereRaw(ThreatSeverity::THREAT_ID.' = ?', [$data['threat_id']]);
-        if (isset($data['severidad'])) ThreatSeverity::filter($events, $data['severidad']);
+        $events = SeveridadAmenazas::joinThreat($this->threatEvents($discovery, $from, $to))
+            ->whereRaw(SeveridadAmenazas::THREAT_ID.' = ?', [$data['threat_id']]);
+        if (isset($data['severidad'])) SeveridadAmenazas::filter($events, $data['severidad']);
 
         $actions = (clone $events)->leftJoin('dbo.catcAcciones as ac', 'ac.IdAccion', '=', 'v.IdAccion')
             ->groupBy('ac.Nombre')->selectRaw('ac.Nombre as Accion, COUNT_BIG(*) as Total')
             ->orderByDesc('Total')->get()
             ->map(fn ($row) => ['accion' => $row->Accion, 'eventos' => (int) $row->Total])->all();
         // Name, category and subtypes as written in the firewall logs, not in an official catalog.
-        $log = (clone $events)->selectRaw('MAX(v.FechaEvento) as Ultima, MAX('.ThreatSeverity::THREAT_NAME.') as Nombre, '
-            .'MAX(NULLIF(LTRIM(RTRIM(am.CategoriaAmenaza)), N\'\')) as Categoria, COUNT(DISTINCT '.ThreatSeverity::THREAT_NAME.') as Nombres')->first();
+        $log = (clone $events)->selectRaw('MAX(v.FechaEvento) as Ultima, MAX('.SeveridadAmenazas::THREAT_NAME.') as Nombre, '
+            .'MAX(NULLIF(LTRIM(RTRIM(am.CategoriaAmenaza)), N\'\')) as Categoria, COUNT(DISTINCT '.SeveridadAmenazas::THREAT_NAME.') as Nombres')->first();
         $subtypes = (clone $events)->distinct()->orderBy('v.Subtipo')->pluck('v.Subtipo')->all();
 
         return response()->json(['data' => [
             'threat_id' => $data['threat_id'],
             'periodo' => $period, 'desde' => $from->format('Y-m-d'), 'hasta' => $to->format('Y-m-d'),
-            'severidad' => isset($data['severidad']) ? ['clave' => $data['severidad'], 'nombre' => ThreatSeverity::LABELS[$data['severidad']]] : null,
+            'severidad' => isset($data['severidad']) ? ['clave' => $data['severidad'], 'nombre' => SeveridadAmenazas::LABELS[$data['severidad']]] : null,
             'observado' => [
                 'eventos' => array_sum(array_column($actions, 'eventos')),
                 'ultima_deteccion' => $log?->Ultima === null ? null : substr((string) $log->Ultima, 0, 19),
@@ -159,7 +159,7 @@ class ThreatSeverityController extends Controller
         return [$period, $from, $to];
     }
 
-    private function threatEvents(NetworkZoneDiscovery $discovery, CarbonImmutable $from, CarbonImmutable $to): Builder
+    private function threatEvents(DescubrimientoZonasRed $discovery, CarbonImmutable $from, CarbonImmutable $to): Builder
     {
         return DB::connection('sqlsrv')->query()->fromSub($discovery->events(), 'v')
             ->where('v.TipoEventoOrigen', 'THREAT')

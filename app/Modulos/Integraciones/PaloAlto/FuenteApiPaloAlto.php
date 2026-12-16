@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Integrations\PaloAlto;
+namespace App\Modulos\Integraciones\PaloAlto;
 
-class PaloAltoApiSource
+class FuenteApiPaloAlto
 {
     public function __construct(
-        private PaloAltoClient $client
+        private ClientePaloAlto $client
     ) {}
 
     public function obtenerLogs(

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\Modulos\Compartido;
 
 use Closure;
 use Illuminate\Http\Request;
 
-class SecurityHeaders
+class EncabezadosSeguridad
 {
     public function handle(Request $request, Closure $next)
     {

@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Ubicaciones;
 
 use App\Http\Controllers\Controller;
-use App\Support\Database;
+use App\Modulos\Compartido\BaseDatos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CampusController extends Controller
 {
-    public function __construct(private Database $database) {}
+    public function __construct(private BaseDatos $database) {}
 
     private function call(int $action, array $parameters = []): array
     {
@@ -54,7 +54,7 @@ class CampusController extends Controller
             $savedId = $id ?? (int) ($saved['IdCampus'] ?? 0);
             abort_if($savedId < 1 || ($id !== null && (int) ($saved['FilasAfectadas'] ?? 0) !== 1), 409, 'No se pudo guardar el campus.');
             if ($current && $current['vigente'] !== (bool) $data['vigente']) {
-                if (!$data['vigente']) app(\App\Services\Catalogos\LocationDependencies::class)->assertCanDeactivate('campus', $savedId);
+                if (!$data['vigente']) app(\App\Modulos\Catalogos\Ubicaciones\DependenciasUbicacion::class)->assertCanDeactivate('campus', $savedId);
                 $this->call($data['vigente'] ? 6 : 2, ['IdCampus' => $savedId]);
             }
             return $this->find($savedId);
@@ -68,7 +68,7 @@ class CampusController extends Controller
     {
         $result = DB::connection('sqlsrv')->transaction(function () use ($id, $active) {
             $this->find($id);
-            if (!$active) app(\App\Services\Catalogos\LocationDependencies::class)->assertCanDeactivate('campus', $id);
+            if (!$active) app(\App\Modulos\Catalogos\Ubicaciones\DependenciasUbicacion::class)->assertCanDeactivate('campus', $id);
             $this->call($active ? 6 : 2, ['IdCampus' => $id]);
             return $this->find($id);
         });

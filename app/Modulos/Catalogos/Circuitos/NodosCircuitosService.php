@@ -1,58 +1,61 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Circuitos;
 
-use App\Integrations\Orion\OrionClient;
+use App\Modulos\Integraciones\Orion\ClienteOrion;
+use App\Modulos\Monitoreo\Disponibilidad\CalculadoraDisponibilidadArea;
 
 /**
- * Switch captions in Orion, and the nodes a circuit may be linked to: area CERT (Department) and group WAN (City),
- * compared ignoring case and surrounding spaces, as the availability reports group them.
+ * The Orion nodes a circuit may be linked to: any node with a caption (it becomes the circuit's switch), of any area
+ * (Department) and group (City). Area and group are returned so the form can narrow the choice area → group → node;
+ * spellings that differ only in case or surrounding spaces are one area or group, as in the availability reports.
  */
-class OrionSwitchNames
+class NodosCircuitosService
 {
-    public const AREA = 'CERT';
-    public const GROUP = 'WAN';
     private const NODES = 'SELECT n.NodeID, n.Caption, n.CustomProperties.Department AS Department, n.CustomProperties.City AS City FROM Orion.Nodes n';
 
-    public function __construct(private OrionClient $orion) {}
+    public function __construct(private ClienteOrion $orion) {}
 
-    public function forNode(int $nodeId): ?string
+    /**
+     * @return list<array{node_id:int, nombre:string, area:?string, grupo:?string}> nodes with a caption, by name then NodeID.
+     *     area / grupo are null when Orion has no value.
+     */
+    public function nodes(): array
     {
-        $rows = $this->orion->query('SELECT n.NodeID, n.Caption FROM Orion.Nodes n WHERE n.NodeID = '.$nodeId);
-        foreach ($rows as $row) {
-            if ((int) ($row['NodeID'] ?? 0) === $nodeId) {
-                $name = trim((string) ($row['Caption'] ?? ''));
-                return $name !== '' ? $name : null;
+        $nodes = array_values(array_filter($this->rows($this->orion->query(self::NODES)), fn ($node) => $node['nombre'] !== ''));
+        // One spelling per area and per group (the most frequent, as the availability reports show it).
+        foreach (['area', 'grupo'] as $field) {
+            $counts = [];
+            foreach ($nodes as $node) {
+                [$key, $label] = CalculadoraDisponibilidadArea::group($node[$field]);
+                if ($label !== null) $counts[$key][$label] = ($counts[$key][$label] ?? 0) + 1;
             }
+            $labels = array_map([CalculadoraDisponibilidadArea::class, 'label'], $counts);
+            foreach ($nodes as &$node) $node[$field] = $labels[CalculadoraDisponibilidadArea::group($node[$field])[0]] ?? null;
+            unset($node);
         }
-        return null;
-    }
-
-    /** @return list<array{node_id:int, nombre:string}> CERT/WAN nodes with a caption (it becomes the circuit's switch), by name then NodeID. */
-    public function certWanNodes(): array
-    {
-        $nodes = array_values(array_filter($this->certWan($this->orion->query(self::NODES)), fn ($node) => $node['nombre'] !== ''));
         usort($nodes, fn ($a, $b) => strnatcasecmp($a['nombre'], $b['nombre']) ?: $a['node_id'] <=> $b['node_id']);
         return $nodes;
     }
 
-    /** @return array{node_id:int, nombre:string}|null the node when it exists in Orion and belongs to CERT/WAN. */
-    public function certWanNode(int $nodeId): ?array
+    /** @return array{node_id:int, nombre:string, area:?string, grupo:?string}|null the node when it exists in Orion (caption may be ''). */
+    public function node(int $nodeId): ?array
     {
-        foreach ($this->certWan($this->orion->query(self::NODES.' WHERE n.NodeID = '.$nodeId)) as $node) {
+        foreach ($this->rows($this->orion->query(self::NODES.' WHERE n.NodeID = '.$nodeId)) as $node) {
             if ($node['node_id'] === $nodeId) return $node;
         }
         return null;
     }
 
-    private function certWan(iterable $rows): array
+    private function rows(iterable $rows): array
     {
-        $is = fn (mixed $value, string $expected) => is_string($value) && mb_strtolower(trim($value)) === mb_strtolower($expected);
+        $text = fn (mixed $value) => is_string($value) && trim($value) !== '' ? trim($value) : null;
         $nodes = [];
         foreach ($rows as $row) {
             $id = is_array($row) ? filter_var($row['NodeID'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
-            if ($id === false || ! $is($row['Department'] ?? null, self::AREA) || ! $is($row['City'] ?? null, self::GROUP)) continue;
-            $nodes[] = ['node_id' => $id, 'nombre' => trim((string) ($row['Caption'] ?? ''))];
+            if ($id === false) continue;
+            $nodes[] = ['node_id' => $id, 'nombre' => trim((string) ($row['Caption'] ?? '')),
+                'area' => $text($row['Department'] ?? null), 'grupo' => $text($row['City'] ?? null)];
         }
         return $nodes;
     }

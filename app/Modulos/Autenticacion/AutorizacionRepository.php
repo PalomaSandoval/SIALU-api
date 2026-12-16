@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Repositories;
+namespace App\Modulos\Autenticacion;
 
-use App\Support\Database;
+use App\Modulos\Compartido\BaseDatos;
 use RuntimeException;
 
-final class AuthorizationRepository
+final class AutorizacionRepository
 {
     private const PROCEDURE =
         'sp_AutorizacionPermisos';
 
-    private Database $database;
+    private BaseDatos $database;
 
     public function __construct(
-        Database $database
+        BaseDatos $database
     ) {
         $this->database = $database;
     }
@@ -76,7 +76,7 @@ final class AuthorizationRepository
          * Eliminamos duplicados defensivamente.
          *
          * La BD debería garantizar la unicidad de la relación,
-         * pero AuthorizationRepository no debe depender de ello.
+         * pero AutorizacionRepository no debe depender de ello.
          */
         return array_values(
             array_unique(

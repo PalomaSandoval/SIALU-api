@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /** Completa los metadatos verificables de activos ya asociados a Orion. */
-final class OrionAssetMetadata
+final class MetadatosActivosOrion
 {
     public function sync(array $rows, bool $persist = false): array
     {
@@ -26,7 +26,7 @@ final class OrionAssetMetadata
         }
 
         $db = DB::connection('sqlsrv');
-        $source = SourceIdentity::id('orion');
+        $source = IdentidadFuente::id('orion');
         $now = now('UTC')->format('Y-m-d H:i:s.v');
         $owners = $db->table('dbo.catdActivoIdentificadorFuente as i')
             ->join('dbo.catdActivos as a', 'a.IdActivo', '=', 'i.IdActivo')

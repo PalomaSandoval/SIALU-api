@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Monitoreo\Disponibilidad\Comandos;
 
-use App\Services\Availability\OrionAvailabilityReport;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Monitoreo\Disponibilidad\ReporteDisponibilidadOrion;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Throwable;
 
-class OrionReportCommand extends Command
+class ReporteOrionCommand extends Command
 {
     protected $signature = 'sialu:orion-report {--source= : IdFuente de Orion} {--since= : Inicio UTC YYYY-MM-DD} {--until= : Fin exclusivo UTC YYYY-MM-DD} {--asset= : IdActivo opcional} {--json : Mostrar JSON}';
     protected $description = 'Consulta caídas de Orion en SQL Server sin modificar datos ni contactar Orion';
 
-    public function handle(OrionAvailabilityReport $report): int
+    public function handle(ReporteDisponibilidadOrion $report): int
     {
         try {
             $dates = [];
@@ -33,7 +33,7 @@ class OrionReportCommand extends Command
             if ($source === false || $source < 1 || ($asset !== null && ($asset === false || $asset < 1))) {
                 throw new \InvalidArgumentException('Indique una fuente y un activo válidos.');
             }
-            IngestionDatabase::verifyConfiguredConnection();
+            BaseDatosIngesta::verifyConfiguredConnection();
             $data = $report->forPeriod($source, $dates['since'], $dates['until'], $asset);
             if ($this->option('json')) {
                 $this->line(json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));

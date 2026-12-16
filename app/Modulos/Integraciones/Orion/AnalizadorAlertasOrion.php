@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /** Validates AlertHistory/AlertActive rows. Severity is kept as the literal Orion value, never translated here. */
-class OrionAlertParser
+class AnalizadorAlertasOrion
 {
     public function parseHistory(array $row): array
     {

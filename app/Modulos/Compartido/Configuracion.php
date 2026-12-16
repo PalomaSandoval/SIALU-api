@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Support;
+namespace App\Modulos\Compartido;
 
 use Illuminate\Contracts\Config\Repository;
 use RuntimeException;
 
-class Config
+class Configuracion
 {
     public function __construct(private Repository $repository) {}
 

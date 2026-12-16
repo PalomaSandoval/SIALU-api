@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\EquivalenciasAcciones;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class TrafficActionsController extends Controller
+class EquivalenciasAccionesController extends Controller
 {
     public function index()
     {

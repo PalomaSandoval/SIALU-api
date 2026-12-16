@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Modulos\Autenticacion;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class LoginRequest extends FormRequest
+class InicioSesionRequest extends FormRequest
 {
     public function authorize(): bool
     {

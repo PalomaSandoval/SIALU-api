@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Ubicaciones;
 
 use Illuminate\Support\Facades\DB;
 
-class LocationDependencies
+class DependenciasUbicacion
 {
     public const CATALOGS = [
         'areas' => ['table' => 'catcAreas', 'column' => 'IdArea'],

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Ingestion;
+namespace App\Modulos\Integraciones\Ingesta;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -8,16 +8,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-class IngestionAttempts
+class IntentosIngesta
 {
     public function reject(int $sourceId, string $process, string $uuid, int $received, array $errors): int
     {
         if (! Str::isUuid($uuid) || ! $errors) {
             throw new RuntimeException('Invalid rejected batch');
         }
-        $db = DB::connection(IngestionDatabase::name());
+        $db = DB::connection(BaseDatosIngesta::name());
         $adapter = in_array($process, ['orion-node-v1', 'orion-alert-v1'], true) ? 'orion' : ($process === 'paloalto-v1' ? 'paloalto' : null);
-        if (! $adapter || $sourceId !== SourceIdentity::id($adapter) || ! $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->exists()) {
+        if (! $adapter || $sourceId !== IdentidadFuente::id($adapter) || ! $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->exists()) {
             throw new RuntimeException('Fuente de lote rechazado inválida.');
         }
 
@@ -37,14 +37,14 @@ class IngestionAttempts
             throw new RuntimeException('Recovery age must be positive');
         }
         $processes = $alerts ? ['orion-alert-v1'] : ['orion-node-v1', 'paloalto-v1'];
-        $db = DB::connection(IngestionDatabase::name());
+        $db = DB::connection(BaseDatosIngesta::name());
         $cutoff = CarbonImmutable::now('UTC')->subMinutes($minutes)->format('Y-m-d H:i:s.v');
         $sources = $db->table('dbo.movdProcesamiento')->where('IdFuente', $sourceId)->where('Estado', 'EN_PROCESO')->where('FechaInicio', '<', $cutoff)
             ->whereIn('Proceso', $processes)->distinct()->pluck('IdFuente');
         $result = ['recovered' => [], 'busy_sources' => []];
         foreach ($sources as $source) {
             $db->transaction(function () use ($db, $source, $cutoff, $processes, $alerts, &$result) {
-                $lock = $db->selectOne("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=0; SELECT @r AS result", [$alerts ? \App\Repositories\SqlServerOrionAlertRepository::lockResource((int) $source) : 'SIALU:ingestion:source:'.$source]);
+                $lock = $db->selectOne("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=0; SELECT @r AS result", [$alerts ? \App\Modulos\Integraciones\Orion\AlertasOrionRepository::lockResource((int) $source) : 'SIALU:ingestion:source:'.$source]);
                 if ((int) $lock->result < 0) {
                     $result['busy_sources'][] = (int) $source;
 

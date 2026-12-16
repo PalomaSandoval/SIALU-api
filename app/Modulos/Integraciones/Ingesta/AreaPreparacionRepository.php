@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Contracts\Repositories;
+namespace App\Modulos\Integraciones\Ingesta;
 
-interface StagingRepositoryInterface
+interface AreaPreparacionRepository
 {
     /** @param array<int, array<string, mixed>> $rawEvents */
     public function store(int $sourceId, string $logType, array $rawEvents): string;

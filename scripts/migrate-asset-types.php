@@ -75,14 +75,14 @@ SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON;";
 function behaviourSnapshot($db,$app,$rows,$until): array {
     $references=$rows($db,"SELECT OBJECT_NAME(fk.parent_object_id) tabla, COL_NAME(fc.parent_object_id,fc.parent_column_id) col FROM sys.foreign_keys fk
         JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id WHERE fk.referenced_object_id=OBJECT_ID('dbo.catdActivos') ORDER BY 1,2");
-    $orion=App\Services\Ingestion\SourceIdentity::id('orion');
-    $alerts=new App\Repositories\SqlServerOrionAlertRepository;
+    $orion=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
+    $alerts=new App\Modulos\Integraciones\Orion\AlertasOrionRepository;
     $resolve=new ReflectionMethod($alerts,'asset');
     $nodes=[];
     foreach ($db->table('dbo.catdActivoIdentificadorFuente')->where('IdFuente',$orion)->where('TipoIdentificador','NODE_ID')->orderBy('ValorIdentificador')->pluck('ValorIdentificador') as $node)
         $nodes[$node]=$resolve->invoke($alerts,$db,$orion,$node,$until->format('Y-m-d H:i:s.v'));
-    $catalogs=$app->make(App\Http\Controllers\Catalogos\ReferenceCatalogController::class);
-    $locations=$app->make(App\Http\Controllers\Catalogos\LocationsController::class);
+    $catalogs=$app->make(App\Modulos\Catalogos\Referencias\CatalogosReferenciaController::class);
+    $locations=$app->make(App\Modulos\Catalogos\Ubicaciones\UbicacionesController::class);
     return [
         'activos'=>$rows($db,"SELECT IdActivo, Nombre, Hostname, Servicio, AreaResponsable, Responsable, Descripcion, CONVERT(varchar(33),FechaAlta,126) FechaAlta,
             CONVERT(varchar(33),FechaBaja,126) FechaBaja, Vigente, IdArea, IdCampus FROM dbo.catdActivos ORDER BY IdActivo"),
@@ -96,10 +96,10 @@ function behaviourSnapshot($db,$app,$rows,$until): array {
         'mapeo_severidad'=>$rows($db,'SELECT IdMapeoSeveridad, IdFuente, ValorOrigen, IdSeveridad, Vigente FROM dbo.catdMapeoSeveridad ORDER BY IdMapeoSeveridad'),
         'eventos'=>$rows($db,'SELECT IdFuente, IdSeveridad, COUNT(*) n, COUNT(IdActivoOrigen) con_origen, COUNT(IdActivoDestino) con_destino, CHECKSUM_AGG(CHECKSUM(IdEvento, IdActivoOrigen, IdActivoDestino)) h FROM dbo.movdEventos GROUP BY IdFuente, IdSeveridad ORDER BY 1,2'),
         'disponibilidad'=>$rows($db,'SELECT COUNT(*) n, CHECKSUM_AGG(CHECKSUM(IdDisponibilidad, IdActivo, FechaDown, FechaUp)) h FROM dbo.movdDisponibilidad'),
-        'reporte_disponibilidad_orion'=>(new App\Services\Availability\OrionAvailabilityReport)->forPeriod($orion,$until->subDays(90),$until),
+        'reporte_disponibilidad_orion'=>(new App\Modulos\Monitoreo\Disponibilidad\ReporteDisponibilidadOrion)->forPeriod($orion,$until->subDays(90),$until),
         'ubicaciones'=>$locations->index()->getData(true)['data'],
         'ubicaciones_activos'=>$locations->assets(Illuminate\Http\Request::create('/','GET'))->getData(true)['data'],
-        'consulta_eventos'=>$app->make(App\Http\Controllers\EventQueriesController::class)->index(Illuminate\Http\Request::create('/','GET'),new App\Services\Catalogos\NetworkZoneDiscovery)->getData(true),
+        'consulta_eventos'=>$app->make(App\Modulos\Consultas\Eventos\ConsultaEventosController::class)->index(Illuminate\Http\Request::create('/','GET'),new App\Modulos\Consultas\Eventos\DescubrimientoZonasRed)->getData(true),
     ];
 }
 
@@ -107,28 +107,28 @@ function behaviourSnapshot($db,$app,$rows,$until): array {
 function ingestionProbe($db): array {
     $db->beginTransaction();
     try {
-        $orion=App\Services\Ingestion\SourceIdentity::id('orion');
+        $orion=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
         $node=$db->table('dbo.catdActivoIdentificadorFuente as i')->join('dbo.catdActivos as a','a.IdActivo','=','i.IdActivo')
             ->where('i.IdFuente',$orion)->where('i.TipoIdentificador','NODE_ID')->where('a.Vigente',1)->whereNull('i.FechaFin')
             ->orderBy('a.IdActivo')->first(['a.IdActivo','i.ValorIdentificador']);
         $next=(int)$db->table('dbo.movdEventos')->where('IdFuente',$orion)->max(Illuminate\Support\Facades\DB::raw('TRY_CONVERT(bigint, IdOrigenExterno)'))+1;
         $at=Carbon\CarbonImmutable::now('UTC')->startOfSecond();
-        $parser=new App\Integrations\Orion\OrionParser;
+        $parser=new App\Modulos\Integraciones\Orion\AnalizadorEventosOrion;
         $events=[$parser->parse(['EventID'=>$next,'NetworkNode'=>$node->ValorIdentificador,'EventType'=>1,'NetObjectType'=>'N','EventTime'=>$at->subSeconds(2)->format('Y-m-d\TH:i:s\Z')]),
                  $parser->parse(['EventID'=>$next+1,'NetworkNode'=>$node->ValorIdentificador,'EventType'=>5,'NetObjectType'=>'N','EventTime'=>$at->subSecond()->format('Y-m-d\TH:i:s\Z')])];
-        $result=(new App\Repositories\SqlServerOrionAvailabilityRepository)->persist($orion,$events,(string)Illuminate\Support\Str::uuid(),$at->toIso8601ZuluString());
+        $result=(new App\Modulos\Integraciones\Orion\DisponibilidadOrionRepository)->persist($orion,$events,(string)Illuminate\Support\Str::uuid(),$at->toIso8601ZuluString());
         $saved=$db->table('dbo.movdEventos')->where('IdFuente',$orion)->whereIn('IdOrigenExterno',[(string)$next,(string)($next+1)])->orderBy('IdOrigenExterno')->pluck('IdActivoOrigen')->map(fn($v)=>(int)$v)->all();
         $closed=$db->table('dbo.movdDisponibilidad')->where('IdFuente',$orion)->where('IdActivo',$node->IdActivo)->where('FechaUp',$at->subSecond()->format('Y-m-d H:i:s.v'))->count();
         if ($result['stored']!==2 || $saved!==[(int)$node->IdActivo,(int)$node->IdActivo] || $closed!==1) throw new RuntimeException('La ingesta Orion no identificó el activo existente.');
 
-        $paloalto=App\Services\Ingestion\SourceIdentity::id('paloalto');
+        $paloalto=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('paloalto');
         config(['sialu.paloalto.timezone'=>$db->table('dbo.catcFuentes')->where('IdFuente',$paloalto)->value('ZonaHoraria')]);
         $ip=$db->table('dbo.catdActivoIP as ip')->join('dbo.catdActivos as a','a.IdActivo','=','ip.IdActivo')->where('a.Vigente',1)->where('ip.Vigente',1)->whereNull('ip.FechaFin')
             ->where('ip.DireccionIP','like','%.%')->orderBy('ip.IdActivoIP')->first(['ip.IdActivoIP','ip.IdActivo','ip.DireccionIP']);
         $serial='MIGRATION-'.bin2hex(random_bytes(6));
-        $event=(new App\Integrations\PaloAlto\PaloAltoParser)->parse(['serial'=>$serial,'seqno'=>'1','type'=>'THREAT','subtype'=>'vulnerability','severity'=>'HIGH',
+        $event=(new App\Modulos\Integraciones\PaloAlto\AnalizadorPaloAlto)->parse(['serial'=>$serial,'seqno'=>'1','type'=>'THREAT','subtype'=>'vulnerability','severity'=>'HIGH',
             'time_generated'=>$at->format('Y-m-d\TH:i:s\Z'),'src'=>$ip->DireccionIP,'dst'=>'198.51.100.10','vsys'=>'vsys1','from'=>'inside','to'=>'outside','sessionid'=>'1']);
-        $stored=(new App\Repositories\SqlServerPaloAltoRepository)->persist($paloalto,[$event],(string)Illuminate\Support\Str::uuid(),$at->toIso8601ZuluString());
+        $stored=(new App\Modulos\Integraciones\PaloAlto\EventosPaloAltoRepository)->persist($paloalto,[$event],(string)Illuminate\Support\Str::uuid(),$at->toIso8601ZuluString());
         $row=$db->table('dbo.movdEventos')->where('IdFuente',$paloalto)->where('IdOrigenExterno',$event['external_id'])->first();
         $mapped=$db->table('dbo.catdMapeoSeveridad')->where('IdFuente',$paloalto)->where('ValorOrigen','high')->where('Vigente',1)->value('IdSeveridad');
         if ($stored['stored']!==1 || !$row || $row->IdActivoOrigen!==null || $row->IdActivoDestino!==null || (int)$row->IdSeveridad!==(int)$mapped) throw new RuntimeException('La ingesta Palo Alto no conservó el evento esperado.');
@@ -138,8 +138,8 @@ function ingestionProbe($db): array {
 }
 
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
-    $db=Illuminate\Support\Facades\DB::connection(App\Services\Ingestion\IngestionDatabase::name());
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
+    $db=Illuminate\Support\Facades\DB::connection(App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::name());
     $applied=$db->getSchemaBuilder()->hasTable('SialuSchemaChanges') && $db->table('dbo.SialuSchemaChanges')->where('Version',VERSION)->exists();
     echo 'Base: '.$db->selectOne('SELECT DB_NAME() AS name')->name.'; versión '.VERSION.': '.($applied?'aplicada':'pendiente').PHP_EOL;
     if ($applied) exit(0);

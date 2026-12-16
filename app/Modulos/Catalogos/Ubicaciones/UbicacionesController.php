@@ -1,21 +1,20 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Ubicaciones;
 
 use App\Http\Controllers\Controller;
-use App\Services\Catalogos\LocationDependencies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class LocationsController extends Controller
+class UbicacionesController extends Controller
 {
-    public function __construct(private LocationDependencies $dependencies) {}
+    public function __construct(private DependenciasUbicacion $dependencies) {}
 
     public function index()
     {
         $db = DB::connection('sqlsrv');
         $data = [];
-        foreach (LocationDependencies::CATALOGS as $catalog => $definition) {
+        foreach (DependenciasUbicacion::CATALOGS as $catalog => $definition) {
             $data[$catalog] = $db->table('dbo.'.$definition['table'])->orderBy('Nombre')->get()->map(fn ($row) => [
                 'id' => (int) $row->{$definition['column']}, 'nombre' => $row->Nombre,
                 'descripcion' => (string) ($row->Descripcion ?? ''), 'vigente' => (bool) $row->Vigente,

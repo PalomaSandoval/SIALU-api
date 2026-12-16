@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Modulos\Catalogos\Usuarios;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * descripcion: clave técnica del rol (ADMINISTRADOR, CONSULTA…). Solo se captura en el alta; la usan la
+ * descripcion: clave técnica del rol (ADMINISTRADOR, LECTURA…). La usan la
  * autenticación y la autorización, así que en la edición no se acepta un valor distinto.
  * nombre_visible: nombre que ven las personas; editable. En el alta, si falta, se usa la clave.
  */

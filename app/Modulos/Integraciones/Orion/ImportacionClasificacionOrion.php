@@ -1,20 +1,20 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Services\Ingestion\SourceIdentity;
-use App\Support\Database;
+use App\Modulos\Compartido\BaseDatos;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-class OrionClassificationImport
+class ImportacionClasificacionOrion
 {
     private const MAP = [
         'City' => ['table' => 'catcGrupos', 'id' => 'IdCampus', 'procedure' => 'dbo.sp_catcCampus', 'previous' => 'Department'],
         'Department' => ['table' => 'catcAreas', 'id' => 'IdArea', 'procedure' => 'dbo.sp_catcAreas', 'previous' => 'City'],
     ];
 
-    public function __construct(private Database $procedures) {}
+    public function __construct(private BaseDatos $procedures) {}
 
     public function run(array $rows, bool $persist = false, bool $repairReversed = false): array
     {
@@ -32,7 +32,7 @@ class OrionClassificationImport
             }
         }
         $db = DB::connection('sqlsrv');
-        $source = SourceIdentity::id('orion');
+        $source = IdentidadFuente::id('orion');
         $normal = fn (string $value) => mb_strtolower(trim($value));
         return $db->transaction(function () use ($rows, $persist, $repairReversed, $db, $source, $normal) {
             $report = ['modo' => $persist ? 'aplicado' : 'simulacion', 'nodos' => count($rows),

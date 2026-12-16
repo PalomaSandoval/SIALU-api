@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Referencias;
 
 use App\Http\Controllers\Controller;
-use App\Support\Database;
+use App\Modulos\Compartido\BaseDatos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class ReferenceCatalogController extends Controller
+class CatalogosReferenciaController extends Controller
 {
-    public function __construct(private Database $database) {}
+    public function __construct(private BaseDatos $database) {}
     private function definition(string $reference): array
     {
         $definition = config('reference_catalogs.'.$reference);
@@ -131,7 +131,7 @@ class ReferenceCatalogController extends Controller
     }
     private function validateUserRelations(array $parameters, ?array $current): void
     {
-        if ($current && (int)$current['IdUsuario'] === (int)app(\App\Services\SessionManager::class)->userValue('IdUsuario')) {
+        if ($current && (int)$current['IdUsuario'] === (int)app(\App\Modulos\Autenticacion\GestorSesion::class)->userValue('IdUsuario')) {
             abort_if((int)$current['IdTipoUsuario'] !== $parameters['IdTipoUsuario'] || strtolower($current['Uid']) !== strtolower($parameters['Uid']),409,'No puedes cambiar tu propia cuenta o rol desde este catálogo.');
         }
         foreach (['IdTipoUsuario' => ['dbo.catcTiposUsuarios','tipo_usuario']] as $column => [$table, $field]) {
@@ -149,8 +149,8 @@ class ReferenceCatalogController extends Controller
         if ($reference === 'severidad') abort(405, 'Los niveles de severidad no se pueden activar ni desactivar.');
         $result = DB::connection('sqlsrv')->transaction(function () use ($reference, $id, $active) {
             $this->raw($reference, $id);
-            if (!$active) app(\App\Services\Catalogos\CatalogDependencies::class)->assertCanDeactivate($reference, $id);
-            if (!$active) app(\App\Services\Catalogos\LocationDependencies::class)->assertCanDeactivate($reference, $id);
+            if (!$active) app(\App\Modulos\Catalogos\Referencias\DependenciasCatalogo::class)->assertCanDeactivate($reference, $id);
+            if (!$active) app(\App\Modulos\Catalogos\Ubicaciones\DependenciasUbicacion::class)->assertCanDeactivate($reference, $id);
             $this->call($reference, $active ? 6 : 2, [$this->definition($reference)['id'] => $id]);
             return $this->present($reference, $this->raw($reference, $id));
         });

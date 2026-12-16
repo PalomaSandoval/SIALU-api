@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Integrations\PaloAlto;
+namespace App\Modulos\Integraciones\PaloAlto;
 
-use App\Contracts\EventParserInterface;
+use App\Modulos\Integraciones\Ingesta\AnalizadorEventos;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
-class PaloAltoParser implements EventParserInterface
+class AnalizadorPaloAlto implements AnalizadorEventos
 {
     public function parse(array $rawEvent): array
     {
@@ -94,7 +94,7 @@ class PaloAltoParser implements EventParserInterface
             $event[$field] = $number === null ? null : (int) $number;
         }
         $event['enrichment_fingerprint'] = hash('sha256', json_encode([$event['username'], $event['bytes_sent'], $event['bytes_received']], JSON_THROW_ON_ERROR));
-        $event['context'] = (new PaloAltoContext)->parse($rawEvent);
+        $event['context'] = (new ContextoPaloAlto)->parse($rawEvent);
         $event['raw_payload'] = $rawEvent;
 
         return $event;

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Contracts\EventParserInterface;
+use App\Modulos\Integraciones\Ingesta\AnalizadorEventos;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
-class OrionParser implements EventParserInterface
+class AnalizadorEventosOrion implements AnalizadorEventos
 {
     public function parse(array $rawEvent): array
     {
@@ -47,7 +47,7 @@ class OrionParser implements EventParserInterface
             $message = null;
         }
 
-        // Availability transitions have no source severity; alert severity is ingested by OrionAlertParser.
+        // Availability transitions have no source severity; alert severity is ingested by AnalizadorAlertasOrion.
         return [
             'external_id' => (string) $rawEvent['EventID'],
             'node_id' => (string) $rawEvent['NetworkNode'],

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\Comandos;
 
-use App\Services\Availability\Monthly\MonthlyCalculationRepository;
-use App\Services\Availability\Monthly\MonthlyCalculationRunner;
-use App\Services\Availability\Monthly\MonthlyPeriod;
-use App\Services\Availability\Monthly\MonthlyReportService;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\CalculoMensualRepository;
+use App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\EjecutorCalculoMensual;
+use App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\PeriodoMensual;
+use App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\ReporteMensualService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Throwable;
@@ -23,7 +23,7 @@ use Throwable;
  * --ensure-current: (scheduler) one provisional calculation of the current month per Orion local day from `start_at`.
  * --status=YYYY-MM: the stored report of a month (without node rows), no writes.
  */
-class OrionMonthlyCaptureCommand extends Command
+class CapturaMensualOrionCommand extends Command
 {
     public const RETRY_MINUTES = 30;
 
@@ -41,12 +41,12 @@ class OrionMonthlyCaptureCommand extends Command
     public function handle(): int
     {
         try {
-            IngestionDatabase::verifyConfiguredConnection();
-            $repository = new MonthlyCalculationRepository;
-            $service = new MonthlyReportService($repository);
+            BaseDatosIngesta::verifyConfiguredConnection();
+            $repository = new CalculoMensualRepository;
+            $service = new ReporteMensualService($repository);
             if (($list = $this->option('generate')) !== null || ($from = $this->option('generate-from')) !== null) {
                 $months = $list !== null ? array_map('trim', explode(',', (string) $list))
-                    : MonthlyPeriod::range(MonthlyPeriod::assertMonth((string) $from), $service->currentMonth());
+                    : PeriodoMensual::range(PeriodoMensual::assertMonth((string) $from), $service->currentMonth());
 
                 return $this->generate($repository, $service, $months);
             }
@@ -67,7 +67,7 @@ class OrionMonthlyCaptureCommand extends Command
                     return self::SUCCESS;
                 }
                 $this->line("Cálculo $id en proceso.");
-                $this->report($id, (new MonthlyCalculationRunner($repository))->run($id), $repository);
+                $this->report($id, (new EjecutorCalculoMensual($repository))->run($id), $repository);
 
                 return self::SUCCESS;
             }
@@ -82,7 +82,7 @@ class OrionMonthlyCaptureCommand extends Command
                 return self::SUCCESS;
             }
             if (($month = $this->option('status')) !== null) {
-                $report = $service->report(MonthlyPeriod::assertMonth((string) $month));
+                $report = $service->report(PeriodoMensual::assertMonth((string) $month));
                 $nodes = count($report['nodos']);
                 unset($report['nodos']);
                 $this->line(json_encode($report + ['nodos' => $nodes], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -99,7 +99,7 @@ class OrionMonthlyCaptureCommand extends Command
         }
     }
 
-    private function generate(MonthlyCalculationRepository $repository, MonthlyReportService $service, array $months): int
+    private function generate(CalculoMensualRepository $repository, ReporteMensualService $service, array $months): int
     {
         $failed = 0;
         foreach ($months as $month) {
@@ -113,7 +113,7 @@ class OrionMonthlyCaptureCommand extends Command
             }
             $id = $repository->start($month, 'MANUAL');
             try {
-                $this->report($id, (new MonthlyCalculationRunner($repository))->run($id), $repository);
+                $this->report($id, (new EjecutorCalculoMensual($repository))->run($id), $repository);
             } catch (Throwable $e) {
                 $this->error("$month: cálculo $id FALLIDA: ".($e instanceof \RuntimeException || $e instanceof \InvalidArgumentException ? $e->getMessage() : class_basename($e)));
                 $failed++;
@@ -124,21 +124,21 @@ class OrionMonthlyCaptureCommand extends Command
     }
 
     /** Quiet when there is nothing to do: it runs every 5 minutes. */
-    private function ensure(MonthlyCalculationRepository $repository, MonthlyReportService $service, CarbonImmutable $now): void
+    private function ensure(CalculoMensualRepository $repository, ReporteMensualService $service, CarbonImmutable $now): void
     {
         if ($repository->hasOpen()) {
             return;
         }
         $offset = $service->offsetMinutes();
-        $current = MonthlyPeriod::currentMonth($now, $offset);
-        $closed = $repository->currentByMonth(MonthlyPeriod::range(MonthlyPeriod::firstMonth(), $current));
-        foreach (MonthlyPeriod::range(MonthlyPeriod::firstMonth(), MonthlyPeriod::previousMonth($current)) as $month) {
+        $current = PeriodoMensual::currentMonth($now, $offset);
+        $closed = $repository->currentByMonth(PeriodoMensual::range(PeriodoMensual::firstMonth(), $current));
+        foreach (PeriodoMensual::range(PeriodoMensual::firstMonth(), PeriodoMensual::previousMonth($current)) as $month) {
             if (isset($closed[$month]) && ! (bool) $closed[$month]->Provisional) {
                 continue;
             }
             // Give Orion `start_at` after local midnight to write the last records of the month just ended.
-            [$h, $m] = array_map('intval', explode(':', MonthlyReportService::startAt()));
-            $opens = CarbonImmutable::parse(MonthlyPeriod::nextMonth($month).'-01 00:00:00', 'UTC')->subMinutes($offset)->addHours($h)->addMinutes($m);
+            [$h, $m] = array_map('intval', explode(':', ReporteMensualService::startAt()));
+            $opens = CarbonImmutable::parse(PeriodoMensual::nextMonth($month).'-01 00:00:00', 'UTC')->subMinutes($offset)->addHours($h)->addMinutes($m);
             if ($now->lt($opens)) {
                 return;
             }
@@ -155,16 +155,16 @@ class OrionMonthlyCaptureCommand extends Command
         }
     }
 
-    private function ensureCurrent(MonthlyCalculationRepository $repository, MonthlyReportService $service, CarbonImmutable $now): void
+    private function ensureCurrent(CalculoMensualRepository $repository, ReporteMensualService $service, CarbonImmutable $now): void
     {
         $offset = $service->offsetMinutes();
-        $month = MonthlyPeriod::currentMonth($now, $offset);
-        if ($month < MonthlyPeriod::firstMonth() || $repository->hasOpen()) {
+        $month = PeriodoMensual::currentMonth($now, $offset);
+        if ($month < PeriodoMensual::firstMonth() || $repository->hasOpen()) {
             return;
         }
-        $day = MonthlyPeriod::local($now, $offset)->format('Y-m-d');
+        $day = PeriodoMensual::local($now, $offset)->format('Y-m-d');
         $from = CarbonImmutable::parse($day.' 00:00:00', 'UTC')->subMinutes($offset);
-        [$h, $m] = array_map('intval', explode(':', MonthlyReportService::startAt()));
+        [$h, $m] = array_map('intval', explode(':', ReporteMensualService::startAt()));
         if ($now->lt($from->addHours($h)->addMinutes($m)) || $repository->requestedBetween($month, $from, $from->addDay()) !== []) {
             return;
         }
@@ -174,7 +174,7 @@ class OrionMonthlyCaptureCommand extends Command
         }
     }
 
-    private function report(int $id, array $result, MonthlyCalculationRepository $repository): void
+    private function report(int $id, array $result, CalculoMensualRepository $repository): void
     {
         $c = $repository->find($id);
         $this->info("{$c->Mes}: cálculo $id {$result['estado']}".($result['provisional'] ? ' (provisional)' : ' (mes completo)')

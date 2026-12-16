@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Modulos\Autenticacion\Modelos;
 
 use InvalidArgumentException;
 
 /**
  * Datos del usuario y su autorización devueltos por SGUU.
  */
-final class ApplicationUser
+final class UsuarioAplicacion
 {
     public function __construct(
         private int $idUsuario,

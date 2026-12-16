@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
-use App\Models\Catalogos\Permiso;
-use App\Repositories\Catalogos\PermisoRepository;
-use App\Support\Logger;
+use App\Modulos\Catalogos\Usuarios\Modelos\Permiso;
+use App\Modulos\Compartido\Bitacora;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -19,11 +18,11 @@ final class PermisoService
 
     private PermisoRepository $repository;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     public function __construct(
         PermisoRepository $repository,
-        Logger $logger
+        Bitacora $logger
     ) {
         $this->repository = $repository;
         $this->logger = $logger;

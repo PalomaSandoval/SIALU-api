@@ -1,23 +1,19 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Modulos\Autenticacion;
 
-use App\Exceptions\AuthenticationException;
-use App\Http\Requests\LoginRequest;
-use App\Services\AuthenticationService;
-use App\Services\AuthorizationService;
-use App\Services\SessionManager;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
-class AuthController extends Controller
+class AutenticacionController extends Controller
 {
     public function csrf(Request $request)
     {
         return response()->json(['csrf_token' => $request->session()->token()]);
     }
 
-    public function login(LoginRequest $request, AuthenticationService $auth, SessionManager $session)
+    public function login(InicioSesionRequest $request, AutenticacionService $auth, GestorSesion $session)
     {
         if ($auth->authenticated() && $auth->validateSession()) {
             return response()->json(['data' => $auth->user()]);
@@ -30,8 +26,8 @@ class AuthController extends Controller
         }
         try {
             $user = $auth->login($request->validated('uid'), $request->validated('password'));
-        } catch (AuthenticationException $exception) {
-            if ($enabled && $exception->reason() !== AuthenticationException::SERVICE_UNAVAILABLE) {
+        } catch (AutenticacionException $exception) {
+            if ($enabled && $exception->reason() !== AutenticacionException::SERVICE_UNAVAILABLE) {
                 RateLimiter::hit($key, (int) config('security.login.decay_seconds', 300));
             }
             throw $exception;
@@ -43,14 +39,14 @@ class AuthController extends Controller
         ]]);
     }
 
-    public function logout(AuthenticationService $auth)
+    public function logout(AutenticacionService $auth)
     {
         $auth->logout();
 
         return response()->noContent();
     }
 
-    public function me(SessionManager $session, AuthorizationService $authorization)
+    public function me(GestorSesion $session, AutorizacionService $authorization)
     {
         return response()->json(['data' => $session->user(), 'permissions' => $authorization->permissions()]);
     }

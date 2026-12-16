@@ -1,11 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
-use App\Services\Availability\Monthly\MonthlyCalculationRepository;
-use App\Services\Availability\Monthly\MonthlyReportPdf;
-use App\Services\Availability\Monthly\MonthlyReportScope;
-use App\Services\Availability\Monthly\MonthlyReportService;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -16,16 +13,16 @@ use Throwable;
  * calculations are requested and run by the scheduler (or sialu:orion-monthly-capture) and every report or PDF is
  * rebuilt from stored calculations. Users see one report per month (GET /meses/{mes}).
  */
-class MonthlyAvailabilityController extends Controller
+class ReporteMensualController extends Controller
 {
-    public function __construct(private ?MonthlyCalculationRepository $repository = null)
+    public function __construct(private ?CalculoMensualRepository $repository = null)
     {
-        $this->repository ??= new MonthlyCalculationRepository;
+        $this->repository ??= new CalculoMensualRepository;
     }
 
-    private function service(): MonthlyReportService
+    private function service(): ReporteMensualService
     {
-        return new MonthlyReportService($this->repository);
+        return new ReporteMensualService($this->repository);
     }
 
     /** GET /meses: months the report covers (first month … current month on Orion's clock) and their state. */
@@ -48,7 +45,7 @@ class MonthlyAvailabilityController extends Controller
      * GET /meses/{mes}/pdf[?calculo=id][&alcance=general|area|grupo|nodo&area=["…"]&grupo=["…"]&nodo=id][&graficas=0|1][&tabla=completa|areas|grupos]: rendered
      * only here, when the user downloads it. `calculo` is the calculation behind the report on screen; if the month's
      * report changed meanwhile the export is refused (409) so the PDF never differs from what the user saw. It is
-     * required for an area, group or node, which are validated against that same calculation (MonthlyReportScope).
+     * required for an area, group or node, which are validated against that same calculation (AlcanceReporteMensual).
      */
     public function pdf(Request $request, string $month)
     {
@@ -76,7 +73,7 @@ class MonthlyAvailabilityController extends Controller
             return response()->json(['message' => 'El cálculo no coincide con su hash; no se genera el PDF.'], 409);
         }
         try {
-            $scope = MonthlyReportScope::fromQuery($request->query(), $report);
+            $scope = AlcanceReporteMensual::fromQuery($request->query(), $report);
         } catch (InvalidArgumentException $e) {
             return $this->invalid($e, 'alcance');
         }
@@ -91,7 +88,7 @@ class MonthlyAvailabilityController extends Controller
             return $this->invalid(new InvalidArgumentException('La tabla solicitada no corresponde a la vista del reporte.'), 'tabla');
         }
         try {
-            $pdf = MonthlyReportPdf::render($report, $scope, $charts, $table);
+            $pdf = PdfReporteMensual::render($report, $scope, $charts, $table);
         } catch (Throwable $e) {
             Log::warning('No fue posible generar el PDF de disponibilidad mensual.', ['exception' => $e]);
 
@@ -100,7 +97,7 @@ class MonthlyAvailabilityController extends Controller
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.MonthlyReportPdf::filename($report).'"',
+            'Content-Disposition' => 'attachment; filename="'.PdfReporteMensual::filename($report).'"',
             'X-Alcance' => $scope->type,
             'Cache-Control' => 'no-store',
             'X-Calculo' => (string) $report['calculo']['id'],

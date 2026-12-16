@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Coverage;
+namespace App\Modulos\Integraciones\Cobertura;
 
-use App\Repositories\SqlServerOrionAlertRepository;
+use App\Modulos\Integraciones\Orion\AlertasOrionRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Storage;
@@ -14,14 +14,14 @@ use Throwable;
  * Read-only evidence for coverage and freshness of each ingestion stream:
  * stored events (movdEventos / movdAlertasOrion), attempts (movdProcesamiento) and cursor positions.
  * Cursor files are read only to derive dates; their contents are never returned.
- * With a history start (HistoryStart) every piece of evidence before it is ignored.
+ * With a history start (InicioHistoria) every piece of evidence before it is ignored.
  */
-class StreamEvidence
+class EvidenciaFlujos
 {
     /** stream => [adapter, lot process, movdEventos.TipoEventoOrigen filter, cursor stream] */
     public const STREAMS = [
         'orion' => ['orion', 'orion-node-v1', null, 'orion'],
-        'orion-alerts' => ['orion', SqlServerOrionAlertRepository::PROCESS, null, 'orion-alerts'],
+        'orion-alerts' => ['orion', AlertasOrionRepository::PROCESS, null, 'orion-alerts'],
         'paloalto-threat' => ['paloalto', 'paloalto-v1', 'THREAT', 'paloalto-threat'],
         'paloalto-traffic' => ['paloalto', 'paloalto-v1', 'TRAFFIC', 'paloalto-traffic'],
     ];
@@ -38,7 +38,7 @@ class StreamEvidence
     /** Evidence reader limited to SIALU_HISTORY_START. @throws InvalidArgumentException if it is not a valid date. */
     public static function fromConfig(ConnectionInterface $db): self
     {
-        return new self($db, HistoryStart::get());
+        return new self($db, InicioHistoria::get());
     }
 
     /** @return list<string> */
@@ -57,7 +57,7 @@ class StreamEvidence
         $attempts = $this->db->table('dbo.movdProcesamiento')->where('IdFuente', $sourceId)->where('Proceso', $process);
         if ($this->historyStart !== null) {
             // Lots started before the history start belong to the deleted history.
-            $attempts->where('FechaInicio', '>=', IngestionFreshness::format($this->historyStart));
+            $attempts->where('FechaInicio', '>=', VigenciaIngesta::format($this->historyStart));
         }
         $last = (clone $attempts)->orderByDesc('IdLote')->first(['Estado', 'FechaInicio', 'FechaFin']);
         $success = (clone $attempts)->where('Estado', 'COMPLETADO');
@@ -69,9 +69,9 @@ class StreamEvidence
         $successLot = $success->orderByDesc('IdLote')->value('FechaFin');
         $lastEvent = $installed ? $this->lastEvent($stream, $sourceId, $type) : null;
 
-        $freshness = IngestionFreshness::evaluate(
+        $freshness = VigenciaIngesta::evaluate(
             $last ? ['estado' => (string) $last->Estado, 'fecha' => (string) ($last->FechaFin ?? $last->FechaInicio)] : null,
-            IngestionFreshness::latest($successLot === null ? null : (string) $successLot, $cursor['exito']),
+            VigenciaIngesta::latest($successLot === null ? null : (string) $successLot, $cursor['exito']),
             $lastEvent,
             $this->maxLag($stream),
             $now,
@@ -99,25 +99,25 @@ class StreamEvidence
         $lastEvent = $fresh['ultimo_evento'] === null ? null : CarbonImmutable::parse($fresh['ultimo_evento'], 'UTC');
         $progress = $cursor['avance'] === null ? $lastEvent : ($lastEvent === null ? $cursor['avance'] : $cursor['avance']->max($lastEvent));
 
-        $empty = $fresh['estado'] === IngestionFreshness::AUN_SIN_DATOS;
-        $result = ['inicio_historial' => IngestionFreshness::format($this->historyStart), 'aun_sin_datos' => $empty, 'frescura' => $fresh, 'retencion' => [
+        $empty = $fresh['estado'] === VigenciaIngesta::AUN_SIN_DATOS;
+        $result = ['inicio_historial' => VigenciaIngesta::format($this->historyStart), 'aun_sin_datos' => $empty, 'frescura' => $fresh, 'retencion' => [
             'dias_observados' => $retentionDays,
-            'limite_estimado' => $retentionDays === null ? null : IngestionFreshness::format($now->utc()->subDays($retentionDays)),
-            'ultimo_avance_conocido' => IngestionFreshness::format($progress),
-            'tramo_probablemente_irrecuperable' => IngestionCoverage::probablyUnrecoverable($progress, $retentionDays, $now),
-        ], 'ventanas_comprobadas' => array_map(fn ($r) => ['desde' => IngestionFreshness::format($r[0]), 'hasta' => IngestionFreshness::format($r[1])], $cursor['comprobado']),
-            'huecos_confirmados' => array_map(fn ($r) => ['desde' => IngestionFreshness::format($r[0]), 'hasta' => IngestionFreshness::format($r[1])], $cursor['huecos'])];
+            'limite_estimado' => $retentionDays === null ? null : VigenciaIngesta::format($now->utc()->subDays($retentionDays)),
+            'ultimo_avance_conocido' => VigenciaIngesta::format($progress),
+            'tramo_probablemente_irrecuperable' => CoberturaIngesta::probablyUnrecoverable($progress, $retentionDays, $now),
+        ], 'ventanas_comprobadas' => array_map(fn ($r) => ['desde' => VigenciaIngesta::format($r[0]), 'hasta' => VigenciaIngesta::format($r[1])], $cursor['comprobado']),
+            'huecos_confirmados' => array_map(fn ($r) => ['desde' => VigenciaIngesta::format($r[0]), 'hasta' => VigenciaIngesta::format($r[1])], $cursor['huecos'])];
         if (! $fresh['instalado'] || $empty) {
-            return $result + ['dias' => [], 'resumen' => IngestionCoverage::summary([])];
+            return $result + ['dias' => [], 'resumen' => CoberturaIngesta::summary([])];
         }
-        $days = IngestionCoverage::days($from, $to, $this->dailyCounts($stream, $sourceId, $type, $from, $to), $cursor['comprobado'], $cursor['huecos'],
+        $days = CoberturaIngesta::days($from, $to, $this->dailyCounts($stream, $sourceId, $type, $from, $to), $cursor['comprobado'], $cursor['huecos'],
             $progress, $fresh['retrasada'], $now, (int) config('sialu.coverage.late_margin_minutes', 60), $this->historyStart);
 
-        return $result + ['dias' => $days, 'resumen' => IngestionCoverage::summary($days)];
+        return $result + ['dias' => $days, 'resumen' => CoberturaIngesta::summary($days)];
     }
 
     /**
-     * Dates a cursor proves, by stream format (see SyncIngestionCommand and SyncOrionAlertsCommand):
+     * Dates a cursor proves, by stream format (see SincronizarIngestaCommand and SincronizarAlertasOrionCommand):
      * - paloalto-*: {initial_since, completed_until}; completed_until advances only after a whole window was read and committed.
      * - orion-alerts: {initial_since, last_time, history_gaps, last_reconciled_at}; last_time is only saved after commit.
      * - orion: {last_time, last_id[, read_from, read_until]}; without the read span it proves progress but not a covered
@@ -140,7 +140,7 @@ class StreamEvidence
                 }
                 $result['comprobado'] = $end > $start ? [[$start, $end]] : [];
                 $result['avance'] = $end;
-                $result['exito'] = $end > $start ? IngestionFreshness::format($end) : null;
+                $result['exito'] = $end > $start ? VigenciaIngesta::format($end) : null;
             } elseif ($stream === 'orion-alerts') {
                 [$start, $end] = [$date('initial_since'), $date('last_time')];
                 if ($start === null || $end === null || $end < $start) {
@@ -154,7 +154,7 @@ class StreamEvidence
                 }
                 $result['comprobado'] = $end > $start ? [[$start, $end]] : [];
                 $result['avance'] = $end;
-                $result['exito'] = IngestionFreshness::format($date('last_reconciled_at'));
+                $result['exito'] = VigenciaIngesta::format($date('last_reconciled_at'));
             } else {
                 $result['avance'] = $date('last_time');
                 if ($result['avance'] === null) {
@@ -169,16 +169,16 @@ class StreamEvidence
                     // A run that stopped at its page limit moves last_time past the previous read_until.
                     $result['comprobado'] = $until > $from ? [[$from, $until]] : [];
                     $result['avance'] = $result['avance']->max($until);
-                    $result['exito'] = IngestionFreshness::format($until);
+                    $result['exito'] = VigenciaIngesta::format($until);
                 }
             }
             if ($historyStart !== null) {
                 $historyStart = $historyStart->utc();
-                $result['comprobado'] = IngestionCoverage::clip($result['comprobado'], $historyStart);
-                $result['huecos'] = IngestionCoverage::clip($result['huecos'], $historyStart);
-                $result['avance'] = HistoryStart::before($result['avance'], $historyStart) ? null : $result['avance'];
+                $result['comprobado'] = CoberturaIngesta::clip($result['comprobado'], $historyStart);
+                $result['huecos'] = CoberturaIngesta::clip($result['huecos'], $historyStart);
+                $result['avance'] = InicioHistoria::before($result['avance'], $historyStart) ? null : $result['avance'];
                 $success = $result['exito'] === null ? null : CarbonImmutable::parse($result['exito'], 'UTC');
-                $result['exito'] = HistoryStart::before($success, $historyStart) ? null : $result['exito'];
+                $result['exito'] = InicioHistoria::before($success, $historyStart) ? null : $result['exito'];
             }
 
             return $result;
@@ -215,8 +215,8 @@ class StreamEvidence
     private function lastEvent(string $stream, int $sourceId, ?string $type): ?string
     {
         if ($stream === 'orion-alerts') {
-            $value = $this->db->table(SqlServerOrionAlertRepository::TABLE)->where('IdFuente', $sourceId)
-                ->when($this->historyStart !== null, fn ($q) => $q->whereRaw('COALESCE(FechaDisparo, FechaResolucion) >= ?', [IngestionFreshness::format($this->historyStart)]))
+            $value = $this->db->table(AlertasOrionRepository::TABLE)->where('IdFuente', $sourceId)
+                ->when($this->historyStart !== null, fn ($q) => $q->whereRaw('COALESCE(FechaDisparo, FechaResolucion) >= ?', [VigenciaIngesta::format($this->historyStart)]))
                 ->selectRaw('MAX(COALESCE(FechaDisparo, FechaResolucion)) AS m')->value('m');
         } else {
             $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);
@@ -224,7 +224,7 @@ class StreamEvidence
                 $q->where('TipoEventoOrigen', $type);
             }
             if ($this->historyStart !== null) {
-                $q->where('FechaEvento', '>=', IngestionFreshness::format($this->historyStart));
+                $q->where('FechaEvento', '>=', VigenciaIngesta::format($this->historyStart));
             }
             $value = $q->max('FechaEvento');
         }
@@ -240,7 +240,7 @@ class StreamEvidence
         $end = $to->utc()->startOfDay()->addDay()->format('Y-m-d H:i:s');
         if ($stream === 'orion-alerts') {
             $column = 'COALESCE(FechaDisparo, FechaResolucion)';
-            $q = $this->db->table(SqlServerOrionAlertRepository::TABLE)->where('IdFuente', $sourceId);
+            $q = $this->db->table(AlertasOrionRepository::TABLE)->where('IdFuente', $sourceId);
         } else {
             $column = 'FechaEvento';
             $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);

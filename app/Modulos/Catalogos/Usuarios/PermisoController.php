@@ -1,10 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\PermisoRequest;
-use App\Services\Catalogos\PermisoService;
 
 class PermisoController extends Controller
 {
@@ -23,11 +21,6 @@ class PermisoController extends Controller
     public function show(int $id)
     {
         return response()->json(['data' => $this->find($id)->toArray()]);
-    }
-
-    public function store(PermisoRequest $request)
-    {
-        return response()->json(['data' => $this->service->create($request->validated('clave'), $request->validated('descripcion'))->toArray()], 201);
     }
 
     public function update(PermisoRequest $request, int $id)

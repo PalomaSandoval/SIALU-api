@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
-use App\Integrations\Orion\OrionClient;
+use App\Modulos\Integraciones\Orion\ClienteOrion;
 use Carbon\CarbonImmutable;
 use Closure;
 use RuntimeException;
@@ -20,19 +20,19 @@ use Throwable;
  *    (retried once, since in the provisional month Orion may still be writing records before the cut).
  * Nothing is guessed: any failure fails the calculation.
  */
-class MonthlyCalculationRunner
+class EjecutorCalculoMensual
 {
     private const NODES_SQL = 'SELECT n.NodeID, n.Caption, n.CustomProperties.Department AS Department, '
         .'n.CustomProperties.City AS City FROM Orion.Nodes n ORDER BY n.NodeID';
 
     private const CLOCK_SQL = 'SELECT TOP 1 GETUTCDATE() AS Utc, GETDATE() AS Local FROM Orion.Nodes';
 
-    public function __construct(private MonthlyCalculationRepository $repository, private ?Closure $swis = null)
+    public function __construct(private CalculoMensualRepository $repository, private ?Closure $swis = null)
     {
-        $this->swis ??= fn (string $sql) => app(OrionClient::class)->query($sql);
+        $this->swis ??= fn (string $sql) => app(ClienteOrion::class)->query($sql);
     }
 
-    /** Runs a claimed calculation to its end. @return array result of MonthlyCalculationRepository::finish() */
+    /** Runs a claimed calculation to its end. @return array result of CalculoMensualRepository::finish() */
     public function run(int $id): array
     {
         $calculation = $this->repository->find($id) ?? throw new RuntimeException("El cálculo $id no existe.");
@@ -47,13 +47,13 @@ class MonthlyCalculationRunner
         }
     }
 
-    /** @return array calculation data for MonthlyCalculationRepository::finish() */
+    /** @return array calculation data for CalculoMensualRepository::finish() */
     public function collect(string $month): array
     {
-        MonthlyPeriod::assertMonth($month);
+        PeriodoMensual::assertMonth($month);
         $clock = $this->clock();
         $localStart = $month.'-01 00:00:00';
-        $localEnd = MonthlyPeriod::nextMonth($month).'-01 00:00:00';
+        $localEnd = PeriodoMensual::nextMonth($month).'-01 00:00:00';
         $limits = ($this->swis)("SELECT TOP 1 TOUTC('".str_replace(' ', 'T', $localStart)."') AS Inicio, "
             ."TOUTC('".str_replace(' ', 'T', $localEnd)."') AS Fin FROM Orion.Nodes")[0] ?? null;
         if (! isset($limits['Inicio'], $limits['Fin'])) {
@@ -102,7 +102,7 @@ class MonthlyCalculationRunner
                 throw new RuntimeException("Orion devolvió el día local {$row['Dia']} fuera de $month.");
             }
             $rows[] = ['node_id' => $nodeId, 'dia' => (int) $day->format('j'), 'registros' => (int) $row['Registros'],
-                'suma' => MonthlyReportBuilder::dec($row['SumaPonderada']), 'segundos' => MonthlyReportBuilder::dec($row['Segundos'])];
+                'suma' => ConstructorReporteMensual::dec($row['SumaPonderada']), 'segundos' => ConstructorReporteMensual::dec($row['Segundos'])];
             $records += (int) $row['Registros'];
         }
         if ($outside !== []) {
@@ -154,8 +154,8 @@ class MonthlyCalculationRunner
         foreach ($days as $row) {
             $id = (int) $row['NodeID'];
             $sum[$id] ??= ['suma' => '0', 'segundos' => '0', 'registros' => 0];
-            $sum[$id]['suma'] = bcadd($sum[$id]['suma'], MonthlyReportBuilder::dec($row['SumaPonderada']), MonthlyReportBuilder::SUM_SCALE);
-            $sum[$id]['segundos'] = bcadd($sum[$id]['segundos'], MonthlyReportBuilder::dec($row['Segundos']), MonthlyReportBuilder::SUM_SCALE);
+            $sum[$id]['suma'] = bcadd($sum[$id]['suma'], ConstructorReporteMensual::dec($row['SumaPonderada']), ConstructorReporteMensual::SUM_SCALE);
+            $sum[$id]['segundos'] = bcadd($sum[$id]['segundos'], ConstructorReporteMensual::dec($row['Segundos']), ConstructorReporteMensual::SUM_SCALE);
             $sum[$id]['registros'] += (int) $row['Registros'];
         }
         $problems = [];
@@ -165,10 +165,10 @@ class MonthlyCalculationRunner
             $seen[$id] = true;
             $mine = $sum[$id] ?? null;
             // Orion adds doubles; compare the weighted sums with a relative tolerance, seconds and records exactly.
-            $suma = MonthlyReportBuilder::dec($row['SumaPonderada']);
+            $suma = ConstructorReporteMensual::dec($row['SumaPonderada']);
             $tolerance = bcmul(bcadd($suma, '1', 10), '0.000000001', 10);
             if ($mine === null || $mine['registros'] !== (int) $row['Registros']
-                || bccomp($mine['segundos'], MonthlyReportBuilder::dec($row['Segundos']), 4) !== 0
+                || bccomp($mine['segundos'], ConstructorReporteMensual::dec($row['Segundos']), 4) !== 0
                 || bccomp(ltrim(bcsub($mine['suma'], $suma, 10), '-'), $tolerance, 10) > 0) {
                 $problems[] = "Nodo $id.";
             }

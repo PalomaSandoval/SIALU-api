@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
-class WebCatalogService
+class CatalogoWebService
 {
     private const LEGACY = [
         'tipos-usuarios' => TipoUsuarioService::class,

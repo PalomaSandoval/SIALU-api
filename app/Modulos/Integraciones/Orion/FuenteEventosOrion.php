@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
 use Carbon\CarbonImmutable;
 
-class OrionEventSource
+class FuenteEventosOrion
 {
     public function __construct(
-        private OrionClient $client
+        private ClienteOrion $client
     ) {}
 
     public function obtenerNodos(): array

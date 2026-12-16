@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-class SqlServerOrionAvailabilityRepository
+class DisponibilidadOrionRepository
 {
     public function persist(int $sourceId, array $events, string $rawBatchId, string $collectedAt): array
     {
@@ -20,7 +20,7 @@ class SqlServerOrionAvailabilityRepository
             throw new RuntimeException('Se requiere la conexión SQL Server.');
         }
         $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
-        if ($sourceId !== \App\Services\Ingestion\SourceIdentity::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
+        if ($sourceId !== \App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
             throw new RuntimeException('Fuente Orion inválida.');
         }
         if (! Str::isUuid($rawBatchId)) {
@@ -43,9 +43,9 @@ class SqlServerOrionAvailabilityRepository
                 if ((int) $lock->result < 0) {
                     throw new RuntimeException('No se obtuvo el bloqueo de ingesta.');
                 }
-                IngestionAttempts::assertActive($db, $attemptId);
+                IntentosIngesta::assertActive($db, $attemptId);
                 $lockedSource = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->sharedLock()->first();
-                if (! $lockedSource || ! $lockedSource->Vigente || $sourceId !== \App\Services\Ingestion\SourceIdentity::id('orion') || $lockedSource->ZonaHoraria !== 'UTC') {
+                if (! $lockedSource || ! $lockedSource->Vigente || $sourceId !== \App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion') || $lockedSource->ZonaHoraria !== 'UTC') {
                     throw new RuntimeException('La fuente cambió o dejó de estar vigente.');
                 }
                 // SQL row/range locks retain catalog values until commit, including changes from other sessions.
@@ -169,7 +169,7 @@ class SqlServerOrionAvailabilityRepository
 
     protected function connection(): ConnectionInterface
     {
-        return DB::connection(IngestionDatabase::name());
+        return DB::connection(BaseDatosIngesta::name());
     }
 
     private function sameNode(ConnectionInterface $db, int $sourceId, int $assetId, object $existing, string $nodeId): bool

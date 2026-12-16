@@ -1,22 +1,22 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Orion\Comandos;
 
-use App\Integrations\Orion\OrionEventSource;
-use App\Services\Catalogos\OrionClassificationImport;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Orion\FuenteEventosOrion;
+use App\Modulos\Integraciones\Orion\ImportacionClasificacionOrion;
 use Illuminate\Console\Command;
 
-class ImportOrionLocations extends Command
+class ImportarUbicacionesOrionCommand extends Command
 {
     protected $signature = 'sialu:orion-locations {--persist : Guardar cambios en SQL Server} {--repair-reversed : Reparar solo asignaciones hechas por la carga anterior con City y Department invertidos}';
     protected $description = 'Simula o aplica City como ubicación y Department como área desde Orion actual';
 
-    public function handle(OrionClassificationImport $import): int
+    public function handle(ImportacionClasificacionOrion $import): int
     {
         try {
-            IngestionDatabase::verifyConfiguredConnection();
-            $report = $import->run(app(OrionEventSource::class)->obtenerNodos(),
+            BaseDatosIngesta::verifyConfiguredConnection();
+            $report = $import->run(app(FuenteEventosOrion::class)->obtenerNodos(),
                 (bool) $this->option('persist'), (bool) $this->option('repair-reversed'));
             $this->line(json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             return self::SUCCESS;

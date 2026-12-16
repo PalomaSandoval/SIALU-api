@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services\Ingestion;
+namespace App\Modulos\Integraciones\Ingesta;
 
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-class IngestionDatabase
+class BaseDatosIngesta
 {
     public static function verifyConfiguredConnection(): void
     {

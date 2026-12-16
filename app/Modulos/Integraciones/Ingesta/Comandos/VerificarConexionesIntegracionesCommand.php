@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Ingesta\Comandos;
 
-use App\Integrations\Orion\OrionClient;
-use App\Integrations\PaloAlto\PaloAltoApiSource;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Orion\ClienteOrion;
+use App\Modulos\Integraciones\PaloAlto\FuenteApiPaloAlto;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-class CheckIntegrationConnections extends Command
+class VerificarConexionesIntegracionesCommand extends Command
 {
     protected $signature = 'sialu:integrations-check {--database : Comprobar por lectura las fuentes configuradas en SQL Server}';
     protected $description = 'Comprueba conexiones a Orion y Palo Alto sin importar ni mostrar datos o credenciales';
@@ -28,9 +28,9 @@ class CheckIntegrationConnections extends Command
             }
             try {
                 if ($adapter === 'orion') {
-                    app(OrionClient::class)->query('SELECT TOP 1 NodeID FROM Orion.Nodes');
+                    app(ClienteOrion::class)->query('SELECT TOP 1 NodeID FROM Orion.Nodes');
                 } else {
-                    app(PaloAltoApiSource::class)->obtenerLogs('traffic', 1);
+                    app(FuenteApiPaloAlto::class)->obtenerLogs('traffic', 1);
                 }
                 $this->info(strtoupper($adapter).': conexión y consulta de lectura correctas.');
                 if (! filter_var(config("services.{$adapter}.ssl_verify", true), FILTER_VALIDATE_BOOLEAN)) {
@@ -53,10 +53,10 @@ class CheckIntegrationConnections extends Command
         }
         if ($this->option('database')) {
             try {
-                IngestionDatabase::verifyConfiguredConnection();
+                BaseDatosIngesta::verifyConfiguredConnection();
                 foreach (['orion', 'paloalto'] as $adapter) {
-                    $id = SourceIdentity::id($adapter);
-                    $source = DB::connection(IngestionDatabase::name())->table('dbo.catcFuentes')->where('IdFuente', $id)->first(['Vigente', 'ZonaHoraria']);
+                    $id = IdentidadFuente::id($adapter);
+                    $source = DB::connection(BaseDatosIngesta::name())->table('dbo.catcFuentes')->where('IdFuente', $id)->first(['Vigente', 'ZonaHoraria']);
                     if (! $source || ! $source->Vigente) {
                         $this->error(strtoupper($adapter).': IdFuente inexistente o inactivo.');
                         $ok = false;

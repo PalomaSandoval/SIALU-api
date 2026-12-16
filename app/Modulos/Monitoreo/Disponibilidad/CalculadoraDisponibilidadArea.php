@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability;
+namespace App\Modulos\Monitoreo\Disponibilidad;
 
 /**
  * Pure calculation of the availability report by area (Orion Department) and location (Orion City).
@@ -12,7 +12,7 @@ namespace App\Services\Availability;
  * - Area and location averages give every node with data the same weight, whatever its sample count.
  * - An area or location with no node with data has a null availability.
  */
-class AreaAvailabilityCalculator
+class CalculadoraDisponibilidadArea
 {
     public const WITH_DATA = 'con_datos';
 

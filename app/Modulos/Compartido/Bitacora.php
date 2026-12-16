@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Support;
+namespace App\Modulos\Compartido;
 
 use Illuminate\Support\Facades\Log;
 
-class Logger
+class Bitacora
 {
     public function log(string $level, string $message, array $context = [], string $channel = 'application'): void
     {

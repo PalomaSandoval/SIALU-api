@@ -10,7 +10,7 @@ if (! in_array('--check', $argv, true) && ! in_array('--apply', $argv, true)) {
 }
 
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
     $db = Illuminate\Support\Facades\DB::connection('sqlsrv');
     $batches = preg_split('/^\s*GO\s*$/mi', file_get_contents(__DIR__.'/../database/migrations/042_retirar_extension_usuarios.sql'));
     $db->beginTransaction();

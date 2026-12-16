@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Orion\Comandos;
 
-use App\Contracts\Repositories\StagingRepositoryInterface;
-use App\Integrations\Orion\OrionEventSource;
-use App\Integrations\Orion\OrionNodeStatusParser;
-use App\Repositories\SqlServerOrionStatusRepository;
-use App\Services\Catalogos\OrionAssetMetadata;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\AreaPreparacionRepository;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Orion\AnalizadorEstadoNodosOrion;
+use App\Modulos\Integraciones\Orion\EstadoNodosOrionRepository;
+use App\Modulos\Integraciones\Orion\FuenteEventosOrion;
+use App\Modulos\Integraciones\Orion\MetadatosActivosOrion;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -21,13 +21,13 @@ use Throwable;
  * One poll of the current Orion node state (Orion.Nodes.Status), separate from DOWN/UP events and alerts.
  * Meant to run periodically; every poll either stores a complete snapshot or records a FALLIDO attempt.
  */
-class SyncOrionStatusCommand extends Command
+class SincronizarEstadoNodosOrionCommand extends Command
 {
     protected $signature = 'sialu:orion-status {--persist : Confirma escrituras en la base configurada}';
 
     protected $description = 'Consulta Orion.Nodes.Status y guarda una instantánea del estado actual de los nodos.';
 
-    public function handle(StagingRepositoryInterface $staging, OrionNodeStatusParser $parser, SqlServerOrionStatusRepository $repository, OrionAssetMetadata $metadata): int
+    public function handle(AreaPreparacionRepository $staging, AnalizadorEstadoNodosOrion $parser, EstadoNodosOrionRepository $repository, MetadatosActivosOrion $metadata): int
     {
         if (! $this->option('persist') || ! config('sialu.persistence_enabled')) {
             $this->error('Se requiere --persist y SIALU_PERSISTENCE_ENABLED=true.');
@@ -35,23 +35,23 @@ class SyncOrionStatusCommand extends Command
             return self::FAILURE;
         }
         try {
-            IngestionDatabase::verifyConfiguredConnection();
+            BaseDatosIngesta::verifyConfiguredConnection();
             $retention = (int) config('sialu.orion.status_retention_days', 7);
             if ($retention < 1 || $retention > 365) {
                 throw new RuntimeException('ORION_STATUS_RETENTION_DAYS debe estar entre 1 y 365.');
             }
-            $sourceId = SourceIdentity::id('orion');
-            $db = DB::connection(IngestionDatabase::name());
+            $sourceId = IdentidadFuente::id('orion');
+            $db = DB::connection(BaseDatosIngesta::name());
             $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
             if (! $source || $source->ZonaHoraria !== 'UTC') {
                 throw new RuntimeException('Orion requiere una fuente vigente en UTC.');
             }
-            if (! SqlServerOrionStatusRepository::installed($db)) {
+            if (! EstadoNodosOrionRepository::installed($db)) {
                 throw new RuntimeException('Faltan las tablas de estado de nodos; aplicar primero la migración 019 autorizada.');
             }
 
             try {
-                $orion = app(OrionEventSource::class);
+                $orion = app(FuenteEventosOrion::class);
                 $catalogRaw = $orion->obtenerCatalogoEstados();
                 $consultedAt = CarbonImmutable::now('UTC');
                 $raw = $orion->obtenerNodos();
@@ -114,7 +114,7 @@ class SyncOrionStatusCommand extends Command
         return $e instanceof RuntimeException || $e instanceof InvalidArgumentException ? $e->getMessage() : class_basename($e);
     }
 
-    private function recordFailure(SqlServerOrionStatusRepository $repository, int $sourceId, ?string $uuid, int $received, int $rejected, string $reason): ?int
+    private function recordFailure(EstadoNodosOrionRepository $repository, int $sourceId, ?string $uuid, int $received, int $rejected, string $reason): ?int
     {
         try {
             return $repository->recordFailure($sourceId, $uuid, $received, $rejected, $reason);

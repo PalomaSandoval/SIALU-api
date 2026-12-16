@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Modulos\Monitoreo\Disponibilidad;
 
-use App\Integrations\Orion\OrionClient;
+use App\Http\Controllers\Controller;
+use App\Modulos\Integraciones\Orion\ClienteOrion;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /** Read only: NodeID and Caption of every node in Orion.Nodes, queried live through SWIS, to pick one node. */
-class OrionNodesController extends Controller
+class NodosOrionController extends Controller
 {
     public function index()
     {
@@ -33,8 +34,8 @@ class OrionNodesController extends Controller
     }
 
     /** Separate so tests can replace the SWIS client. */
-    protected function client(): OrionClient
+    protected function client(): ClienteOrion
     {
-        return new OrionClient;
+        return new ClienteOrion;
     }
 }

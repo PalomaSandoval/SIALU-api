@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Models\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios\Modelos;
 
 /**
  * Modelo de dominio para la relación:

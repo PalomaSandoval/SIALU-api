@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
-use App\Models\Catalogos\TipoUsuarioPermiso;
-use App\Repositories\Catalogos\TipoUsuarioPermisoRepository;
-use App\Support\Logger;
+use App\Modulos\Catalogos\Usuarios\Modelos\TipoUsuarioPermiso;
+use App\Modulos\Compartido\Bitacora;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -15,7 +14,7 @@ final class TipoUsuarioPermisoService
 {
     private TipoUsuarioPermisoRepository $repository;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     private TipoUsuarioService $tipoUsuarioService;
 
@@ -25,7 +24,7 @@ final class TipoUsuarioPermisoService
         TipoUsuarioPermisoRepository $repository,
         TipoUsuarioService $tipoUsuarioService,
         PermisoService $permisoService,
-        Logger $logger
+        Bitacora $logger
     ) {
         $this->repository = $repository;
 

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\EquivalenciasAcciones;
 
 use Illuminate\Database\ConnectionInterface;
 use RuntimeException;
 
-class TrafficActionDiscovery
+class RegistroAccionesTrafico
 {
     // Called inside the ingestion transaction and its exclusive source lock.
     public function register(ConnectionInterface $db, int $source, string $value): void

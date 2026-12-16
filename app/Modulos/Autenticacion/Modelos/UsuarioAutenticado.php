@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Modulos\Autenticacion\Modelos;
 
 use InvalidArgumentException;
 
@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * - Identificador y rol obtenidos desde SQL Server.
  * - Atributos personales obtenidos desde OpenLDAP.
  */
-final class AuthenticatedUser
+final class UsuarioAutenticado
 {
     private int $idUsuario;
 

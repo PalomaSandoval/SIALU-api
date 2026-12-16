@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\Modulos\Autenticacion\Middleware;
 
-use App\Services\AuthenticationService;
-use App\Services\SessionManager;
-use App\Support\Logger;
+use App\Modulos\Autenticacion\AutenticacionService;
+use App\Modulos\Autenticacion\GestorSesion;
+use App\Modulos\Compartido\Bitacora;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
 
-class AuthenticateSession
+class AutenticarSesion
 {
-    public function __construct(private AuthenticationService $auth, private SessionManager $session, private Logger $logger) {}
+    public function __construct(private AutenticacionService $auth, private GestorSesion $session, private Bitacora $logger) {}
 
     public function handle(Request $request, Closure $next)
     {

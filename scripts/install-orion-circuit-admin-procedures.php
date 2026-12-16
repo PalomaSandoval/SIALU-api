@@ -22,7 +22,7 @@ try {
             throw new RuntimeException("Falta dbo.{$procedure}; instale antes 022_procedimientos_circuitos_orion.sql con scripts/install-orion-circuit-procedure.php.");
         }
     }
-    $sourceId = App\Services\Ingestion\SourceIdentity::id('orion');
+    $sourceId = App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
     $db->beginTransaction();
     try {
         $sql = file_get_contents(__DIR__.'/../database/migrations/024_administracion_circuitos_orion.sql');

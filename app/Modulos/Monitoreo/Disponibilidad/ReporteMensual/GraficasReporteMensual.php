@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 /**
  * Static, print-ready charts (SVG, sizes in points) of a stored monthly report, for the PDF. They follow the
@@ -14,7 +14,7 @@ namespace App\Services\Availability\Monthly;
  * groups) on one common, explicit scale. An area gets horizontal bars of its groups; a group gets horizontal bars of
  * its nodes, in one or more columns of a single chart (see nodeBars()).
  */
-final class MonthlyReportCharts
+final class GraficasReporteMensual
 {
     /** Width of the page's text area: 14976 twips. */
     public const WIDTH = 748.8;
@@ -46,7 +46,7 @@ final class MonthlyReportCharts
      *
      * @return list<array{svg: string, width: float, height: float}>
      */
-    public static function build(array $report, MonthlyReportScope $scope): array
+    public static function build(array $report, AlcanceReporteMensual $scope): array
     {
         $charts = [];
         if ($scope->type !== 'grupo') {
@@ -84,7 +84,7 @@ final class MonthlyReportCharts
      *
      * @return list<array{svg: string, width: float, height: float}>
      */
-    private static function nodeBars(array $report, MonthlyReportScope $scope): array
+    private static function nodeBars(array $report, AlcanceReporteMensual $scope): array
     {
         $area = self::areaName($scope->area['area']);
         $group = self::groupName($scope->group['grupo']);
@@ -227,7 +227,7 @@ final class MonthlyReportCharts
     }
 
     /** Horizontal bars for the groups of one area, as in the page. */
-    private static function detailBars(array $report, MonthlyReportScope $scope): array
+    private static function detailBars(array $report, AlcanceReporteMensual $scope): array
     {
         $area = self::areaName($scope->area['area']);
         $title = "Disponibilidad mensual de los grupos de {$area}";
@@ -283,7 +283,7 @@ final class MonthlyReportCharts
      *
      * @return array{0: string, 1: list<array{name: string, monthly: ?string, days: array<int, ?string>}>}
      */
-    public static function lineSeries(array $report, MonthlyReportScope $scope): array
+    public static function lineSeries(array $report, AlcanceReporteMensual $scope): array
     {
         $area = $scope->area === null ? null : self::areaName($scope->area['area']);
         $group = $scope->group === null ? null : self::groupName($scope->group['grupo']);

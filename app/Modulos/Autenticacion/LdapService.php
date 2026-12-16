@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Services;
+namespace App\Modulos\Autenticacion;
 
-use App\Contracts\LdapGateway;
-use App\Support\Config;
-use App\Support\Logger;
+use App\Modulos\Compartido\Bitacora;
+use App\Modulos\Compartido\Configuracion;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -26,24 +25,24 @@ use Throwable;
  *
  * Este servicio nunca almacena ni registra contraseñas.
  */
-final class LdapService implements LdapGateway
+final class LdapService implements DirectorioLdap
 {
     /**
      * Configuración general.
      */
-    private Config $config;
+    private Configuracion $config;
 
     /**
      * Administrador de logs.
      */
-    private Logger $logger;
+    private Bitacora $logger;
 
     /**
      * Constructor.
      */
     public function __construct(
-        Config $config,
-        Logger $logger
+        Configuracion $config,
+        Bitacora $logger
     ) {
         $this->config = $config;
         $this->logger = $logger;

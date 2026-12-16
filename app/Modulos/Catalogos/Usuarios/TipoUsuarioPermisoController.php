@@ -1,10 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\TipoUsuarioPermisoRequest;
-use App\Services\Catalogos\TipoUsuarioPermisoService;
 
 class TipoUsuarioPermisoController extends Controller
 {
@@ -18,11 +16,6 @@ class TipoUsuarioPermisoController extends Controller
     public function show(int $id)
     {
         return response()->json(['data' => $this->find($id)->toArray()]);
-    }
-
-    public function store(TipoUsuarioPermisoRequest $request)
-    {
-        return response()->json(['data' => $this->service->create((int) $request->validated('id_tipo_usuario'), (int) $request->validated('id_permiso'))->toArray()], 201);
     }
 
     public function update(TipoUsuarioPermisoRequest $request, int $id)

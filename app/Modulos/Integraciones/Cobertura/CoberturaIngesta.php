@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Coverage;
+namespace App\Modulos\Integraciones\Cobertura;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * With a history start, days before it are not listed and evidence before it is ignored;
  * the first day only needs to be read from the history start on.
  */
-final class IngestionCoverage
+final class CoberturaIngesta
 {
     public const CON_EVENTOS = 'con_eventos';
     public const SIN_EVENTOS_CUBIERTO = 'sin_eventos_cubierto';
@@ -33,9 +33,9 @@ final class IngestionCoverage
      * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $proven  Continuously read ranges.
      * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $gaps  Confirmed unread ranges.
      * @param  CarbonImmutable|null  $progress  Latest point the ingestion is known to have reached.
-     * @param  bool  $delayed  Whether the stream is behind its freshness threshold (IngestionFreshness).
+     * @param  bool  $delayed  Whether the stream is behind its freshness threshold (VigenciaIngesta).
      * @param  int  $marginMinutes  Proven read must extend this far past the day, for late-arriving events.
-     * @param  CarbonImmutable|null  $historyStart  Start of SIALU's history (HistoryStart).
+     * @param  CarbonImmutable|null  $historyStart  Start of SIALU's history (InicioHistoria).
      */
     public static function days(CarbonImmutable $from, CarbonImmutable $to, array $counts, array $proven, array $gaps, ?CarbonImmutable $progress, bool $delayed, CarbonImmutable $now, int $marginMinutes = 60, ?CarbonImmutable $historyStart = null): array
     {
@@ -50,7 +50,7 @@ final class IngestionCoverage
             $proven = self::clip($proven, $historyStart);
             $gaps = self::clip($gaps, $historyStart);
             // Nothing read since the history start: a delayed stream is behind from that date, not from deleted data.
-            $progress = HistoryStart::before($progress, $historyStart) || $progress === null ? $historyStart : $progress;
+            $progress = InicioHistoria::before($progress, $historyStart) || $progress === null ? $historyStart : $progress;
             $from = $from->max($historyStart->startOfDay());
         }
         $days = [];
@@ -102,7 +102,7 @@ final class IngestionCoverage
             return null;
         }
 
-        return ['desde' => IngestionFreshness::format($progress), 'hasta' => IngestionFreshness::format($limit)];
+        return ['desde' => VigenciaIngesta::format($progress), 'hasta' => VigenciaIngesta::format($limit)];
     }
 
     /**

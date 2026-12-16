@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Fuentes;
 
 use App\Http\Controllers\Controller;
-use App\Support\Database;
+use App\Modulos\Compartido\BaseDatos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +16,7 @@ class FuenteController extends Controller
         'nombre' => 'Nombre', 'fabricante' => 'Fabricante', 'origen' => 'OrigenDatos',
         'metodo' => 'MetodoIntegracion', 'zona' => 'ZonaHoraria',
     ];
-    public function __construct(private Database $database) {}
+    public function __construct(private BaseDatos $database) {}
 
     private function call(int $action, array $parameters = []): array
     {

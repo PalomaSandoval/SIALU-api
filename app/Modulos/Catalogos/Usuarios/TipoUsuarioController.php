@@ -1,10 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\TipoUsuarioRequest;
-use App\Services\Catalogos\TipoUsuarioService;
 
 class TipoUsuarioController extends Controller
 {
@@ -23,11 +21,6 @@ class TipoUsuarioController extends Controller
     public function show(int $id)
     {
         return response()->json(['data' => $this->find($id)->toArray()]);
-    }
-
-    public function store(TipoUsuarioRequest $request)
-    {
-        return response()->json(['data' => $this->service->create($request->validated('descripcion'), $request->validated('nombre_visible'))->toArray()], 201);
     }
 
     /**

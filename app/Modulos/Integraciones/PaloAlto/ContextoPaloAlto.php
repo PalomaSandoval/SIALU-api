@@ -1,11 +1,11 @@
 <?php
-namespace App\Integrations\PaloAlto;
+namespace App\Modulos\Integraciones\PaloAlto;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /** Versioned enrichment, deliberately excluded from the existing v1 event fingerprint. */
-final class PaloAltoContext
+final class ContextoPaloAlto
 {
     public function parse(array $raw): array
     {

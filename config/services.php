@@ -3,6 +3,7 @@
 return [
     'orion' => [
         'host' => env('ORION_HOST'), 'port' => env('ORION_PORT', 17778),
+        'fallback_port' => env('ORION_FALLBACK_PORT'),
         'username' => env('ORION_USERNAME'), 'password' => env('ORION_PASSWORD'),
         'ssl_verify' => env('ORION_SSL_VERIFY', true), 'ca_file' => env('ORION_CA_FILE'),
         // Solo desarrollo local (APP_ENV=local): rebaja OpenSSL a SECLEVEL=0. Nunca en despliegue.

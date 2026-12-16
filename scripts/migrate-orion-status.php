@@ -5,9 +5,9 @@ $app=require __DIR__.'/../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 const VERSION='orion-node-status-v1';
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
-    $db=Illuminate\Support\Facades\DB::connection(App\Services\Ingestion\IngestionDatabase::name());
-    $orion=App\Services\Ingestion\SourceIdentity::id('orion');
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
+    $db=Illuminate\Support\Facades\DB::connection(App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::name());
+    $orion=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
     $applied=$db->getSchemaBuilder()->hasTable('SialuSchemaChanges') && $db->table('dbo.SialuSchemaChanges')->where('Version',VERSION)->exists();
     echo 'Base: '.$db->selectOne('SELECT DB_NAME() AS name')->name.'; fuente Orion: '.$orion.'; versión '.VERSION.': '.($applied?'aplicada':'pendiente').PHP_EOL;
     if ($applied) exit(0);

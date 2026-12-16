@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Repositories\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
-use App\Models\Catalogos\Permiso;
-use App\Support\Database;
+use App\Modulos\Catalogos\Usuarios\Modelos\Permiso;
+use App\Modulos\Compartido\BaseDatos;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -30,10 +30,10 @@ final class PermisoRepository
 
     private const ACTION_FIND_ACTIVE = 8;
 
-    private Database $database;
+    private BaseDatos $database;
 
     public function __construct(
-        Database $database
+        BaseDatos $database
     ) {
         $this->database = $database;
     }

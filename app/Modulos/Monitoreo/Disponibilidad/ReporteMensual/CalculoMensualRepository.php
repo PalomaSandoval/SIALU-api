@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ use RuntimeException;
  * Which calculation backs the report of a month: the most recent COMPLETA covering the whole month; if there is none
  * yet, the most recent COMPLETA provisional one. Earlier calculations stay stored for audit.
  */
-class MonthlyCalculationRepository
+class CalculoMensualRepository
 {
     /** A calculation EN_PROCESO without a heartbeat for this long is closed as FALLIDA. */
     public const STALE_MINUTES = 10;
@@ -26,7 +26,7 @@ class MonthlyCalculationRepository
 
     public function __construct(private ?ConnectionInterface $db = null)
     {
-        $this->db ??= DB::connection(IngestionDatabase::name());
+        $this->db ??= DB::connection(BaseDatosIngesta::name());
     }
 
     public function db(): ConnectionInterface
@@ -59,8 +59,8 @@ class MonthlyCalculationRepository
         $now = self::now();
 
         return (int) $this->db->table('dbo.movdDispCalculo')->insertGetId([
-            'Uuid' => (string) Str::uuid(), 'Mes' => MonthlyPeriod::assertMonth($month), 'Origen' => $origin, 'IdUsuarioSolicita' => $userId,
-            'FechaSolicitud' => $now, 'Estado' => $state, 'VersionCalculo' => MonthlyReportBuilder::VERSION,
+            'Uuid' => (string) Str::uuid(), 'Mes' => PeriodoMensual::assertMonth($month), 'Origen' => $origin, 'IdUsuarioSolicita' => $userId,
+            'FechaSolicitud' => $now, 'Estado' => $state, 'VersionCalculo' => ConstructorReporteMensual::VERSION,
         ] + ($state === 'EN_PROCESO' ? ['FechaInicio' => $now, 'Latido' => $now] : []), 'IdCalculo');
     }
 
@@ -132,17 +132,17 @@ class MonthlyCalculationRepository
      * Writes the whole calculation and closes it in one transaction. The summaries are computed here, stored, read
      * back and recomputed from the stored node/day sums; any difference aborts the calculation.
      *
-     * @param  array  $data  see MonthlyCalculationRunner::collect()
+     * @param  array  $data  see EjecutorCalculoMensual::collect()
      * @return array{estado: string, hash: string, provisional: bool}
      */
     public function finish(int $id, array $data): array
     {
         $inventory = array_map(fn ($n, $nid) => ['node_id' => $nid] + $n, $data['nodos'], array_keys($data['nodos']));
-        $labels = MonthlyReportBuilder::labels($inventory);
+        $labels = ConstructorReporteMensual::labels($inventory);
         $nodes = array_map(fn ($n) => ['node_id' => $n['node_id'], 'nombre' => self::text($n['nombre']),
             'area' => $labels[$n['node_id']]['area'], 'grupo' => $labels[$n['node_id']]['grupo']], $inventory);
-        $days = MonthlyPeriod::daysInMonth($data['mes']);
-        $report = MonthlyReportBuilder::build($nodes, $data['dias'], $days);
+        $days = PeriodoMensual::daysInMonth($data['mes']);
+        $report = ConstructorReporteMensual::build($nodes, $data['dias'], $days);
 
         return $this->db->transaction(function () use ($id, $data, $inventory, $labels, $report, $days): array {
             $this->lock('SIALU:disp-mensual-v2:cierre');
@@ -168,7 +168,7 @@ class MonthlyCalculationRepository
                 $this->db->table('dbo.movdDispCalculoNodo')->insert($chunk);
             }
             $dayRows = array_map(fn ($d) => ['IdCalculo' => $id, 'NodoOrigen' => $d['node_id'], 'Dia' => $d['dia'], 'Registros' => $d['registros'],
-                'SumaPonderada' => $d['suma'], 'Segundos' => $d['segundos'], 'Caida' => MonthlyReportBuilder::drop($d['suma'], $d['segundos'])], $data['dias']);
+                'SumaPonderada' => $d['suma'], 'Segundos' => $d['segundos'], 'Caida' => ConstructorReporteMensual::drop($d['suma'], $d['segundos'])], $data['dias']);
             foreach (array_chunk($dayRows, 250) as $chunk) {
                 $this->db->table('dbo.movdDispCalculoDia')->insert($chunk);
             }
@@ -193,7 +193,7 @@ class MonthlyCalculationRepository
 
             // What was stored must rebuild exactly the same report.
             $stored = $this->stored($id);
-            $rebuilt = MonthlyReportBuilder::build(array_map(fn ($n) => array_intersect_key($n, array_flip(['node_id', 'nombre', 'area', 'grupo'])), $stored['nodos']),
+            $rebuilt = ConstructorReporteMensual::build(array_map(fn ($n) => array_intersect_key($n, array_flip(['node_id', 'nombre', 'area', 'grupo'])), $stored['nodos']),
                 $stored['dias_crudos'], $days);
             if (self::comparable($rebuilt['resumen']) !== self::comparable($stored['resumen'])
                 || self::comparable($rebuilt['nodos']) !== self::comparable($stored['nodos'])) {
@@ -253,34 +253,34 @@ class MonthlyCalculationRepository
     public function stored(int $id): array
     {
         $calculation = $this->find($id);
-        $days = MonthlyPeriod::daysInMonth($calculation->Mes);
+        $days = PeriodoMensual::daysInMonth($calculation->Mes);
         $raw = [];
         $cells = [];
         foreach ($this->db->table('dbo.movdDispCalculoDia')->where('IdCalculo', $id)->orderBy('NodoOrigen')->orderBy('Dia')->get() as $d) {
             $raw[] = ['node_id' => (int) $d->NodoOrigen, 'dia' => (int) $d->Dia, 'registros' => (int) $d->Registros,
-                'suma' => MonthlyReportBuilder::dec($d->SumaPonderada), 'segundos' => MonthlyReportBuilder::dec($d->Segundos)];
-            $cells[(int) $d->NodoOrigen][(int) $d->Dia] = MonthlyReportBuilder::fixed3($d->Caida);
+                'suma' => ConstructorReporteMensual::dec($d->SumaPonderada), 'segundos' => ConstructorReporteMensual::dec($d->Segundos)];
+            $cells[(int) $d->NodoOrigen][(int) $d->Dia] = ConstructorReporteMensual::fixed3($d->Caida);
         }
         $nodes = $this->db->table('dbo.movdDispCalculoNodo')->where('IdCalculo', $id)->get()
             ->map(function ($n) use ($cells, $days) {
                 $row = ['node_id' => (int) $n->NodoOrigen, 'nombre' => $n->Nombre, 'area' => $n->Area, 'grupo' => $n->Grupo,
                     'estado' => (int) $n->Registros > 0 ? 'CON_DATOS' : 'SIN_DATOS', 'registros' => (int) $n->Registros,
-                    'suma' => $n->SumaPonderada === null ? null : MonthlyReportBuilder::dec($n->SumaPonderada),
-                    'segundos' => $n->Segundos === null ? null : MonthlyReportBuilder::dec($n->Segundos),
-                    'disponibilidad' => MonthlyReportBuilder::fixed3($n->Disponibilidad), 'caida_por_dia' => []];
+                    'suma' => $n->SumaPonderada === null ? null : ConstructorReporteMensual::dec($n->SumaPonderada),
+                    'segundos' => $n->Segundos === null ? null : ConstructorReporteMensual::dec($n->Segundos),
+                    'disponibilidad' => ConstructorReporteMensual::fixed3($n->Disponibilidad), 'caida_por_dia' => []];
                 for ($day = 1; $day <= $days; $day++) {
                     $row['caida_por_dia'][$day] = $cells[$row['node_id']][$day] ?? null;
                 }
 
                 return $row;
             })->all();
-        usort($nodes, fn ($a, $b) => MonthlyReportBuilder::compare($a, $b));
+        usort($nodes, fn ($a, $b) => ConstructorReporteMensual::compare($a, $b));
         $summary = $this->db->table('dbo.movdDispCalculoResumen')->where('IdCalculo', $id)->orderBy('Orden')->get()
             ->map(fn ($r) => ['nivel' => $r->Nivel, 'area' => $r->Area, 'grupo' => $r->Grupo,
                 'total_nodos' => (int) $r->TotalNodos, 'con_datos' => (int) $r->NodosConDatos, 'sin_datos' => (int) $r->TotalNodos - (int) $r->NodosConDatos,
-                'suma' => $r->SumaPonderada === null ? null : MonthlyReportBuilder::dec($r->SumaPonderada),
-                'segundos' => $r->Segundos === null ? null : MonthlyReportBuilder::dec($r->Segundos),
-                'disponibilidad' => MonthlyReportBuilder::fixed3($r->Disponibilidad),
+                'suma' => $r->SumaPonderada === null ? null : ConstructorReporteMensual::dec($r->SumaPonderada),
+                'segundos' => $r->Segundos === null ? null : ConstructorReporteMensual::dec($r->Segundos),
+                'disponibilidad' => ConstructorReporteMensual::fixed3($r->Disponibilidad),
                 'caida_por_dia' => self::dayMap(json_decode($r->CaidaPorDia, true, 4, JSON_THROW_ON_ERROR), $days),
                 'orden' => (int) $r->Orden])->all();
 
@@ -300,11 +300,11 @@ class MonthlyCalculationRepository
             'conteos' => [(int) $c->TotalNodos, (int) $c->NodosConDatos, (int) $c->NodosSinDatos, (int) $c->Registros],
             'nodos' => $this->db->table('dbo.movdDispCalculoNodo')->where('IdCalculo', $id)->orderBy('NodoOrigen')->get()
                 ->map(fn ($n) => [(int) $n->NodoOrigen, $n->Nombre, $n->Departamento, $n->Ciudad, $n->Area, $n->Grupo, (int) $n->Registros,
-                    $n->SumaPonderada === null ? null : MonthlyReportBuilder::dec($n->SumaPonderada),
-                    $n->Segundos === null ? null : MonthlyReportBuilder::dec($n->Segundos), MonthlyReportBuilder::fixed3($n->Disponibilidad)])->all(),
+                    $n->SumaPonderada === null ? null : ConstructorReporteMensual::dec($n->SumaPonderada),
+                    $n->Segundos === null ? null : ConstructorReporteMensual::dec($n->Segundos), ConstructorReporteMensual::fixed3($n->Disponibilidad)])->all(),
             'dias' => $this->db->table('dbo.movdDispCalculoDia')->where('IdCalculo', $id)->orderBy('NodoOrigen')->orderBy('Dia')->get()
-                ->map(fn ($d) => [(int) $d->NodoOrigen, (int) $d->Dia, (int) $d->Registros, MonthlyReportBuilder::dec($d->SumaPonderada),
-                    MonthlyReportBuilder::dec($d->Segundos), MonthlyReportBuilder::fixed3($d->Caida)])->all(),
+                ->map(fn ($d) => [(int) $d->NodoOrigen, (int) $d->Dia, (int) $d->Registros, ConstructorReporteMensual::dec($d->SumaPonderada),
+                    ConstructorReporteMensual::dec($d->Segundos), ConstructorReporteMensual::fixed3($d->Caida)])->all(),
             'resumen' => array_map(fn ($s) => array_values($s), $stored['resumen']),
         ];
 
@@ -322,7 +322,7 @@ class MonthlyCalculationRepository
     {
         $out = [];
         for ($day = 1; $day <= $days; $day++) {
-            $out[$day] = MonthlyReportBuilder::fixed3($json[(string) $day] ?? null);
+            $out[$day] = ConstructorReporteMensual::fixed3($json[(string) $day] ?? null);
         }
 
         return $out;

@@ -1,30 +1,30 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Ingesta\Comandos;
 
-use App\Contracts\Repositories\StagingRepositoryInterface;
-use App\Integrations\Orion\OrionEventSource;
-use App\Integrations\Orion\OrionParser;
-use App\Integrations\PaloAlto\PaloAltoApiSource;
-use App\Integrations\PaloAlto\PaloAltoParser;
-use App\Repositories\SqlServerOrionAvailabilityRepository;
-use App\Repositories\SqlServerPaloAltoRepository;
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionCursor;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\AreaPreparacionRepository;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\CursorIngesta;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
+use App\Modulos\Integraciones\Orion\AnalizadorEventosOrion;
+use App\Modulos\Integraciones\Orion\DisponibilidadOrionRepository;
+use App\Modulos\Integraciones\Orion\FuenteEventosOrion;
+use App\Modulos\Integraciones\PaloAlto\AnalizadorPaloAlto;
+use App\Modulos\Integraciones\PaloAlto\EventosPaloAltoRepository;
+use App\Modulos\Integraciones\PaloAlto\FuenteApiPaloAlto;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
 
-class SyncIngestionCommand extends Command
+class SincronizarIngestaCommand extends Command
 {
     protected $signature = 'sialu:sync {service : orion, paloalto-threat o paloalto-traffic} {--persist : Confirma escrituras en la base configurada} {--since= : Fecha inicial UTC YYYY-MM-DD; solo al crear avance} {--source-timezone : Interpretar since en la zona de la fuente} {--page-size=100} {--max-pages=20}';
 
     protected $description = 'Recolecta y procesa páginas de una fuente institucional.';
 
-    public function handle(IngestionCursor $cursor, IngestionAttempts $attempts, StagingRepositoryInterface $staging): int
+    public function handle(CursorIngesta $cursor, IntentosIngesta $attempts, AreaPreparacionRepository $staging): int
     {
         if (! $this->option('persist')) {
             $this->error('Usa --persist para solicitar escrituras en la base configurada.');
@@ -37,7 +37,7 @@ class SyncIngestionCommand extends Command
             return self::FAILURE;
         }
         try {
-            IngestionDatabase::verifyConfiguredConnection();
+            BaseDatosIngesta::verifyConfiguredConnection();
             $service = (string) $this->argument('service');
             if (! in_array($service, ['orion', 'paloalto-threat', 'paloalto-traffic'], true)) {
                 throw new RuntimeException('Flujo inválido.');
@@ -53,8 +53,8 @@ class SyncIngestionCommand extends Command
                 throw new RuntimeException('Fecha inválida.');
             }
             $orion = $service === 'orion';
-            $sourceId = \App\Services\Ingestion\SourceIdentity::id($orion ? 'orion' : 'paloalto');
-            $source = DB::connection(IngestionDatabase::name())->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
+            $sourceId = \App\Modulos\Integraciones\Ingesta\IdentidadFuente::id($orion ? 'orion' : 'paloalto');
+            $source = DB::connection(BaseDatosIngesta::name())->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
             if (! $source) {
                 throw new RuntimeException("No existe una fuente vigente '{$sourceId}' en dbo.catcFuentes.");
             }
@@ -106,12 +106,12 @@ class SyncIngestionCommand extends Command
                 }
                 for ($page = 0; $page < $pages; $page++) {
                     if ($orion) {
-                        $raw = app(OrionEventSource::class)->obtenerPaginaDisponibilidad(CarbonImmutable::parse($state['last_time']), $state['last_id'], $end, $size);
+                        $raw = app(FuenteEventosOrion::class)->obtenerPaginaDisponibilidad(CarbonImmutable::parse($state['last_time']), $state['last_id'], $end, $size);
                     } else {
                         $begin = CarbonImmutable::parse($state['window_start'])->setTimezone($source->ZonaHoraria)->format('Y/m/d H:i:s');
                         $finish = CarbonImmutable::parse($state['window_end'])->setTimezone($source->ZonaHoraria)->format('Y/m/d H:i:s');
                         $query = "(receive_time geq '{$begin}') and (receive_time leq '{$finish}')";
-                        $raw = app(PaloAltoApiSource::class)->obtenerLogs(substr($service, 9), $size, $query, (int) $state['offset'], 'forward');
+                        $raw = app(FuenteApiPaloAlto::class)->obtenerLogs(substr($service, 9), $size, $query, (int) $state['offset'], 'forward');
                     }
                     if (! $raw) {
                         if (! $orion) {
@@ -128,7 +128,7 @@ class SyncIngestionCommand extends Command
                     $uuid = $staging->store((int) $source->IdFuente, $type, $raw);
                     $batch = $staging->load($uuid);
                     $this->line('Lote crudo: '.$uuid);
-                    $parser = $orion ? app(OrionParser::class) : app(PaloAltoParser::class);
+                    $parser = $orion ? app(AnalizadorEventosOrion::class) : app(AnalizadorPaloAlto::class);
                     $events = [];
                     $errors = [];
                     foreach ($raw as $index => $row) {
@@ -146,7 +146,7 @@ class SyncIngestionCommand extends Command
                         }
                     }
                     if ($errors) {
-                        $id = app(IngestionAttempts::class)->reject((int) $source->IdFuente, $orion ? 'orion-node-v1' : 'paloalto-v1', $uuid, count($raw), $errors);
+                        $id = app(IntentosIngesta::class)->reject((int) $source->IdFuente, $orion ? 'orion-node-v1' : 'paloalto-v1', $uuid, count($raw), $errors);
                         throw new RuntimeException('Lote rechazado. Intento '.$id);
                     }
                     // Never acknowledge a source position until the operational transaction has completed.
@@ -160,11 +160,11 @@ class SyncIngestionCommand extends Command
                             $priorTime = $e['occurred_at'];
                             $priorId = $e['external_id'];
                         }
-                        $r = app(SqlServerOrionAvailabilityRepository::class)->persist((int) $source->IdFuente, $events, $uuid, $batch['collected_at']);
+                        $r = app(DisponibilidadOrionRepository::class)->persist((int) $source->IdFuente, $events, $uuid, $batch['collected_at']);
                         $state = ['last_time' => $priorTime->format('Y-m-d\TH:i:s.vP'), 'last_id' => $priorId]
                             + array_intersect_key($state, ['read_from' => true, 'read_until' => true]);
                     } else {
-                        $r = app(SqlServerPaloAltoRepository::class)->persist((int) $source->IdFuente, $events, $uuid, $batch['collected_at']);
+                        $r = app(EventosPaloAltoRepository::class)->persist((int) $source->IdFuente, $events, $uuid, $batch['collected_at']);
                         $state['offset'] += count($raw);
                     }
                     $save($state);

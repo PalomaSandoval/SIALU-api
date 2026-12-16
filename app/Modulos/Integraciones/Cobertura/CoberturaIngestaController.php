@@ -1,11 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Modulos\Integraciones\Cobertura;
 
-use App\Services\Coverage\HistoryStart;
-use App\Services\Coverage\StreamEvidence;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Http\Controllers\Controller;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +15,7 @@ use RuntimeException;
  * Read-only day-by-day coverage per ingestion stream (UTC days).
  * Never turns a day without events into lost data unless a cursor recorded the gap.
  */
-class IngestionCoverageController extends Controller
+class CoberturaIngestaController extends Controller
 {
     private const MAX_DAYS = 120;
 
@@ -34,21 +33,21 @@ class IngestionCoverageController extends Controller
             return response()->json(['message' => 'El periodo no puede superar '.self::MAX_DAYS.' días.', 'errors' => ['desde' => ['El periodo no puede superar '.self::MAX_DAYS.' días.']]], 422);
         }
         try {
-            $sourceId = SourceIdentity::id($adapter);
+            $sourceId = IdentidadFuente::id($adapter);
         } catch (RuntimeException) {
             return response()->json(['data' => ['disponible' => false, 'motivo' => 'sin_configurar']]);
         }
         try {
-            $evidence = StreamEvidence::fromConfig(DB::connection(IngestionDatabase::name()));
-            $historyStart = HistoryStart::get();
+            $evidence = EvidenciaFlujos::fromConfig(DB::connection(BaseDatosIngesta::name()));
+            $historyStart = InicioHistoria::get();
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
-        // Days before the history start are not part of SIALU's history (IngestionCoverage::days skips them).
+        // Days before the history start are not part of SIALU's history (CoberturaIngesta::days skips them).
         $shownFrom = $historyStart === null ? $from : $from->max($historyStart->startOfDay());
         $streams = [];
-        foreach (StreamEvidence::streamsOf($adapter) as $stream) {
-            $streams[] = ['flujo' => $stream, 'nombre' => StreamEvidence::LABELS[$stream]] + $evidence->coverage($stream, $sourceId, $from, $to, $now);
+        foreach (EvidenciaFlujos::streamsOf($adapter) as $stream) {
+            $streams[] = ['flujo' => $stream, 'nombre' => EvidenciaFlujos::LABELS[$stream]] + $evidence->coverage($stream, $sourceId, $from, $to, $now);
         }
 
         return response()->json(['data' => [

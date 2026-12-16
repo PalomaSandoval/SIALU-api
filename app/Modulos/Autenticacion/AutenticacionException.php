@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Exceptions;
+namespace App\Modulos\Autenticacion;
 
 use RuntimeException;
 
@@ -12,7 +12,7 @@ use RuntimeException;
  * Permite diferenciar internamente el motivo del rechazo sin exponer
  * información sensible al usuario final.
  */
-final class AuthenticationException extends RuntimeException
+final class AutenticacionException extends RuntimeException
 {
     public const INVALID_CREDENTIALS = 'invalid_credentials';
 

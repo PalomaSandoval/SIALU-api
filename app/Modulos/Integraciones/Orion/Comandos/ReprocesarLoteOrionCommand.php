@@ -1,27 +1,27 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Orion\Comandos;
 
-use App\Contracts\Repositories\StagingRepositoryInterface;
-use App\Integrations\Orion\OrionParser;
-use App\Repositories\SqlServerOrionAvailabilityRepository;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\AreaPreparacionRepository;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Orion\AnalizadorEventosOrion;
+use App\Modulos\Integraciones\Orion\DisponibilidadOrionRepository;
 use Illuminate\Console\Command;
 use Throwable;
 
-class ReplayOrionCommand extends Command
+class ReprocesarLoteOrionCommand extends Command
 {
     protected $signature = 'sialu:orion-replay {uuid : UUID del lote crudo} {--persist : Confirmar persistencia del reintento}';
     protected $description = 'Reintenta un lote Orion guardado, sin contactar la fuente ni cambiar el cursor';
 
-    public function handle(StagingRepositoryInterface $staging, OrionParser $parser, SqlServerOrionAvailabilityRepository $repository): int
+    public function handle(AreaPreparacionRepository $staging, AnalizadorEventosOrion $parser, DisponibilidadOrionRepository $repository): int
     {
         if (! $this->option('persist') || ! config('sialu.persistence_enabled')) {
             $this->error('El replay requiere --persist y SIALU_PERSISTENCE_ENABLED=true.');
             return self::FAILURE;
         }
         try {
-            IngestionDatabase::verifyConfiguredConnection();
+            BaseDatosIngesta::verifyConfiguredConnection();
             $uuid = (string) $this->argument('uuid');
             $batch = $staging->load($uuid);
             if (($batch['log_type'] ?? '') !== 'orion-node-availability' || ! is_array($batch['events'] ?? null)) {

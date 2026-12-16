@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Compartido\Comandos;
 
 
-use App\Services\Catalogos\WebCatalogService;
-use App\Services\LdapService;
+use App\Modulos\Autenticacion\LdapService;
+use App\Modulos\Catalogos\Usuarios\CatalogoWebService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-class CheckSialuConnections extends Command
+class VerificarConexionesSialuCommand extends Command
 {
     protected $signature = 'sialu:check {--catalogs : Comprobar también los procedimientos de catálogos mediante lectura}';
 
@@ -22,7 +22,7 @@ class CheckSialuConnections extends Command
             DB::connection('sqlsrv')->select('SELECT 1 AS connection_ok');
             $this->info('SQL Server: conexión correcta.');
             if ($this->option('catalogs')) {
-                $catalogs = app(WebCatalogService::class);
+                $catalogs = app(CatalogoWebService::class);
                 foreach (['tipos-usuarios', 'permisos', 'tipos-usuarios-permisos'] as $catalog) {
                     $this->info($catalog.': '.count($catalogs->all($catalog)).' registros consultados.');
                 }

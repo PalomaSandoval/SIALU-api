@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Modulos\Compartido;
 
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
@@ -8,7 +8,7 @@ use PDO;
 use PDOStatement;
 
 /** Executes the existing SQL Server procedure contracts through Laravel's connection. */
-class Database
+class BaseDatos
 {
     public function __construct(private DatabaseManager $manager) {}
 

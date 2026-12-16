@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Modulos\Integraciones\Ingesta;
 
-interface EventParserInterface
+interface AnalizadorEventos
 {
     /**
      * @param  array<string, mixed>  $rawEvent

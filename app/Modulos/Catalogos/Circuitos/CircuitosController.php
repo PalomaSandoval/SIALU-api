@@ -1,11 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Circuitos;
 
 use App\Http\Controllers\Controller;
-use App\Services\Ingestion\SourceIdentity;
-use App\Services\Catalogos\OrionSwitchNames;
-use App\Support\Database;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -16,21 +13,26 @@ use PDOException;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
+use App\Modulos\Compartido\BaseDatos;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 
 /**
  * Administration of Orion circuits (/catalogos/circuitos-bestel): circuits, their Orion NodeID links and the
  * provider's escalation contacts. Reads use the 024 admin procedures (inactive rows included); circuit and contact writes use the
  * maintenance procedures of 022_procedimientos_circuitos_orion.sql, Accion=3 (update) or Accion=2 (logical deactivation); contacts may also be
  * added (Accion=1, 026_alta_contacto_proveedor.sql) or reactivated (Accion=4, 027_reactivar_contacto_proveedor.sql).
- * Circuits are never inserted or reactivated and providers are never deactivated:
- * a request to drop service is per circuit, never for the provider.
+ * Circuits are added with their NodeID in one step (044 sp_AltaCircuitoOrion) and may be reactivated (046). Providers
+ * are never deactivated: a request to drop service is per circuit, never for the provider. A circuit, active or not, may
+ * also be deleted permanently with all its NodeID associations (045 sp_EliminarCircuitoOrion); its provider and the
+ * provider's contacts are kept.
  * A contact's escalation order (OrdenEscalamiento) is not asked for nor returned: the 026 procedure keeps or derives it.
- * The circuit's NodeID is edited with the circuit (025 sp_AsignarNodoCircuitoOrion) and must be an Orion node of area CERT, group WAN.
+ * The circuit's NodeID is edited with the circuit (025 sp_AsignarNodoCircuitoOrion). It may be any Orion node with a
+ * name, of any area and group; the circuit's switch is always that name.
  */
-class OrionCircuitsController extends Controller
+class CircuitosController extends Controller
 {
     private const LOCK = 'SIALU:catalogos:circuitos-bestel';
-    // THROW numbers of the 022 maintenance procedures → [field, message]. Anything else is not a business rule.
+    // THROW numbers of the 022, 025, 044 and 045 circuit procedures → [field, message]. Anything else is not a business rule.
     private const SQL_ERRORS = [
         52310 => [null, 'El circuito indicado no es válido.'],
         52311 => [null, 'Proveedor, switch, enlace, capacidad y CID son obligatorios.'],
@@ -42,9 +44,11 @@ class OrionCircuitsController extends Controller
         52340 => ['node_id', 'Selecciona un nodo de Orion válido.'],
         52341 => [null, 'El circuito no existe o está inactivo.'],
         52342 => ['node_id', 'El NodeID ya pertenece a otro circuito vigente.'],
+        52343 => ['node_id', 'El circuito no tiene un nodo vigente de Orion.'],
+        52350 => [null, 'El circuito indicado no es válido.'],
     ];
 
-    public function __construct(private Database $database, private OrionSwitchNames $switchNames) {}
+    public function __construct(private BaseDatos $database, private NodosCircuitosService $switchNames) {}
 
     public function index()
     {
@@ -60,70 +64,51 @@ class OrionCircuitsController extends Controller
         ]]);
     }
 
-    /** GET /nodos: the Orion nodes a circuit may be linked to (area CERT, group WAN), queried live. */
+    /** GET /nodos: the Orion nodes a circuit may be linked to (any area and group, with a name), queried live. */
     public function nodes()
     {
         try {
-            $nodes = $this->switchNames->certWanNodes();
+            $nodes = $this->switchNames->nodes();
         } catch (Throwable) {
             abort(503, 'No fue posible obtener los nodos de Orion. Intenta de nuevo.');
         }
         return response()->json(['data' => $nodes]);
     }
 
+    /**
+     * POST /: a new circuit linked to one Orion node. The circuit and its NodeID association are inserted together by
+     * 044 sp_AltaCircuitoOrion, inside the same locked transaction as the checks; the switch is the node's Orion name.
+     */
+    public function createCircuit(Request $request)
+    {
+        $data = $this->circuitInput($request);
+        $source = $this->source();
+        $switchName = $this->switchName($data['node_id']);
+
+        $id = $this->write(function () use ($data, $switchName, $source) {
+            $this->checkCircuit(null, $data, $switchName, $source);
+            $result = $this->database->callProcedureOne('dbo.sp_AltaCircuitoOrion', [
+                'IdProveedor' => $data['proveedor_id'], 'Switch' => $switchName, 'Enlace' => $data['enlace'],
+                'CapacidadMbps' => $data['capacidad_mbps'], 'CID' => $data['cid'], 'IdFuente' => $source, 'NodeID' => $data['node_id'],
+            ]);
+            abort_if($result === null || (int) ($result['FilasAfectadas'] ?? 0) !== 1 || (int) ($result['IdCircuito'] ?? 0) < 1
+                || (int) ($result['NodeID'] ?? 0) !== $data['node_id'], 500, 'El procedimiento no confirmó el alta del circuito.');
+            return (int) $result['IdCircuito'];
+        });
+
+        return response()->json(['message' => "Circuito {$data['cid']} agregado: switch {$switchName} (NodeID {$data['node_id']}).",
+            'data' => ['id' => $id]], 201);
+    }
+
     public function updateCircuit(Request $request, int $id)
     {
-        $area = OrionSwitchNames::AREA.'/'.OrionSwitchNames::GROUP;
-        $data = $this->trimInput($request)->validate([
-            'proveedor_id' => ['required', 'integer', 'min:1'],
-            'cid' => ['required', 'string', 'max:30', 'regex:/^[\x21-\x7E](?:[\x20-\x7E]*[\x21-\x7E])?$/'],
-            'enlace' => ['required', 'string', 'max:150'],
-            'capacidad_mbps' => ['required', 'integer', 'min:1', 'max:32767'],
-            'node_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
-        ], [
-            'cid.regex' => 'El CID solo admite letras, números y signos sin acentos.',
-            'node_id.*' => "Selecciona un nodo de Orion de la lista ({$area}).",
-        ]);
-        $data = $this->trimmed($data);
+        $data = $this->circuitInput($request);
         $source = $this->source();
-
-        try {
-            $node = $this->switchNames->certWanNode($data['node_id']);
-        } catch (Throwable) {
-            abort(503, 'No fue posible consultar el nodo en Orion. Intenta de nuevo.');
-        }
-        if ($node === null) {
-            throw ValidationException::withMessages(['node_id' => "El NodeID {$data['node_id']} no existe en Orion o no pertenece al área ".OrionSwitchNames::AREA.' y grupo '.OrionSwitchNames::GROUP.'.']);
-        }
-        $switchName = $node['nombre'];
-        if ($switchName === '') {
-            throw ValidationException::withMessages(['node_id' => "El NodeID {$data['node_id']} no tiene nombre en Orion."]);
-        }
-        if (mb_strlen($switchName) > 150) {
-            throw ValidationException::withMessages(['node_id' => 'El nombre del switch en Orion supera 150 caracteres.']);
-        }
+        $switchName = $this->switchName($data['node_id']);
 
         $this->write(function () use ($id, $data, $switchName, $source) {
             $circuit = $this->activeCircuit($id);
-            $circuits = $this->circuitRows();
-            foreach ($this->nodeRows($source) as $link) {
-                if ($link['vigente'] && $link['node_id'] === $data['node_id'] && $link['circuito_id'] !== $id) {
-                    $owner = $this->find($circuits, $link['circuito_id']);
-                    if ($owner && $owner['vigente']) {
-                        throw ValidationException::withMessages(['node_id' => "El NodeID {$data['node_id']} ({$switchName}) ya pertenece al circuito vigente "
-                            ."CID {$owner['cid']} (Enlace {$owner['enlace']}). Cambia primero el nodo de ese circuito o desactívalo."]);
-                    }
-                }
-            }
-            $provider = $this->find($this->providerRows(), $data['proveedor_id']);
-            if (! $provider || ! $provider['vigente']) {
-                throw ValidationException::withMessages(['proveedor_id' => 'Selecciona un proveedor vigente.']);
-            }
-            foreach ($circuits as $other) {
-                if ($other['id'] !== $id && strcasecmp($other['cid'], $data['cid']) === 0) {
-                    throw ValidationException::withMessages(['cid' => "El CID {$data['cid']} ya pertenece a otro circuito".($other['vigente'] ? '.' : ' inactivo.')]);
-                }
-            }
+            $this->checkCircuit($id, $data, $switchName, $source);
             $this->affectOne('dbo.sp_MantenerCircuito', [
                 'Accion' => 3, 'IdCircuito' => $id, 'IdProveedor' => $data['proveedor_id'],
                 'Switch' => $switchName, 'Enlace' => $data['enlace'],
@@ -137,6 +122,69 @@ class OrionCircuitsController extends Controller
         return response()->json(['message' => "Circuito {$data['cid']} actualizado: switch {$switchName} (NodeID {$data['node_id']})."]);
     }
 
+    /** Fields of the circuit form (add and edit). */
+    private function circuitInput(Request $request): array
+    {
+        $data = $this->trimInput($request)->validate([
+            'proveedor_id' => ['required', 'integer', 'min:1'],
+            'cid' => ['required', 'string', 'max:30', 'regex:/^[\x21-\x7E](?:[\x20-\x7E]*[\x21-\x7E])?$/'],
+            'enlace' => ['required', 'string', 'max:150'],
+            'capacidad_mbps' => ['required', 'integer', 'min:1', 'max:32767'],
+            'node_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
+        ], [
+            'cid.regex' => 'El CID solo admite letras, números y signos sin acentos.',
+            'node_id.*' => 'Selecciona un nodo de Orion de la lista.',
+        ]);
+        return $this->trimmed($data);
+    }
+
+    /** The node's name in Orion, which becomes the circuit's switch: the node must exist and have a valid name. */
+    private function switchName(int $nodeId): string
+    {
+        try {
+            $node = $this->switchNames->node($nodeId);
+        } catch (Throwable) {
+            abort(503, 'No fue posible consultar el nodo en Orion. Intenta de nuevo.');
+        }
+        if ($node === null) {
+            throw ValidationException::withMessages(['node_id' => "El NodeID {$nodeId} no existe en Orion."]);
+        }
+        if ($node['nombre'] === '') {
+            throw ValidationException::withMessages(['node_id' => "El NodeID {$nodeId} no tiene nombre en Orion."]);
+        }
+        if (mb_strlen($node['nombre']) > 150) {
+            throw ValidationException::withMessages(['node_id' => 'El nombre del switch en Orion supera 150 caracteres.']);
+        }
+        return $node['nombre'];
+    }
+
+    /**
+     * Checks run inside the write lock, for a new circuit ($id null) or circuit $id: the NodeID is not linked to another
+     * active circuit, the provider is active and the CID belongs to no other circuit (active or not).
+     */
+    private function checkCircuit(?int $id, array $data, string $switchName, int $source): void
+    {
+        $circuits = $this->circuitRows();
+        foreach ($this->nodeRows($source) as $link) {
+            if ($link['vigente'] && $link['node_id'] === $data['node_id'] && $link['circuito_id'] !== $id) {
+                $owner = $this->find($circuits, $link['circuito_id']);
+                if ($owner && $owner['vigente']) {
+                    throw ValidationException::withMessages(['node_id' => "El NodeID {$data['node_id']} ({$switchName}) ya pertenece al circuito vigente "
+                        ."CID {$owner['cid']} (Enlace {$owner['enlace']}). Cambia primero el nodo de ese circuito o desactívalo."]);
+                }
+            }
+        }
+        $provider = $this->find($this->providerRows(), $data['proveedor_id']);
+        if (! $provider || ! $provider['vigente']) {
+            throw ValidationException::withMessages(['proveedor_id' => 'Selecciona un proveedor vigente.']);
+        }
+        foreach ($circuits as $other) {
+            if ($other['id'] !== $id && strcasecmp($other['cid'], $data['cid']) === 0) {
+                throw ValidationException::withMessages(['cid' => "El CID {$data['cid']} ya pertenece a otro circuito".($other['vigente'] ? '.' : ' inactivo.')]);
+            }
+        }
+    }
+
     public function deactivateCircuit(int $id)
     {
         $cid = $this->write(function () use ($id) {
@@ -146,7 +194,61 @@ class OrionCircuitsController extends Controller
             return $circuit['cid'];
         });
 
-        return response()->json(['message' => "Circuito {$cid} desactivado. Su ficha ya no aparecerá en Incidentes de Orion; sus datos se conservan."]);
+        return response()->json(['message' => "Circuito {$cid} desactivado: ya no aparece en la lista principal ni en Incidentes de Orion. "
+            .'Sus datos se conservan en Inactivos.']);
+    }
+
+    public function reactivateCircuit(int $id)
+    {
+        $cid = $this->write(function () use ($id) {
+            $circuit = $this->find($this->circuitRows(), $id);
+            abort_if($circuit === null, 404, 'El circuito no existe.');
+            abort_if($circuit['vigente'], 409, "El circuito {$circuit['cid']} ya está vigente. Recarga la lista.");
+            $provider = $this->find($this->providerRows(), $circuit['proveedor_id']);
+            if (! $provider || ! $provider['vigente']) {
+                throw ValidationException::withMessages(['proveedor_id' => 'El proveedor del circuito está inactivo.']);
+            }
+            $source = $this->source();
+            $nodeRows = $this->nodeRows($source);
+            $links = array_values(array_filter($nodeRows, fn (array $link) => $link['circuito_id'] === $id && $link['vigente']));
+            if (! $links) {
+                throw ValidationException::withMessages(['node_id' => 'El circuito no tiene un nodo vigente de Orion.']);
+            }
+            $owners = $this->circuitRows();
+            foreach ($links as $link) {
+                foreach ($nodeRows as $other) {
+                    if ($other['node_id'] !== $link['node_id'] || $other['circuito_id'] === $id || ! $other['vigente']) continue;
+                    $owner = $this->find($owners, $other['circuito_id']);
+                    if ($owner && $owner['vigente']) {
+                        throw ValidationException::withMessages(['node_id' => "El NodeID {$link['node_id']} ya pertenece al circuito vigente CID {$owner['cid']}. Cambia primero el nodo de ese circuito."]);
+                    }
+                }
+            }
+            $this->affectOne('dbo.sp_ReactivarCircuitoOrion', ['IdCircuito' => $id, 'IdFuente' => $source],
+                "El circuito {$circuit['cid']} cambió mientras lo reactivabas. Recarga la lista.");
+            return $circuit['cid'];
+        });
+
+        return response()->json(['message' => "Circuito {$cid} reactivado. Volverá a mostrarse en Incidentes de Orion cuando su nodo tenga un incidente."]);
+    }
+
+    /**
+     * DELETE /{id}: deletes circuit {id} (active or inactive) and every NodeID association it has, in one transaction
+     * (045 sp_EliminarCircuitoOrion). Cannot be undone. The provider and its contacts are not touched.
+     */
+    public function deleteCircuit(int $id)
+    {
+        [$cid, $links] = $this->write(function () use ($id) {
+            $circuit = $this->find($this->circuitRows(), $id);
+            abort_if($circuit === null, 404, 'El circuito no existe o ya fue eliminado. Recarga la lista.');
+            $result = $this->database->callProcedureOne('dbo.sp_EliminarCircuitoOrion', ['IdCircuito' => $id]);
+            abort_if($result === null || ! array_key_exists('FilasAfectadas', $result), 500, 'El procedimiento no informó cuántas filas eliminó.');
+            abort_if((int) $result['FilasAfectadas'] !== 1, 409, "El circuito {$circuit['cid']} ya había sido eliminado. Recarga la lista.");
+            return [$circuit['cid'], (int) ($result['NodosEliminados'] ?? 0)];
+        });
+
+        $detail = $links === 1 ? 'su asociación de nodo' : ($links ? "sus {$links} asociaciones de nodo" : 'sin asociaciones de nodo');
+        return response()->json(['message' => "Circuito {$cid} eliminado permanentemente con {$detail}. El proveedor y sus contactos se conservan."]);
     }
 
     /** POST /contactos: a new contact (provider + name) with one or more phones and e-mails. */
@@ -320,7 +422,7 @@ class OrionCircuitsController extends Controller
     private function source(): int
     {
         try {
-            return SourceIdentity::id('orion');
+            return IdentidadFuente::id('orion');
         } catch (RuntimeException $e) {
             abort(503, $e->getMessage());
         }
@@ -370,7 +472,7 @@ class OrionCircuitsController extends Controller
     {
         $circuit = $this->find($this->circuitRows(), $id);
         abort_if($circuit === null, 404, 'El circuito no existe.');
-        abort_unless($circuit['vigente'], 409, "El circuito {$circuit['cid']} está inactivo; esta versión no permite editarlo ni reactivarlo.");
+        abort_unless($circuit['vigente'], 409, "El circuito {$circuit['cid']} está inactivo. Reactívalo antes de editarlo.");
         return $circuit;
     }
 

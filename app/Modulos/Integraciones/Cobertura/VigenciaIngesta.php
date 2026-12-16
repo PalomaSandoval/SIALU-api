@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Coverage;
+namespace App\Modulos\Integraciones\Cobertura;
 
 use Carbon\CarbonImmutable;
 
@@ -12,11 +12,11 @@ use Carbon\CarbonImmutable;
  * "Successful query" means evidence that the source was read: a COMPLETADO lot or
  * a cursor position that is only saved after its data was committed.
  *
- * With a history start (HistoryStart), attempts, successes and events before it are ignored:
+ * With a history start (InicioHistoria), attempts, successes and events before it are ignored:
  * until the first ingestion after it the stream is AUN_SIN_DATOS (not delayed), and delay is
  * measured only from that date.
  */
-final class IngestionFreshness
+final class VigenciaIngesta
 {
     public const SIN_LOTES = 'sin_lotes';
     public const ULTIMO_INTENTO_FALLIDO = 'ultimo_intento_fallido';
@@ -37,11 +37,11 @@ final class IngestionFreshness
         $success = $lastSuccess === null ? null : CarbonImmutable::parse($lastSuccess, 'UTC');
         $attemptAt = $lastAttempt === null ? null : CarbonImmutable::parse($lastAttempt['fecha'], 'UTC');
         $event = $lastEvent === null ? null : CarbonImmutable::parse($lastEvent, 'UTC');
-        if (HistoryStart::before($attemptAt, $start)) {
+        if (InicioHistoria::before($attemptAt, $start)) {
             [$lastAttempt, $attemptAt] = [null, null];
         }
-        $success = HistoryStart::before($success, $start) ? null : $success;
-        $event = HistoryStart::before($event, $start) ? null : $event;
+        $success = InicioHistoria::before($success, $start) ? null : $success;
+        $event = InicioHistoria::before($event, $start) ? null : $event;
         $empty = $start !== null && $lastAttempt === null && $success === null && $event === null;
 
         $failedLast = $lastAttempt !== null && $lastAttempt['estado'] === 'FALLIDO' && ($success === null || $attemptAt > $success);

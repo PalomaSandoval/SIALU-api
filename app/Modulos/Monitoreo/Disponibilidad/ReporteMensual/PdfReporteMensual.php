@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use Carbon\CarbonImmutable;
 use PhpOffice\PhpWord\Element\Table;
@@ -16,9 +16,9 @@ use Symfony\Component\Process\Process;
  * ${fecha} ${hora} ${marcaParcial} ${etiquetaNodos} ${NumeroNodos} ${NodosDisponibles} ${NodosSinDatos} ${periodo}
  * ${etiquetaDisponibilidad} ${disponibilidadGeneral} ${GRAFICAS} (paragraph removed unless charts are requested)
  * ${TABLA_REPORTE}. With an area, group or node scope only the rows of that scope are written and the figures above
- * the table are those of the scope's own summary row. Charts: MonthlyReportCharts.
+ * the table are those of the scope's own summary row. Charts: GraficasReporteMensual.
  */
-class MonthlyReportPdf
+class PdfReporteMensual
 {
     private const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -34,10 +34,10 @@ class MonthlyReportPdf
         return 'Estadisticas de los enlaces y nodos '.self::MONTHS[(int) $month - 1].' del '.$year.'.pdf';
     }
 
-    /** @param  bool  $charts  add the charts before the table (MonthlyReportCharts) */
-    public static function render(array $report, ?MonthlyReportScope $scope = null, bool $charts = false, string $tableMode = 'completa'): string
+    /** @param  bool  $charts  add the charts before the table (GraficasReporteMensual) */
+    public static function render(array $report, ?AlcanceReporteMensual $scope = null, bool $charts = false, string $tableMode = 'completa'): string
     {
-        $scope ??= MonthlyReportScope::general();
+        $scope ??= AlcanceReporteMensual::general();
         $templatePath = resource_path(self::TEMPLATE);
         if (! is_file($templatePath)) {
             throw new RuntimeException('No se encontró la plantilla de Word del reporte mensual.');
@@ -47,7 +47,7 @@ class MonthlyReportPdf
             throw new RuntimeException('No se pudo crear el directorio temporal del reporte.');
         }
         try {
-            $template = new MonthlyReportTemplate($templatePath);
+            $template = new PlantillaReporteMensual($templatePath);
             if ($tableMode === 'areas') {
                 $template->setHeaderTitle('REPORTE MENSUAL DE DISPONIBILIDAD POR ÁREAS.');
                 $template->removeNodeCountRows();
@@ -64,7 +64,7 @@ class MonthlyReportPdf
             $template->setValues($fields);
             if ($charts) {
                 // Every scope keeps the chart section separate from the table and its explanatory notes.
-                $template->replaceWithCharts('GRAFICAS', MonthlyReportCharts::build($report, $scope), true);
+                $template->replaceWithCharts('GRAFICAS', GraficasReporteMensual::build($report, $scope), true);
             } else {
                 $template->deleteParagraph('GRAFICAS');
             }
@@ -112,7 +112,7 @@ class MonthlyReportPdf
     }
 
     /** Restrict the PDF table to the rows shown by the current screen view. */
-    public static function tableReport(array $report, MonthlyReportScope $scope, string $tableMode = 'completa'): array
+    public static function tableReport(array $report, AlcanceReporteMensual $scope, string $tableMode = 'completa'): array
     {
         if (! in_array($tableMode, ['completa', 'areas', 'grupos'], true)
             || ($tableMode === 'areas' && $scope->type !== 'general')
@@ -132,7 +132,7 @@ class MonthlyReportPdf
     }
 
     /** Title shown below the month for each report view. */
-    public static function detailTitle(MonthlyReportScope $scope, string $tableMode = 'completa'): string
+    public static function detailTitle(AlcanceReporteMensual $scope, string $tableMode = 'completa'): string
     {
         $area = $scope->area['area'] ?? 'Sin área';
         $group = $scope->group['grupo'] ?? 'Sin grupo';
@@ -150,9 +150,9 @@ class MonthlyReportPdf
      * All values come from the stored report; this class does not recalculate availability. With a scope, the counts
      * and availability above the table are those of the scope (its area, group or node row), never the global ones.
      */
-    public static function fields(array $report, ?MonthlyReportScope $scope = null, string $tableMode = 'completa'): array
+    public static function fields(array $report, ?AlcanceReporteMensual $scope = null, string $tableMode = 'completa'): array
     {
-        $scope ??= MonthlyReportScope::general();
+        $scope ??= AlcanceReporteMensual::general();
         [$year, $month] = explode('-', $report['mes']);
         $calc = $report['calculo'];
         $general = $scope->subject() ?? ($report['resumen'][0] ?? null);
@@ -235,7 +235,7 @@ class MonthlyReportPdf
             }
             $values[] = self::tablePercent($summary['disponibilidad']);
             $fill = $isArea && $colorAreas
-                ? MonthlyReportCharts::areaColor($areaIndex, $summary['area'])
+                ? GraficasReporteMensual::areaColor($areaIndex, $summary['area'])
                 : ($isArea ? 'E3D0EF' : 'D9ECE6');
             $rows[] = ['node_id' => null, 'nivel' => $summary['nivel'], 'values' => $values, 'fill' => $fill, 'bold' => true];
             if ($isArea) {

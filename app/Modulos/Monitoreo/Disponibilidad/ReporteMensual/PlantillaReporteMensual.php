@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use PhpOffice\PhpWord\TemplateProcessor;
 
@@ -9,7 +9,7 @@ use PhpOffice\PhpWord\TemplateProcessor;
  * placeholder's whole paragraph (so no empty line is left) and inserting vector (SVG) charts. LibreOffice keeps an
  * SVG image as vector graphics when it converts the DOCX to PDF, so charts print sharply.
  */
-final class MonthlyReportTemplate extends TemplateProcessor
+final class PlantillaReporteMensual extends TemplateProcessor
 {
     private const EMU_PER_PT = 12700;
     private const REPORT_TITLE = 'REPORTE MENSUAL DE DISPONIBILIDAD DE INFRAESTRUCTURA TECNOLÓGICA.';

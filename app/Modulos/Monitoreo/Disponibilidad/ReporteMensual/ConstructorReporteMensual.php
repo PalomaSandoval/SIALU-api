@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
-use App\Services\Availability\AreaAvailabilityCalculator;
+use App\Modulos\Monitoreo\Disponibilidad\CalculadoraDisponibilidadArea;
 use InvalidArgumentException;
 
 /**
@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * - No records → null («s/d»), never 0 %. Values are rounded half up to three decimals only for presentation.
  * Arithmetic is decimal (bcmath) on the stored sums, so the same stored inputs always give the same digits.
  */
-final class MonthlyReportBuilder
+final class ConstructorReporteMensual
 {
     public const VERSION = 'disp-mensual-v2';
 
@@ -41,18 +41,18 @@ final class MonthlyReportBuilder
         $areaCounts = [];
         $groupCounts = [];
         foreach ($nodes as $node) {
-            [$areaKey, $areaLabel] = AreaAvailabilityCalculator::group($node['departamento']);
-            [$groupKey, $groupLabel] = AreaAvailabilityCalculator::group($node['ciudad']);
+            [$areaKey, $areaLabel] = CalculadoraDisponibilidadArea::group($node['departamento']);
+            [$groupKey, $groupLabel] = CalculadoraDisponibilidadArea::group($node['ciudad']);
             $areaCounts[$areaKey][(string) $areaLabel] = ($areaCounts[$areaKey][(string) $areaLabel] ?? 0) + 1;
             $groupCounts[$areaKey][$groupKey][(string) $groupLabel] = ($groupCounts[$areaKey][$groupKey][(string) $groupLabel] ?? 0) + 1;
         }
         $labels = [];
         foreach ($nodes as $node) {
-            [$areaKey] = AreaAvailabilityCalculator::group($node['departamento']);
-            [$groupKey] = AreaAvailabilityCalculator::group($node['ciudad']);
+            [$areaKey] = CalculadoraDisponibilidadArea::group($node['departamento']);
+            [$groupKey] = CalculadoraDisponibilidadArea::group($node['ciudad']);
             $labels[$node['node_id']] = [
-                'area' => AreaAvailabilityCalculator::label($areaCounts[$areaKey]),
-                'grupo' => AreaAvailabilityCalculator::label($groupCounts[$areaKey][$groupKey]),
+                'area' => CalculadoraDisponibilidadArea::label($areaCounts[$areaKey]),
+                'grupo' => CalculadoraDisponibilidadArea::label($groupCounts[$areaKey][$groupKey]),
             ];
         }
 
@@ -222,9 +222,9 @@ final class MonthlyReportBuilder
     /** Area, group, node name, NodeID; null labels last. */
     public static function compare(array $a, array $b): int
     {
-        return AreaAvailabilityCalculator::compareLabels($a['area'], $b['area'])
-            ?: AreaAvailabilityCalculator::compareLabels($a['grupo'], $b['grupo'])
-            ?: AreaAvailabilityCalculator::compareLabels($a['nombre'], $b['nombre'])
+        return CalculadoraDisponibilidadArea::compareLabels($a['area'], $b['area'])
+            ?: CalculadoraDisponibilidadArea::compareLabels($a['grupo'], $b['grupo'])
+            ?: CalculadoraDisponibilidadArea::compareLabels($a['nombre'], $b['nombre'])
             ?: $a['node_id'] <=> $b['node_id'];
     }
 }

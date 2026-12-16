@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Contracts\LdapGateway;
-use App\Services\AuthorizationService;
-use App\Services\LdapService;
-use App\Services\SessionManager;
+use App\Modulos\Autenticacion\AutorizacionService;
+use App\Modulos\Autenticacion\DirectorioLdap;
+use App\Modulos\Autenticacion\GestorSesion;
+use App\Modulos\Autenticacion\LdapService;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -15,10 +15,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(LdapGateway::class, LdapService::class);
-        $this->app->bind(\App\Contracts\Repositories\StagingRepositoryInterface::class, \App\Repositories\FileStagingRepository::class);
-        $this->app->scoped(SessionManager::class);
-        $this->app->scoped(AuthorizationService::class);
+        $this->app->bind(DirectorioLdap::class, LdapService::class);
+        $this->app->bind(\App\Modulos\Integraciones\Ingesta\AreaPreparacionRepository::class, \App\Modulos\Integraciones\Ingesta\AreaPreparacionArchivoRepository::class);
+        $this->app->scoped(GestorSesion::class);
+        $this->app->scoped(AutorizacionService::class);
     }
 
     /**
@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make('session')->extend('file', function ($app) {
-            return new \App\Support\PersistentFileSessionHandler($app['files'], config('session.files'), 0);
+            return new \App\Modulos\Autenticacion\ManejadorSesionArchivo($app['files'], config('session.files'), 0);
         });
         foreach (['application', 'error', 'security', 'ldap', 'database', 'audit'] as $channel) {
             config()->set('logging.channels.sialu_'.$channel, [

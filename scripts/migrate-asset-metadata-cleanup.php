@@ -10,7 +10,7 @@ if (! in_array('--check', $argv, true) && ! in_array('--apply', $argv, true)) {
 }
 
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
     $db = Illuminate\Support\Facades\DB::connection('sqlsrv');
     $db->getPdo()->setAttribute(PDO::SQLSRV_ATTR_QUERY_TIMEOUT, 180);
     $batches = preg_split('/^\s*GO\s*$/mi', file_get_contents(__DIR__.'/../database/migrations/039_metadatos_activos_y_retiro_columnas.sql'));

@@ -1,10 +1,10 @@
 <?php
-namespace App\Support;
+namespace App\Modulos\Autenticacion;
 
 use Illuminate\Session\FileSessionHandler;
 
 /** Sesiones válidas hasta el cierre manual o la pérdida de la cookie. */
-class PersistentFileSessionHandler extends FileSessionHandler
+class ManejadorSesionArchivo extends FileSessionHandler
 {
     public function read($sessionId): string|false
     {

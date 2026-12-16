@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -18,7 +18,7 @@ use RuntimeException;
  * recorded as FALLIDO attempts of the same process so readers can tell a failed query from a stale snapshot.
  * Never writes movdEventos or movdDisponibilidad.
  */
-class SqlServerOrionStatusRepository
+class EstadoNodosOrionRepository
 {
     public const PROCESS = 'orion-status-v1';
     public const SNAPSHOTS = 'dbo.movdInstantaneasEstadoOrion';
@@ -72,7 +72,7 @@ class SqlServerOrionStatusRepository
                 if ((int) $lock->result < 0) {
                     throw new RuntimeException('No se obtuvo el bloqueo de ingesta de estado de nodos.');
                 }
-                IngestionAttempts::assertActive($db, $attemptId);
+                IntentosIngesta::assertActive($db, $attemptId);
                 $locked = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->sharedLock()->first();
                 if (! $locked || ! $locked->Vigente || $locked->ZonaHoraria !== 'UTC') {
                     throw new RuntimeException('La fuente cambió o dejó de estar vigente.');
@@ -161,7 +161,7 @@ class SqlServerOrionStatusRepository
 
     protected function connection(): ConnectionInterface
     {
-        return DB::connection(IngestionDatabase::name());
+        return DB::connection(BaseDatosIngesta::name());
     }
 
     private function assertSource(ConnectionInterface $db, int $sourceId): void
@@ -170,7 +170,7 @@ class SqlServerOrionStatusRepository
             throw new RuntimeException('Se requiere la conexión SQL Server.');
         }
         $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
-        if ($sourceId !== SourceIdentity::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
+        if ($sourceId !== IdentidadFuente::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
             throw new RuntimeException('Fuente Orion inválida.');
         }
     }

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\Modulos\Autenticacion\Middleware;
 
-use App\Models\UserRole;
-use App\Services\AuthorizationService;
-use App\Services\SessionManager;
-use App\Support\Logger;
+use App\Modulos\Autenticacion\AutorizacionService;
+use App\Modulos\Autenticacion\GestorSesion;
+use App\Modulos\Autenticacion\Modelos\RolUsuario;
+use App\Modulos\Compartido\Bitacora;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -13,19 +13,19 @@ use Illuminate\Http\Request;
  * Consulta de información operativa (monitoreo, reportes, eventos).
  *
  * - ADMINISTRADOR: permitido.
- * - CONSULTA: solo GET/HEAD y solo con el permiso UserRole::READ_PERMISSION vigente.
+ * - LECTURA: solo GET/HEAD y solo con el permiso RolUsuario::READ_PERMISSION vigente.
  * - Cualquier otro rol: denegado.
  */
-class RequireReadAccess
+class RequiereLectura
 {
-    public function __construct(private SessionManager $session, private AuthorizationService $authorization) {}
+    public function __construct(private GestorSesion $session, private AutorizacionService $authorization) {}
 
     public function handle(Request $request, Closure $next)
     {
-        $role = UserRole::normalize((string) $this->session->userValue('TipoUsuario', ''));
+        $role = RolUsuario::normalize((string) $this->session->userValue('TipoUsuario', ''));
         $allowed = $this->session->authenticated() && match ($role) {
-            UserRole::ADMINISTRATOR => true,
-            UserRole::READ_ONLY => $request->isMethodSafe() && $this->hasReadPermission(),
+            RolUsuario::ADMINISTRATOR => true,
+            RolUsuario::READ_ONLY => $request->isMethodSafe() && $this->hasReadPermission(),
             default => false,
         };
         abort_unless($allowed, 403, 'No tiene autorización para acceder a este recurso.');
@@ -36,9 +36,9 @@ class RequireReadAccess
     private function hasReadPermission(): bool
     {
         try {
-            return $this->authorization->hasPermission(UserRole::READ_PERMISSION);
+            return $this->authorization->hasPermission(RolUsuario::READ_PERMISSION);
         } catch (\Throwable $exception) {
-            app(Logger::class)->security('Error al evaluar el permiso de consulta. Acceso denegado.', ['exception' => get_class($exception)], 'error');
+            app(Bitacora::class)->security('Error al evaluar el permiso de consulta. Acceso denegado.', ['exception' => get_class($exception)], 'error');
 
             return false;
         }

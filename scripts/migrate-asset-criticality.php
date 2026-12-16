@@ -30,20 +30,20 @@ function criticalitySnapshot($db): array {
 
 // Behaviour that must not change: severity catalogue and equivalences, event distribution, availability, event query.
 function behaviourSnapshot($db,$app): array {
-    $levels=$app->make(App\Http\Controllers\Catalogos\ReferenceCatalogController::class);
-    $events=$app->make(App\Http\Controllers\EventQueriesController::class);
+    $levels=$app->make(App\Modulos\Catalogos\Referencias\CatalogosReferenciaController::class);
+    $events=$app->make(App\Modulos\Consultas\Eventos\ConsultaEventosController::class);
     return [
         'severidad'=>$levels->index('severidad')->getData(true)['data'],
         'mapeo_severidad'=>array_map(fn($r)=>(array)$r,$db->select('SELECT IdMapeoSeveridad, IdFuente, ValorOrigen, IdSeveridad, Vigente FROM dbo.catdMapeoSeveridad ORDER BY IdMapeoSeveridad')),
         'eventos_por_severidad'=>array_map(fn($r)=>(array)$r,$db->select('SELECT IdFuente, IdSeveridad, COUNT(*) n FROM dbo.movdEventos GROUP BY IdFuente, IdSeveridad ORDER BY 1,2')),
         'disponibilidad'=>$db->table('dbo.movdDisponibilidad')->count(),
-        'consulta_eventos'=>$events->index(Illuminate\Http\Request::create('/','GET'),new App\Services\Catalogos\NetworkZoneDiscovery)->getData(true),
+        'consulta_eventos'=>$events->index(Illuminate\Http\Request::create('/','GET'),new App\Modulos\Consultas\Eventos\DescubrimientoZonasRed)->getData(true),
     ];
 }
 
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
-    $db=Illuminate\Support\Facades\DB::connection(App\Services\Ingestion\IngestionDatabase::name());
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
+    $db=Illuminate\Support\Facades\DB::connection(App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::name());
     $applied=$db->getSchemaBuilder()->hasTable('SialuSchemaChanges') && $db->table('dbo.SialuSchemaChanges')->where('Version',VERSION)->exists();
     echo 'Base: '.$db->selectOne('SELECT DB_NAME() AS name')->name.'; versión '.VERSION.': '.($applied?'aplicada':'pendiente').PHP_EOL;
     if ($applied) exit(0);
@@ -84,14 +84,14 @@ try {
         $db->select('SELECT TOP (5) * FROM dbo.vwEventosDetalle ORDER BY FechaEvento DESC, IdEvento DESC');
         $db->select("SELECT * FROM dbo.fnRedDeIP(0x0A000001)");
         $db->select('EXEC dbo.sp_catdRedesInstitucionales @Accion=4');
-        $source=App\Services\Ingestion\SourceIdentity::id('paloalto');
+        $source=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('paloalto');
         config(['sialu.paloalto.timezone'=>$db->table('dbo.catcFuentes')->where('IdFuente',$source)->value('ZonaHoraria')]);
-        $parser=new App\Integrations\PaloAlto\PaloAltoParser;
+        $parser=new App\Modulos\Integraciones\PaloAlto\AnalizadorPaloAlto;
         $raw=['serial'=>'MIGRATION-'.bin2hex(random_bytes(6)),'seqno'=>'1','type'=>'THREAT','subtype'=>'vulnerability','severity'=>'HIGH','time_generated'=>'2026-10-25T12:00:00Z','src'=>'192.0.2.10','dst'=>'198.51.100.10','vsys'=>'vsys1','from'=>'inside','to'=>'outside','sessionid'=>'1'];
         $db->beginTransaction();
         try {
             $event=$parser->parse($raw);
-            $result=(new App\Repositories\SqlServerPaloAltoRepository)->persist($source,[$event],(string)Illuminate\Support\Str::uuid(),'2026-10-25T12:01:00Z');
+            $result=(new App\Modulos\Integraciones\PaloAlto\EventosPaloAltoRepository)->persist($source,[$event],(string)Illuminate\Support\Str::uuid(),'2026-10-25T12:01:00Z');
             $saved=$db->table('dbo.movdEventos')->where('IdFuente',$source)->where('IdOrigenExterno',$event['external_id'])->first();
             $mapped=$db->table('dbo.catdMapeoSeveridad')->where('IdFuente',$source)->where('ValorOrigen','high')->where('Vigente',1)->value('IdSeveridad');
             if ($result['stored']!==1 || !$saved || (int)$saved->IdSeveridad!==(int)$mapped || property_exists($saved,'IdCriticidad')) throw new RuntimeException('La ingesta Palo Alto no funciona tras la migración.');

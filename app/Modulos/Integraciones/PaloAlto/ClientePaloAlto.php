@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Integrations\PaloAlto;
+namespace App\Modulos\Integraciones\PaloAlto;
 
 use RuntimeException;
 use SimpleXMLElement;
 
-class PaloAltoClient
+class ClientePaloAlto
 {
     private string $host;
 

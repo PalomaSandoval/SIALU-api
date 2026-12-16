@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modulos\Integraciones\Orion;
 
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ use RuntimeException;
  * collide with Orion.Events EventIDs, and an alert and a DOWN event stay separate records.
  * Allowed transitions: insert, ACTIVA -> RESUELTA, and filling missing trigger/reset details. Anything else is a conflict.
  */
-class SqlServerOrionAlertRepository
+class AlertasOrionRepository
 {
     public const PROCESS = 'orion-alert-v1';
     public const TABLE = 'dbo.movdAlertasOrion';
@@ -133,7 +133,7 @@ class SqlServerOrionAlertRepository
 
     protected function connection(): ConnectionInterface
     {
-        return DB::connection(IngestionDatabase::name());
+        return DB::connection(BaseDatosIngesta::name());
     }
 
     private function attempt(int $sourceId, int $received, string $rawBatchId, callable $work): array
@@ -143,7 +143,7 @@ class SqlServerOrionAlertRepository
             throw new RuntimeException('Se requiere la conexión SQL Server.');
         }
         $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->where('Vigente', 1)->first();
-        if ($sourceId !== SourceIdentity::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
+        if ($sourceId !== IdentidadFuente::id('orion') || ! $source || $source->ZonaHoraria !== 'UTC') {
             throw new RuntimeException('Fuente Orion inválida.');
         }
         if (! Str::isUuid($rawBatchId)) {
@@ -164,7 +164,7 @@ class SqlServerOrionAlertRepository
                 if ((int) $lock->result < 0) {
                     throw new RuntimeException('No se obtuvo el bloqueo de ingesta de alertas.');
                 }
-                IngestionAttempts::assertActive($db, $attemptId);
+                IntentosIngesta::assertActive($db, $attemptId);
                 $locked = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->sharedLock()->first();
                 if (! $locked || ! $locked->Vigente || $locked->ZonaHoraria !== 'UTC') {
                     throw new RuntimeException('La fuente cambió o dejó de estar vigente.');

@@ -4,7 +4,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app=require __DIR__.'/../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 try {
-    App\Services\Ingestion\IngestionDatabase::verifyConfiguredConnection();
+    App\Modulos\Integraciones\Ingesta\BaseDatosIngesta::verifyConfiguredConnection();
     $db=Illuminate\Support\Facades\DB::connection('sqlsrv');
     // The original catalogue baseline is installed in SQL Server. This runner only applies later upgrades.
     if (!$db->getSchemaBuilder()->hasTable('SialuSchemaChanges') ||

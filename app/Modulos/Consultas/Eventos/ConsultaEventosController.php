@@ -1,20 +1,20 @@
 <?php
-namespace App\Http\Controllers;
+namespace App\Modulos\Consultas\Eventos;
 
-use App\Services\Catalogos\NetworkZoneDiscovery;
-use App\Services\ThreatSeverity;
+use App\Http\Controllers\Controller;
+use App\Modulos\Monitoreo\Amenazas\SeveridadAmenazas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class EventQueriesController extends Controller
+class ConsultaEventosController extends Controller
 {
-    public function index(Request $request, NetworkZoneDiscovery $discovery)
+    public function index(Request $request, DescubrimientoZonasRed $discovery)
     {
         $data = $request->validate([
             'fuente_id' => ['sometimes', 'required', 'integer', 'min:1'], 'serial' => ['sometimes', 'required', 'string', 'max:100'],
             'vsys' => ['sometimes','required','string','max:100'],
             'zona' => ['sometimes', 'required', 'string', 'max:100'], 'tipo' => ['sometimes', 'required', 'in:THREAT,TRAFFIC'],
-            'severidad' => ['sometimes', 'required', 'in:'.implode(',', ThreatSeverity::keys())], 'page' => ['sometimes', 'integer', 'min:1'],
+            'severidad' => ['sometimes', 'required', 'in:'.implode(',', SeveridadAmenazas::keys())], 'page' => ['sometimes', 'integer', 'min:1'],
             'subtipo' => ['sometimes', 'nullable', 'string', 'max:200'], 'amenaza' => ['sometimes', 'required', 'string', 'max:310'],
             'ip' => ['nullable', 'ip'], 'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('desde') ? ['after_or_equal:desde'] : []),
@@ -25,10 +25,10 @@ class EventQueriesController extends Controller
             if (isset($data[$key])) $q->where($column, $data[$key]);
         }
         if (isset($data['tipo'])) $q->where('v.TipoEventoOrigen', $data['tipo']);
-        if (isset($data['severidad'])) ThreatSeverity::filter($q, $data['severidad']);
+        if (isset($data['severidad'])) SeveridadAmenazas::filter($q, $data['severidad']);
         // An empty subtipo (stored as null) selects events without a subtype, as the threat view lists them.
-        if (array_key_exists('subtipo', $data)) ThreatSeverity::filterSubtype($q, $data['subtipo']);
-        if (isset($data['amenaza']) && !ThreatSeverity::filterThreat(ThreatSeverity::joinThreat($q), $data['amenaza'])) {
+        if (array_key_exists('subtipo', $data)) SeveridadAmenazas::filterSubtype($q, $data['subtipo']);
+        if (isset($data['amenaza']) && !SeveridadAmenazas::filterThreat(SeveridadAmenazas::joinThreat($q), $data['amenaza'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['amenaza' => 'El identificador de amenaza no es válido.']);
         }
         if (isset($data['zona'])) $q->where(fn ($query) => $query->where('v.ZonaOrigen', $data['zona'])->orWhere('v.ZonaDestino', $data['zona']));

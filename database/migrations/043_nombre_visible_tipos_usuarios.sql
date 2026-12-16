@@ -1,7 +1,7 @@
 -- Ejecutar mediante scripts/migrate-role-display-name.php en una transaccion (--check / --apply).
 --
 -- Agrega catcTiposUsuarios.NombreVisible: el nombre que ve la gente, editable.
--- Descripcion sigue siendo la clave tecnica (ADMINISTRADOR, CONSULTA) que usan la autenticacion
+-- Descripcion sigue siendo la clave tecnica (ADMINISTRADOR, LECTURA) que usan la autenticacion
 -- (sp_catcUsuarios accion 7), los middleware de rol y la autorizacion; desde esta version ya no se
 -- modifica despues del alta: la accion 3 solo cambia NombreVisible.
 SET XACT_ABORT ON;

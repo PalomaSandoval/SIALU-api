@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Repositories;
+namespace App\Modulos\Autenticacion;
 
-use App\Models\ApplicationUser;
-use App\Support\Config;
-use App\Support\Database;
-use App\Support\Logger;
+use App\Modulos\Autenticacion\Modelos\UsuarioAplicacion;
+use App\Modulos\Compartido\BaseDatos;
+use App\Modulos\Compartido\Bitacora;
+use App\Modulos\Compartido\Configuracion;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -20,16 +20,16 @@ use Throwable;
  */
 final class UsuarioRepository
 {
-    private Database $database;
+    private BaseDatos $database;
 
-    private Config $config;
+    private Configuracion $config;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     public function __construct(
-        Database $database,
-        Config $config,
-        Logger $logger
+        BaseDatos $database,
+        Configuracion $config,
+        Bitacora $logger
     ) {
         $this->database = $database;
         $this->config = $config;
@@ -41,7 +41,7 @@ final class UsuarioRepository
      */
     public function findByUid(
         string $uid
-    ): ?ApplicationUser {
+    ): ?UsuarioAplicacion {
         $uid = $this->validateUid($uid);
 
         $procedure = (string) $this->config->getRequired(
@@ -127,7 +127,7 @@ final class UsuarioRepository
      */
     public function findAuthorizedByUid(
         string $uid
-    ): ?ApplicationUser {
+    ): ?UsuarioAplicacion {
         $user = $this->findByUid($uid);
 
         if ($user === null) {
@@ -169,13 +169,13 @@ final class UsuarioRepository
     }
 
     /**
-     * Convierte una fila SQL Server en ApplicationUser.
+     * Convierte una fila SQL Server en UsuarioAplicacion.
      *
      * @param  array<string, mixed>  $row
      */
     private function mapUser(
         array $row
-    ): ApplicationUser {
+    ): UsuarioAplicacion {
         $normalized = [];
 
         foreach ($row as $key => $value) {
@@ -205,7 +205,7 @@ final class UsuarioRepository
             }
         }
 
-        return new ApplicationUser(
+        return new UsuarioAplicacion(
             $this->toPositiveInteger(
                 $normalized['idusuario'],
                 'IdUsuario'

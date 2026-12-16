@@ -1,12 +1,12 @@
 <?php
-namespace App\Http\Controllers\Catalogos;
+namespace App\Modulos\Catalogos\Activos;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class NetworkIdentityController extends Controller
+final class IdentidadesRedController extends Controller
 {
     private const DEFINITIONS=[
         'identificadores-activo'=>['table'=>'catdActivoIdentificadorFuente','id'=>'IdActivoIdentificador','fields'=>['activo_id'=>'IdActivo','fuente_id'=>'IdFuente','tipo'=>'TipoIdentificador','valor'=>'ValorIdentificador','inicio'=>'FechaInicio','fin'=>'FechaFin']],

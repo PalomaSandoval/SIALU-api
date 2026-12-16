@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Services;
+namespace App\Modulos\Autenticacion;
 
-use App\Models\AuthenticatedUser;
+use App\Modulos\Autenticacion\Modelos\UsuarioAutenticado;
 use Illuminate\Http\Request;
 use RuntimeException;
 
-class SessionManager
+class GestorSesion
 {
     public function __construct(private Request $request) {}
 
-    public function authenticate(AuthenticatedUser $user, int $sessionRecordId): void
+    public function authenticate(UsuarioAutenticado $user, int $sessionRecordId): void
     {
         if ($sessionRecordId < 1) {
             throw new RuntimeException('El identificador de sesión no es válido.');

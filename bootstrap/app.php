@@ -1,11 +1,11 @@
 <?php
 
-use App\Exceptions\AuthenticationException;
-use App\Http\Middleware\AuthenticateSession;
-use App\Http\Middleware\RequirePermission;
-use App\Http\Middleware\RequireReadAccess;
-use App\Http\Middleware\RequireRole;
-use App\Http\Middleware\SecurityHeaders;
+use App\Modulos\Autenticacion\AutenticacionException;
+use App\Modulos\Autenticacion\Middleware\AutenticarSesion;
+use App\Modulos\Autenticacion\Middleware\RequiereLectura;
+use App\Modulos\Autenticacion\Middleware\RequierePermiso;
+use App\Modulos\Autenticacion\Middleware\RequiereRol;
+use App\Modulos\Compartido\EncabezadosSeguridad;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,24 +20,33 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Comandos propios: cada módulo de app/Modulos guarda los suyos en su carpeta Comandos.
+    ->withCommands([
+        __DIR__.'/../app/Modulos/Compartido/Comandos',
+        __DIR__.'/../app/Modulos/Integraciones/Ingesta/Comandos',
+        __DIR__.'/../app/Modulos/Integraciones/Orion/Comandos',
+        __DIR__.'/../app/Modulos/Monitoreo/Disponibilidad/Comandos',
+        __DIR__.'/../app/Modulos/Monitoreo/Disponibilidad/ReporteMensual/Comandos',
+        __DIR__.'/../app/Modulos/CorreosCircuitos/Comandos',
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'sialu.auth' => AuthenticateSession::class,
-            'sialu.role' => RequireRole::class,
-            'sialu.permission' => RequirePermission::class,
-            'sialu.read' => RequireReadAccess::class,
+            'sialu.auth' => AutenticarSesion::class,
+            'sialu.role' => RequiereRol::class,
+            'sialu.permission' => RequierePermiso::class,
+            'sialu.read' => RequiereLectura::class,
         ]);
-        $middleware->append(SecurityHeaders::class);
+        $middleware->append(EncabezadosSeguridad::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $exception): bool {
             return $request->is('api', 'api/*') || $request->expectsJson();
         });
-        $exceptions->render(function (AuthenticationException $exception, Request $request) {
+        $exceptions->render(function (AutenticacionException $exception, Request $request) {
             if ($request->is('api/*')) {
                 $status = match ($exception->reason()) {
-                    AuthenticationException::SERVICE_UNAVAILABLE => 503,
-                    AuthenticationException::INVALID_CREDENTIALS => 401,
+                    AutenticacionException::SERVICE_UNAVAILABLE => 503,
+                    AutenticacionException::INVALID_CREDENTIALS => 401,
                     default => 403,
                 };
 

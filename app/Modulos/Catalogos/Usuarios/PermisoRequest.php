@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Modulos\Catalogos\Usuarios;
 
 use Illuminate\Foundation\Http\FormRequest;
 

@@ -1,24 +1,24 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Modulos\Integraciones\Orion\Comandos;
 
-use App\Integrations\Orion\OrionClient;
-use App\Services\Ingestion\IngestionDatabase;
-use App\Services\Ingestion\SourceIdentity;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
+use App\Modulos\Integraciones\Orion\ClienteOrion;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-final class BackfillOrionEventMessages extends Command
+final class CompletarMensajesEventosOrionCommand extends Command
 {
     protected $signature = 'sialu:orion-event-messages {--persist : Guarda los mensajes faltantes}';
     protected $description = 'Completa la descripción histórica de eventos Orion DOWN/UP';
 
-    public function handle(OrionClient $orion): int
+    public function handle(ClienteOrion $orion): int
     {
         try {
-            IngestionDatabase::verifyConfiguredConnection();
-            $source = SourceIdentity::id('orion');
+            BaseDatosIngesta::verifyConfiguredConnection();
+            $source = IdentidadFuente::id('orion');
             $db = DB::connection('sqlsrv');
             $events = $db->table('dbo.movdEventos')->where('IdFuente', $source)->whereNull('Descripcion')
                 ->get(['IdEvento', 'IdOrigenExterno']);

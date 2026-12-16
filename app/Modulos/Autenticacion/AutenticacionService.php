@@ -2,16 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Services;
+namespace App\Modulos\Autenticacion;
 
-use App\Contracts\LdapGateway;
-use App\Exceptions\AuthenticationException;
-use App\Models\ApplicationUser;
-use App\Models\AuthenticatedUser;
-use App\Models\DatabaseSession;
-use App\Repositories\SesionRepository;
-use App\Repositories\UsuarioRepository;
-use App\Support\Logger;
+use App\Modulos\Autenticacion\Modelos\SesionBaseDatos;
+use App\Modulos\Autenticacion\Modelos\UsuarioAplicacion;
+use App\Modulos\Autenticacion\Modelos\UsuarioAutenticado;
+use App\Modulos\Compartido\Bitacora;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use RuntimeException;
@@ -34,27 +30,27 @@ use Throwable;
  *
  * No realiza consultas LDAP ni SQL directamente.
  */
-final class AuthenticationService
+final class AutenticacionService
 {
-    private LdapGateway $ldap;
+    private DirectorioLdap $ldap;
 
     private UsuarioRepository $usuarios;
 
     private SesionRepository $sesiones;
 
-    private SessionManager $session;
+    private GestorSesion $session;
 
     private Request $request;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     public function __construct(
-        LdapGateway $ldap,
+        DirectorioLdap $ldap,
         UsuarioRepository $usuarios,
         SesionRepository $sesiones,
-        SessionManager $session,
+        GestorSesion $session,
         Request $request,
-        Logger $logger
+        Bitacora $logger
     ) {
         $this->ldap = $ldap;
         $this->usuarios = $usuarios;
@@ -67,16 +63,16 @@ final class AuthenticationService
     /**
      * Autentica completamente al usuario.
      *
-     * @throws AuthenticationException
+     * @throws AutenticacionException
      */
     public function login(
         string $uid,
         string $password
-    ): AuthenticatedUser {
+    ): UsuarioAutenticado {
         $uid = $this->normalizeUid($uid);
 
         if ($password === '') {
-            throw AuthenticationException::invalidCredentials();
+            throw AutenticacionException::invalidCredentials();
         }
 
         $this->logger->security(
@@ -101,7 +97,7 @@ final class AuthenticationService
                 ]
             );
 
-            throw AuthenticationException::invalidUser();
+            throw AutenticacionException::invalidUser();
         }
 
         /*
@@ -138,7 +134,7 @@ final class AuthenticationService
                 ]
             );
 
-            throw AuthenticationException::invalidUser();
+            throw AutenticacionException::invalidUser();
         }
 
         /*
@@ -198,7 +194,7 @@ final class AuthenticationService
              * ACTIVA huérfanas.
              */
             if (
-                $databaseSession instanceof DatabaseSession
+                $databaseSession instanceof SesionBaseDatos
                 && $databaseSession->activa()
             ) {
                 try {
@@ -231,7 +227,7 @@ final class AuthenticationService
                 'error'
             );
 
-            throw AuthenticationException::unavailable(
+            throw AutenticacionException::unavailable(
                 $exception
             );
         }
@@ -365,7 +361,7 @@ final class AuthenticationService
 
     /**
      * Autentica en OpenLDAP y transforma errores internos en
-     * AuthenticationException.
+     * AutenticacionException.
      *
      * @return array<string, mixed>
      */
@@ -381,7 +377,7 @@ final class AuthenticationService
 
         } catch (InvalidArgumentException $exception) {
 
-            throw AuthenticationException::invalidCredentials(
+            throw AutenticacionException::invalidCredentials(
                 $exception
             );
 
@@ -397,7 +393,7 @@ final class AuthenticationService
                     'usuario o contraseña incorrectos'
                 ) !== false
             ) {
-                throw AuthenticationException::invalidCredentials(
+                throw AutenticacionException::invalidCredentials(
                     $exception
                 );
             }
@@ -408,7 +404,7 @@ final class AuthenticationService
                     'bloqueada'
                 ) !== false
             ) {
-                throw AuthenticationException::ldapLocked(
+                throw AutenticacionException::ldapLocked(
                     $exception
                 );
             }
@@ -419,7 +415,7 @@ final class AuthenticationService
                     'grupo autorizado'
                 ) !== false
             ) {
-                throw AuthenticationException::unauthorizedGroup(
+                throw AutenticacionException::unauthorizedGroup(
                     $exception
                 );
             }
@@ -434,7 +430,7 @@ final class AuthenticationService
                 'error'
             );
 
-            throw AuthenticationException::unavailable(
+            throw AutenticacionException::unavailable(
                 $exception
             );
         }
@@ -445,7 +441,7 @@ final class AuthenticationService
      */
     private function findApplicationUser(
         string $uid
-    ): ApplicationUser {
+    ): UsuarioAplicacion {
         try {
             $user = $this->usuarios->findByUid(
                 $uid
@@ -460,12 +456,12 @@ final class AuthenticationService
                     ]
                 );
 
-                throw AuthenticationException::invalidUser();
+                throw AutenticacionException::invalidUser();
             }
 
             return $user;
 
-        } catch (AuthenticationException $exception) {
+        } catch (AutenticacionException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
 
@@ -479,7 +475,7 @@ final class AuthenticationService
                 'error'
             );
 
-            throw AuthenticationException::unavailable(
+            throw AutenticacionException::unavailable(
                 $exception
             );
         }
@@ -489,7 +485,7 @@ final class AuthenticationService
      * Valida las reglas de autorización de SGUU.
      */
     private function validateApplicationUser(
-        ApplicationUser $user,
+        UsuarioAplicacion $user,
         string $uid
     ): void {
         if (! $user->vigente()) {
@@ -501,7 +497,7 @@ final class AuthenticationService
                 ]
             );
 
-            throw AuthenticationException::invalidUser();
+            throw AutenticacionException::invalidUser();
         }
 
         if ($user->bloqueado()) {
@@ -513,7 +509,7 @@ final class AuthenticationService
                 ]
             );
 
-            throw AuthenticationException::invalidUser();
+            throw AutenticacionException::invalidUser();
         }
 
         if (! $user->tipoUsuarioVigente()) {
@@ -527,7 +523,7 @@ final class AuthenticationService
                 ]
             );
 
-            throw AuthenticationException::invalidUser();
+            throw AutenticacionException::invalidUser();
         }
     }
 
@@ -537,10 +533,10 @@ final class AuthenticationService
      * @param  array<string, mixed>  $ldapUser
      */
     private function buildAuthenticatedUser(
-        ApplicationUser $applicationUser,
+        UsuarioAplicacion $applicationUser,
         array $ldapUser
-    ): AuthenticatedUser {
-        return new AuthenticatedUser(
+    ): UsuarioAutenticado {
+        return new UsuarioAutenticado(
             $applicationUser->idUsuario(),
 
             $applicationUser->idTipoUsuario(),
@@ -584,11 +580,11 @@ final class AuthenticationService
         );
 
         if ($uid === '') {
-            throw AuthenticationException::invalidCredentials();
+            throw AutenticacionException::invalidCredentials();
         }
 
         if (strlen($uid) > 40) {
-            throw AuthenticationException::invalidCredentials();
+            throw AutenticacionException::invalidCredentials();
         }
 
         if (
@@ -597,7 +593,7 @@ final class AuthenticationService
                 $uid
             ) !== 1
         ) {
-            throw AuthenticationException::invalidCredentials();
+            throw AutenticacionException::invalidCredentials();
         }
 
         return $uid;

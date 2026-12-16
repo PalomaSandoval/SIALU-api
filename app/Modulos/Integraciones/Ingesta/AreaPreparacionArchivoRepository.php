@@ -1,13 +1,12 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modulos\Integraciones\Ingesta;
 
-use App\Contracts\Repositories\StagingRepositoryInterface;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-class FileStagingRepository implements StagingRepositoryInterface
+class AreaPreparacionArchivoRepository implements AreaPreparacionRepository
 {
     public function store(int $sourceId, string $logType, array $rawEvents): string
     {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Integrations\Orion;
+namespace App\Modulos\Integraciones\Orion;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -11,12 +11,12 @@ use InvalidArgumentException;
  * type 0 matches AlertActive.TriggeredDateTime; type 1 belongs only to alerts no longer in AlertActive.
  * Other types (action executions and failures) do not change alert state and are not read.
  */
-class OrionAlertSource
+class FuenteAlertasOrion
 {
     public const ACTIVE_LIMIT = 5000;
 
     public function __construct(
-        private OrionClient $client
+        private ClienteOrion $client
     ) {}
 
     /** Oldest AlertHistory row still retained by Orion (UTC), or null when the history is empty. */

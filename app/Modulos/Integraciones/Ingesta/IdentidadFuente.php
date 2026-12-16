@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services\Ingestion;
+namespace App\Modulos\Integraciones\Ingesta;
 
 use RuntimeException;
 
-final class SourceIdentity
+final class IdentidadFuente
 {
     public static function id(string $adapter): int
     {

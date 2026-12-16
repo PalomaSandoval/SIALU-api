@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modulos\Integraciones\PaloAlto;
 
-use App\Integrations\PaloAlto\PaloAltoParser;
-use App\Services\Ingestion\IngestionAttempts;
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
+use App\Modulos\Integraciones\Ingesta\IntentosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -13,11 +12,11 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
-class SqlServerPaloAltoRepository
+class EventosPaloAltoRepository
 {
     protected function connection(): ConnectionInterface
     {
-        return DB::connection(IngestionDatabase::name());
+        return DB::connection(BaseDatosIngesta::name());
     }
 
     public function persist(int $sourceId, array $events, string $rawId, string $collectedAt): array
@@ -41,9 +40,9 @@ class SqlServerPaloAltoRepository
                 if ((int) $lock->result < 0) {
                     throw new RuntimeException('No se obtuvo bloqueo de ingesta.');
                 }
-                IngestionAttempts::assertActive($db, $attempt);
+                IntentosIngesta::assertActive($db, $attempt);
                 $source = $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->sharedLock()->first();
-                if (! $source || ! $source->Vigente || $sourceId !== \App\Services\Ingestion\SourceIdentity::id('paloalto')) {
+                if (! $source || ! $source->Vigente || $sourceId !== \App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('paloalto')) {
                     throw new RuntimeException('Fuente Palo Alto inválida.');
                 }
                 $stored = $duplicates = 0;
@@ -66,7 +65,7 @@ class SqlServerPaloAltoRepository
                         if ($oldExtraHash === null && $old->IdStgEvento !== null) {
                             $payload = $db->table('dbo.movdstgEventos')->where('IdStgEvento', $old->IdStgEvento)->value('Payload');
                             if ($payload !== null) {
-                                $oldExtraHash = (new PaloAltoParser)->parse(json_decode($payload, true, 512, JSON_THROW_ON_ERROR))['enrichment_fingerprint'];
+                                $oldExtraHash = (new AnalizadorPaloAlto)->parse(json_decode($payload, true, 512, JSON_THROW_ON_ERROR))['enrichment_fingerprint'];
                             }
                         }
                         if ($oldExtraHash !== null && $oldExtraHash !== $event['enrichment_fingerprint']) {
@@ -95,7 +94,7 @@ class SqlServerPaloAltoRepository
                         }
                         $severity = $this->mapped($db, $sourceId, 'catdMapeoSeveridad', 'catcSeveridad', 'IdSeveridad', $event['severity']);
                     }
-                    if ($event['action'] !== null) app(\App\Services\Catalogos\TrafficActionDiscovery::class)->register($db, $sourceId, $event['action']);
+                    if ($event['action'] !== null) app(\App\Modulos\Catalogos\EquivalenciasAcciones\RegistroAccionesTrafico::class)->register($db, $sourceId, $event['action']);
                     $action = $event['action'] === null ? null : $this->mapped($db, $sourceId, 'catdMapeoAccion', 'catcAcciones', 'IdAccion', $event['action']);
                     $stamp = now('UTC')->format('Y-m-d H:i:s.v');
                     $received = CarbonImmutable::parse($collectedAt)->utc()->format('Y-m-d H:i:s.v');

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Modulos\Monitoreo\Amenazas;
 
 use Illuminate\Database\Query\Builder;
 
@@ -9,7 +9,7 @@ use Illuminate\Database\Query\Builder;
  * so a chart count and the filtered list it links to always agree.
  * Buckets follow catcSeveridad.Nivel; any other level (Desconocida, No Aplica) or none is "sin_clasificar".
  */
-final class ThreatSeverity
+final class SeveridadAmenazas
 {
     public const UNCLASSIFIED = 'sin_clasificar';
 
@@ -74,7 +74,7 @@ final class ThreatSeverity
         return $subtype === null ? $query->whereNull($alias.'.Subtipo') : $query->where($alias.'.Subtipo', $subtype);
     }
 
-    /** Filters a query over NetworkZoneDiscovery::events() aliased as $alias. */
+    /** Filters a query over DescubrimientoZonasRed::events() aliased as $alias. */
     public static function filter(Builder $query, string $key, string $alias = 'v'): Builder
     {
         $column = $alias.'.NivelSeveridad';

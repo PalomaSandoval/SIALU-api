@@ -1,23 +1,23 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
  * The single report of one month, read only from stored calculations (never from Orion). The source of every
- * percentage is Orion.ResponseTime (see MonthlyReportBuilder); the calculation behind the report is chosen by
- * MonthlyCalculationRepository::current():
+ * percentage is Orion.ResponseTime (see ConstructorReporteMensual); the calculation behind the report is chosen by
+ * CalculoMensualRepository::current():
  *
  * estado_mes:
  * - cerrado: a calculation of the whole calendar month;
  * - provisional: only a calculation up to a cut inside the month (always the case for the current month);
  * - sin_calculo: no completed calculation yet (`solicitud` says whether one is pending or in progress).
  */
-class MonthlyReportService
+class ReporteMensualService
 {
-    public function __construct(private MonthlyCalculationRepository $repository) {}
+    public function __construct(private CalculoMensualRepository $repository) {}
 
     public static function startAt(): string
     {
@@ -34,18 +34,18 @@ class MonthlyReportService
 
     public function currentMonth(?CarbonImmutable $now = null): string
     {
-        return MonthlyPeriod::currentMonth($now ?? CarbonImmutable::now('UTC'), $this->offsetMinutes());
+        return PeriodoMensual::currentMonth($now ?? CarbonImmutable::now('UTC'), $this->offsetMinutes());
     }
 
     /** @throws InvalidArgumentException outside first month … current month */
     public function assertAvailable(string $month, ?CarbonImmutable $now = null): string
     {
-        MonthlyPeriod::assertMonth($month);
+        PeriodoMensual::assertMonth($month);
         if ($month > $this->currentMonth($now)) {
             throw new InvalidArgumentException('El mes todavía no comienza.');
         }
-        if ($month < MonthlyPeriod::firstMonth()) {
-            throw new InvalidArgumentException('El reporte está disponible desde '.MonthlyPeriod::firstMonth().'.');
+        if ($month < PeriodoMensual::firstMonth()) {
+            throw new InvalidArgumentException('El reporte está disponible desde '.PeriodoMensual::firstMonth().'.');
         }
 
         return $month;
@@ -55,10 +55,10 @@ class MonthlyReportService
     public function months(?CarbonImmutable $now = null): array
     {
         $current = $this->currentMonth($now);
-        $months = MonthlyPeriod::range(MonthlyPeriod::firstMonth(), $current);
+        $months = PeriodoMensual::range(PeriodoMensual::firstMonth(), $current);
         $byMonth = $this->repository->currentByMonth($months);
 
-        return ['primer_mes' => MonthlyPeriod::firstMonth(), 'mes_actual' => $current, 'meses' => array_map(fn ($m) => [
+        return ['primer_mes' => PeriodoMensual::firstMonth(), 'mes_actual' => $current, 'meses' => array_map(fn ($m) => [
             'mes' => $m,
             'estado_mes' => ! isset($byMonth[$m]) ? 'sin_calculo' : ((bool) $byMonth[$m]->Provisional ? 'provisional' : 'cerrado'),
             'calculo' => isset($byMonth[$m]) ? (int) $byMonth[$m]->IdCalculo : null,
@@ -80,11 +80,11 @@ class MonthlyReportService
         $last = $this->repository->lastFinished($month);
 
         return [
-            'mes' => $month, 'dias_mes' => MonthlyPeriod::daysInMonth($month), 'mes_en_curso' => $month === $this->currentMonth($now),
-            'version' => MonthlyReportBuilder::VERSION, 'fuente' => MonthlyReportBuilder::SOURCE,
-            'solicitud' => $request === null ? null : ['estado' => strtolower($request->Estado), 'solicitada' => MonthlyCalculationRepository::iso($request->FechaSolicitud)],
+            'mes' => $month, 'dias_mes' => PeriodoMensual::daysInMonth($month), 'mes_en_curso' => $month === $this->currentMonth($now),
+            'version' => ConstructorReporteMensual::VERSION, 'fuente' => ConstructorReporteMensual::SOURCE,
+            'solicitud' => $request === null ? null : ['estado' => strtolower($request->Estado), 'solicitada' => CalculoMensualRepository::iso($request->FechaSolicitud)],
             'ultimo_fallo' => $last !== null && $last->Estado === 'FALLIDA'
-                ? ['fin' => MonthlyCalculationRepository::iso($last->FechaFin), 'motivo' => $last->MensajeError] : null,
+                ? ['fin' => CalculoMensualRepository::iso($last->FechaFin), 'motivo' => $last->MensajeError] : null,
         ];
     }
 
@@ -101,7 +101,7 @@ class MonthlyReportService
         $provisional = (bool) $c->Provisional;
         $localCut = CarbonImmutable::parse($c->LocalCorte, 'UTC');
         $days = [];
-        for ($day = 1; $day <= MonthlyPeriod::daysInMonth($month); $day++) {
+        for ($day = 1; $day <= PeriodoMensual::daysInMonth($month); $day++) {
             $start = CarbonImmutable::parse(sprintf('%s-%02d 00:00:00', $month, $day), 'UTC');
             $days[] = ['dia' => $day, 'estado' => match (true) {
                 $start->addDay()->lte($localCut) => 'completo',
@@ -116,14 +116,14 @@ class MonthlyReportService
             'estado_mes' => $provisional ? 'provisional' : 'cerrado', 'provisional' => $provisional,
             'calculo' => [
                 'id' => $id, 'origen' => $c->Origen, 'estado' => $c->Estado, 'version' => $c->VersionCalculo,
-                'inicio' => MonthlyCalculationRepository::iso($c->FechaInicio), 'fin' => MonthlyCalculationRepository::iso($c->FechaFin),
+                'inicio' => CalculoMensualRepository::iso($c->FechaInicio), 'fin' => CalculoMensualRepository::iso($c->FechaFin),
                 // Limits in Orion local time [desde, hasta) and the UTC instants used to filter ObservationTimestamp.
                 'periodo' => [
                     'local_desde' => $local($c->LocalInicio), 'local_hasta' => $local($c->LocalCorte), 'local_fin_mes' => $local($c->LocalFin),
-                    'utc_desde' => MonthlyCalculationRepository::iso($c->UtcInicio), 'utc_hasta' => MonthlyCalculationRepository::iso($c->UtcCorte),
-                    'utc_fin_mes' => MonthlyCalculationRepository::iso($c->UtcFin),
+                    'utc_desde' => CalculoMensualRepository::iso($c->UtcInicio), 'utc_hasta' => CalculoMensualRepository::iso($c->UtcCorte),
+                    'utc_fin_mes' => CalculoMensualRepository::iso($c->UtcFin),
                 ],
-                'reloj_orion' => ['utc' => MonthlyCalculationRepository::iso($c->RelojOrionUtc), 'local' => $local($c->RelojOrionLocal)],
+                'reloj_orion' => ['utc' => CalculoMensualRepository::iso($c->RelojOrionUtc), 'local' => $local($c->RelojOrionLocal)],
                 'conteos' => ['total' => (int) $c->TotalNodos, 'con_datos' => (int) $c->NodosConDatos, 'sin_datos' => (int) $c->NodosSinDatos],
                 'registros' => (int) $c->Registros,
                 'advertencias' => $c->Advertencias === null ? [] : json_decode($c->Advertencias, true),

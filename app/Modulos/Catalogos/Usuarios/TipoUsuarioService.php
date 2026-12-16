@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Catalogos;
+namespace App\Modulos\Catalogos\Usuarios;
 
-use App\Models\Catalogos\TipoUsuario;
-use App\Repositories\Catalogos\TipoUsuarioRepository;
-use App\Support\Logger;
+use App\Modulos\Catalogos\Usuarios\Modelos\TipoUsuario;
+use App\Modulos\Compartido\Bitacora;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -17,11 +16,11 @@ final class TipoUsuarioService
 
     private TipoUsuarioRepository $repository;
 
-    private Logger $logger;
+    private Bitacora $logger;
 
     public function __construct(
         TipoUsuarioRepository $repository,
-        Logger $logger
+        Bitacora $logger
     ) {
         $this->repository = $repository;
         $this->logger = $logger;

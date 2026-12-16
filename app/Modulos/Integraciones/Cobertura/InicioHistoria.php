@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Coverage;
+namespace App\Modulos\Integraciones\Cobertura;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -12,7 +12,7 @@ use Throwable;
  * so nothing is shown or warned about data that was deleted on purpose.
  * Accepts YYYY-MM-DD (00:00 UTC) or an ISO 8601 date-time; without an offset it is UTC. Unset = no limit.
  */
-final class HistoryStart
+final class InicioHistoria
 {
     public static function get(): ?CarbonImmutable
     {

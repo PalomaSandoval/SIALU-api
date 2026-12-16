@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Services\Availability;
+namespace App\Modulos\Monitoreo\Disponibilidad;
 
-use App\Services\Ingestion\IngestionDatabase;
+use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Read-only report; the period is [since, until), in UTC. */
-class OrionAvailabilityReport
+class ReporteDisponibilidadOrion
 {
     public function forPeriod(int $sourceId, CarbonImmutable $since, CarbonImmutable $until, ?int $assetId = null): array
     {
@@ -17,8 +17,8 @@ class OrionAvailabilityReport
         if ($sourceId < 1 || $since >= $until || $until > CarbonImmutable::now('UTC') || ($assetId !== null && $assetId < 1)) {
             throw new InvalidArgumentException('Fuente, activo o periodo inválido.');
         }
-        $db = DB::connection(IngestionDatabase::name());
-        if ($sourceId !== \App\Services\Ingestion\SourceIdentity::id('orion') || ! $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->exists()) {
+        $db = DB::connection(BaseDatosIngesta::name());
+        if ($sourceId !== \App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion') || ! $db->table('dbo.catcFuentes')->where('IdFuente', $sourceId)->exists()) {
             throw new InvalidArgumentException('La fuente no corresponde a Orion.');
         }
         $rows = $db->table('dbo.movdDisponibilidad as d')->join('dbo.catdActivos as a', 'a.IdActivo', '=', 'd.IdActivo')

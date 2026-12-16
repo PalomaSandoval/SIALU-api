@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\Ingestion;
+namespace App\Modulos\Integraciones\Ingesta;
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-class IngestionCursor
+class CursorIngesta
 {
     public function run(int $source, string $stream, callable $work): mixed
     {

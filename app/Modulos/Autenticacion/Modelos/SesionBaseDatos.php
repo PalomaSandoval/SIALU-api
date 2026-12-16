@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Modulos\Autenticacion\Modelos;
 
 use InvalidArgumentException;
 
 /**
  * Representa un registro de movcSesiones.
  */
-final class DatabaseSession
+final class SesionBaseDatos
 {
     private int $idSesion;
 
@@ -49,7 +49,7 @@ final class DatabaseSession
             );
         }
 
-        $estatusSesion = SessionStatus::normalize(
+        $estatusSesion = EstadoSesion::normalize(
             $estatusSesion
         );
 
@@ -116,18 +116,18 @@ final class DatabaseSession
     public function activa(): bool
     {
         return $this->estatusSesion
-            === SessionStatus::ACTIVE;
+            === EstadoSesion::ACTIVE;
     }
 
     public function cerrada(): bool
     {
         return $this->estatusSesion
-            === SessionStatus::CLOSED;
+            === EstadoSesion::CLOSED;
     }
 
     public function expirada(): bool
     {
         return $this->estatusSesion
-            === SessionStatus::EXPIRED;
+            === EstadoSesion::EXPIRED;
     }
 }

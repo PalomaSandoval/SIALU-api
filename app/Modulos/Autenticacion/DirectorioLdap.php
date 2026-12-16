@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Modulos\Autenticacion;
 
-interface LdapGateway
+interface DirectorioLdap
 {
     public function authenticate(string $uid, string $password): array;
 

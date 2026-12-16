@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Availability\Monthly;
+namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use InvalidArgumentException;
 
@@ -16,7 +16,7 @@ use InvalidArgumentException;
  *   area and its label, since two areas may have groups with the same name.
  * - nodo: NodeID; it must belong to the given area and group.
  */
-final class MonthlyReportScope
+final class AlcanceReporteMensual
 {
     public const TYPES = ['general', 'area', 'grupo', 'nodo'];
 

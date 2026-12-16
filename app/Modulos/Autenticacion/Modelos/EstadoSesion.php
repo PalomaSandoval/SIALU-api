@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Modulos\Autenticacion\Modelos;
 
 use InvalidArgumentException;
 
 /**
  * Estados de movcSesiones utilizados por la aplicación.
  */
-final class SessionStatus
+final class EstadoSesion
 {
     public const ACTIVE = 'ACTIVA';
 
