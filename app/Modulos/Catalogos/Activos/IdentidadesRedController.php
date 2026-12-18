@@ -12,6 +12,7 @@ final class IdentidadesRedController extends Controller
         'identificadores-activo'=>['table'=>'catdActivoIdentificadorFuente','id'=>'IdActivoIdentificador','fields'=>['activo_id'=>'IdActivo','fuente_id'=>'IdFuente','tipo'=>'TipoIdentificador','valor'=>'ValorIdentificador','inicio'=>'FechaInicio','fin'=>'FechaFin']],
         'asignaciones-ip'=>['table'=>'catdActivoIP','id'=>'IdActivoIP','fields'=>['activo_id'=>'IdActivo','ip'=>'DireccionIP','inicio'=>'FechaInicio','fin'=>'FechaFin']],
     ];
+    private function stored(mixed $date): ?string { return $date===null?null:\Carbon\CarbonImmutable::parse($date,'UTC')->format('Y-m-d H:i:s.v'); }
     private function definition(string $identity): array { abort_unless(isset(self::DEFINITIONS[$identity]),404); return self::DEFINITIONS[$identity]; }
     private function present(string $identity, object $row): array {
         $def=$this->definition($identity); $result=['id'=>(int)$row->{$def['id']},'vigente'=>isset($row->Vigente)?(bool)$row->Vigente:true];
@@ -45,7 +46,10 @@ final class IdentidadesRedController extends Controller
                 if (!$related || (!$related->Vigente && (int)($old->$column??0)!==(int)$data[$field])) throw ValidationException::withMessages([$field=>'Selecciona un registro vigente.']);
             }
             if($identity==='identificadores-activo') {
-                foreach(['FechaInicio'=>'inicio','FechaFin'=>'fin'] as $column=>$field)$values[$column]=empty($data[$field])?null:\Carbon\CarbonImmutable::parse($data[$field],'UTC')->utc()->format('Y-m-d H:i:s.v');
+                // Update: an omitted inicio/fin keeps the stored date (it never reopens a closed interval); an explicit
+                // null or "" clears it.
+                foreach(['FechaInicio'=>'inicio','FechaFin'=>'fin'] as $column=>$field)$values[$column]=$old&&!array_key_exists($field,$data)?$this->stored($old->$column):(empty($data[$field])?null:\Carbon\CarbonImmutable::parse($data[$field],'UTC')->utc()->format('Y-m-d H:i:s.v'));
+                if($values['FechaInicio']!==null&&$values['FechaFin']!==null&&$values['FechaFin']<=$values['FechaInicio'])throw ValidationException::withMessages(['fin'=>'La fecha final debe ser posterior a la inicial.']);
                 if($old) foreach(['IdActivo','IdFuente','TipoIdentificador','ValorIdentificador'] as $column)if((string)$old->$column!==(string)$values[$column])abort(409,'Cierra el intervalo y crea otra asociación para cambiar la identidad.');
                 $q=$db->table('dbo.catdActivoIdentificadorFuente')->where('IdFuente',$values['IdFuente'])->where('TipoIdentificador',$values['TipoIdentificador'])->where('ValorIdentificador',$values['ValorIdentificador']);
                 if($id!==null)$q->where('IdActivoIdentificador','<>',$id);
@@ -59,7 +63,7 @@ final class IdentidadesRedController extends Controller
                 $hex=bin2hex(inet_pton($data['ip']));
                 $values['IPBin']=DB::raw("CONVERT(varbinary(16),'".$hex."',2)");
                 $values['FechaInicio']=\Carbon\CarbonImmutable::parse($data['inicio'],'UTC')->utc()->format('Y-m-d H:i:s.v');
-                $values['FechaFin']=empty($data['fin'])?null:\Carbon\CarbonImmutable::parse($data['fin'],'UTC')->utc()->format('Y-m-d H:i:s.v');
+                $values['FechaFin']=$old&&!array_key_exists('fin',$data)?$this->stored($old->FechaFin):(empty($data['fin'])?null:\Carbon\CarbonImmutable::parse($data['fin'],'UTC')->utc()->format('Y-m-d H:i:s.v'));
                 // Existing historical identity is immutable; only close an interval or assign a previously unknown context.
                 if ($old && ((int)$old->IdActivo!==(int)$data['activo_id'] || inet_pton($old->DireccionIP)!==inet_pton($data['ip']) || \Carbon\CarbonImmutable::parse($old->FechaInicio,'UTC')->format('Y-m-d H:i:s.v')!==$values['FechaInicio'] || ($old->FechaFin!==null&&\Carbon\CarbonImmutable::parse($old->FechaFin,'UTC')->format('Y-m-d H:i:s.v')!==$values['FechaFin']))) abort(409,'La identidad histórica no se sobrescribe. Cierra el intervalo y crea una nueva asignación.');
                 $overlap=$db->table('dbo.catdActivoIP')->whereRaw('IPBin=CONVERT(varbinary(16),?,2)',[$hex]);

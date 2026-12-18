@@ -8,6 +8,7 @@ use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -41,7 +42,9 @@ class CoberturaIngestaController extends Controller
             $evidence = EvidenciaFlujos::fromConfig(DB::connection(BaseDatosIngesta::name()));
             $historyStart = InicioHistoria::get();
         } catch (InvalidArgumentException $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            Log::error('No fue posible consultar la cobertura de ingesta.', ['exception' => $e]);
+
+            return response()->json(['message' => 'No fue posible consultar la cobertura de ingesta.'], 500);
         }
         // Days before the history start are not part of SIALU's history (CoberturaIngesta::days skips them).
         $shownFrom = $historyStart === null ? $from : $from->max($historyStart->startOfDay());

@@ -24,9 +24,6 @@ class GestorSesion
             'session_record_id' => $sessionRecordId,
             'started_at' => time(),
             'last_activity' => time(),
-            'regenerated_at' => time(),
-            'ip' => $this->request->ip(),
-            'user_agent' => $this->request->userAgent(),
         ]);
     }
 
@@ -89,13 +86,7 @@ class GestorSesion
         if (! $this->authenticated()) {
             return;
         }
-        $session = $this->request->session();
-        $session->put('auth.last_activity', time());
-        $interval = (int) config('sialu.regenerate_interval', 300);
-        if ($interval > 0 && time() - (int) $session->get('auth.regenerated_at', 0) >= $interval) {
-            $session->migrate(true);
-            $session->put('auth.regenerated_at', time());
-        }
+        $this->request->session()->put('auth.last_activity', time());
     }
 
     public function destroy(): void

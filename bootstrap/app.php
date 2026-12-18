@@ -9,10 +9,15 @@ use App\Modulos\Compartido\EncabezadosSeguridad;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+// Traces must never carry argument values (passwords, tokens, IMAP commands), whatever php.ini says.
+// #[\SensitiveParameter] on the credential parameters is the second layer.
+ini_set('zend.exception_ignore_args', '1');
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -39,6 +44,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(EncabezadosSeguridad::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A rejected login (wrong password, unknown or blocked user, missing group) is a normal outcome, already
+        // recorded without secrets by Bitacora; reporting it would only add a stack trace of the login call chain.
+        // Infrastructure failures (SERVICE_UNAVAILABLE) are still reported.
+        $exceptions->dontReportWhen(fn (Throwable $e) => $e instanceof AutenticacionException
+            && $e->reason() !== AutenticacionException::SERVICE_UNAVAILABLE);
         $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $exception): bool {
             return $request->is('api', 'api/*') || $request->expectsJson();
         });
@@ -61,7 +71,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['message' => $exception->getMessage() ?: 'Solicitud no válida.'], $exception->getStatusCode(), $exception->getHeaders());
             }
         });
+        // HttpResponseException (a RuntimeException) carries a response already built, e.g. a 429 from a named rate
+        // limiter: it must not become a generic 503.
         $exceptions->render(function (RuntimeException $exception, Request $request) {
+            if ($exception instanceof HttpResponseException) {
+                return $exception->getResponse();
+            }
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'No fue posible completar la operación. Intente nuevamente.'], 503);
             }

@@ -56,7 +56,7 @@ final class ClienteImap
         $this->capabilities = [];
     }
 
-    public function authenticate(string $username, string $password): void
+    public function authenticate(string $username, #[\SensitiveParameter] string $password): void
     {
         if ($this->has('LOGINDISABLED') && ! $this->has('AUTH=PLAIN')) {
             throw new ExcepcionImap('El servidor IMAP no admite inicio de sesión sin TLS.');
@@ -213,7 +213,7 @@ final class ClienteImap
      *
      * @return array{status:string,text:string,untagged:list<array{line:string,literals:list<string>}>}
      */
-    private function command(string $command, ?string $label = null, ?string $continuation = null): array
+    private function command(#[\SensitiveParameter] string $command, ?string $label = null, #[\SensitiveParameter] ?string $continuation = null): array
     {
         $tag = 'S'.str_pad((string) ++$this->tag, 4, '0', STR_PAD_LEFT);
         $label ??= strtok($command, ' ');
@@ -260,7 +260,7 @@ final class ClienteImap
         return array_values(array_map('strtoupper', preg_split('/\s+/', trim($text), -1, PREG_SPLIT_NO_EMPTY)));
     }
 
-    private function quote(string $value): string
+    private function quote(#[\SensitiveParameter] string $value): string
     {
         if (preg_match('/[\r\n\x00]/', $value) || ! mb_check_encoding($value, 'ASCII')) {
             throw new ExcepcionImap('Valor no apto para LOGIN; el servidor debe admitir AUTH=PLAIN.');

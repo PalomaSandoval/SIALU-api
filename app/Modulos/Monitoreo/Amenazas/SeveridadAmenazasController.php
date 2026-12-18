@@ -3,6 +3,7 @@
 namespace App\Modulos\Monitoreo\Amenazas;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Consultas\Eventos\ConsultaEventosController;
 use App\Modulos\Consultas\Eventos\DescubrimientoZonasRed;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -144,9 +145,10 @@ class SeveridadAmenazasController extends Controller
     {
         $data = $request->validate([
             'periodo' => ['sometimes', 'required', 'in:'.implode(',', [...array_keys(self::DAYS), 'custom'])],
-            'desde' => ['exclude_unless:periodo,custom', 'required', 'date_format:Y-m-d'],
-            'hasta' => ['exclude_unless:periodo,custom', 'required', 'date_format:Y-m-d', 'after_or_equal:desde'],
-        ]);
+            // Same day bounds as /consultas/eventos: extreme dates are rejected before SQL Server is queried.
+            'desde' => ['exclude_unless:periodo,custom', 'required', ...ConsultaEventosController::dayRules()],
+            'hasta' => ['exclude_unless:periodo,custom', 'required', ...ConsultaEventosController::dayRules(), 'after_or_equal:desde'],
+        ], ConsultaEventosController::dayMessages());
         $period = $data['periodo'] ?? 'today';
         $today = CarbonImmutable::now('UTC')->startOfDay();
         if ($period === 'custom') {

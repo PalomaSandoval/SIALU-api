@@ -58,7 +58,7 @@ final class CanalImapSocket implements CanalImap
         return $data;
     }
 
-    public function write(string $data): void
+    public function write(#[\SensitiveParameter] string $data): void
     {
         $written = 0;
         while ($written < strlen($data)) {

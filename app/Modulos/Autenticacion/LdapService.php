@@ -64,7 +64,7 @@ final class LdapService implements DirectorioLdap
      */
     public function authenticate(
         string $uid,
-        string $password
+        #[\SensitiveParameter] string $password
     ): array {
         $uid = $this->validateUid($uid);
         $this->validatePassword($password);
@@ -451,7 +451,7 @@ final class LdapService implements DirectorioLdap
     private function bind(
         $connection,
         string $dn,
-        string $password
+        #[\SensitiveParameter] string $password
     ): bool {
         $dn = trim($dn);
 
@@ -1020,7 +1020,7 @@ final class LdapService implements DirectorioLdap
     /**
      * Valida la contraseña recibida.
      */
-    private function validatePassword(string $password): void
+    private function validatePassword(#[\SensitiveParameter] string $password): void
     {
         if ($password === '') {
             throw new InvalidArgumentException(

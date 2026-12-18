@@ -3,6 +3,7 @@
 namespace App\Modulos\Catalogos\Usuarios;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Autenticacion\Modelos\RolUsuario;
 
 class PermisoController extends Controller
 {
@@ -23,9 +24,15 @@ class PermisoController extends Controller
         return response()->json(['data' => $this->find($id)->toArray()]);
     }
 
+    /** Permission keys the code checks by name: renaming them would silently remove that access for every role. */
+    public const CODE_KEYS = [RolUsuario::READ_PERMISSION, 'USUARIO_LDAP_CONSULTAR'];
+
     public function update(PermisoRequest $request, int $id)
     {
-        $this->find($id);
+        $item = $this->find($id);
+        $normalize = fn (string $key) => mb_strtoupper(trim($key), 'UTF-8');
+        abort_if(in_array($normalize($item->clave()), self::CODE_KEYS, true) && $normalize((string) $request->validated('clave')) !== $normalize($item->clave()),
+            409, 'La clave de este permiso la usa SIALU y no se puede modificar.');
 
         return response()->json(['data' => $this->service->update($id, $request->validated('clave'), $request->validated('descripcion'))->toArray()]);
     }

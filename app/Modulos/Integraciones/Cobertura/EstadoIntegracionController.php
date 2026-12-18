@@ -7,6 +7,7 @@ use App\Modulos\Integraciones\Ingesta\BaseDatosIngesta;
 use App\Modulos\Integraciones\Ingesta\IdentidadFuente;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -29,7 +30,9 @@ class EstadoIntegracionController extends Controller
         try {
             $historyStart = InicioHistoria::get();
         } catch (InvalidArgumentException $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            Log::error('No fue posible consultar el estado de la integración.', ['exception' => $e]);
+
+            return response()->json(['message' => 'No fue posible consultar el estado de la integración.'], 500);
         }
         $db = DB::connection(BaseDatosIngesta::name());
         $source = $db->table('dbo.catcFuentes')->where('IdFuente', $id)->first(['Nombre', 'Vigente']);

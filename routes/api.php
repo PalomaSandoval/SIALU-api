@@ -27,7 +27,8 @@ Route::prefix('v1')->group(function (): void {
             // Consulta (solo lectura): ADMINISTRADOR, o LECTURA con el permiso USUARIO_LECTURA vigente.
             // Aquí solo van rutas GET; cualquier escritura o administración pertenece al grupo de ADMINISTRADOR.
             Route::middleware('sialu.read')->group(function (): void {
-                Route::get('/monitoreo/disponibilidad/nodos/orion', [\App\Modulos\Monitoreo\Disponibilidad\NodosOrionController::class, 'index'])->name('monitoreo.disponibilidad.nodos.orion');
+                // throttle:sialu-consultas (AppServiceProvider): consultas costosas, límite por usuario (la API atiende de una en una).
+                Route::get('/monitoreo/disponibilidad/nodos/orion', [\App\Modulos\Monitoreo\Disponibilidad\NodosOrionController::class, 'index'])->name('monitoreo.disponibilidad.nodos.orion')->middleware('throttle:sialu-consultas');
                 // Reporte mensual (Orion.ResponseTime): un reporte por mes leído de cálculos guardados. Los cálculos los
                 // solicita y ejecuta el programador (o `sialu:orion-monthly-capture`), no la API.
                 Route::prefix('/monitoreo/disponibilidad/reporte-mensual')->name('monitoreo.disponibilidad.mensual.')->group(function (): void {
@@ -35,12 +36,12 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/meses/{mes}', [\App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\ReporteMensualController::class, 'month'])->name('mes');
                     Route::get('/meses/{mes}/pdf', [\App\Modulos\Monitoreo\Disponibilidad\ReporteMensual\ReporteMensualController::class, 'pdf'])->name('mes.pdf');
                 });
-                Route::get('/monitoreo/amenazas/severidad', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'show'])->name('monitoreo.amenazas.severidad');
-                Route::get('/monitoreo/amenazas/detalle', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'threats'])->name('monitoreo.amenazas.detalle');
-                Route::get('/monitoreo/amenazas/ficha', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'profile'])->name('monitoreo.amenazas.ficha');
+                Route::get('/monitoreo/amenazas/severidad', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'show'])->name('monitoreo.amenazas.severidad')->middleware('throttle:sialu-consultas');
+                Route::get('/monitoreo/amenazas/detalle', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'threats'])->name('monitoreo.amenazas.detalle')->middleware('throttle:sialu-consultas');
+                Route::get('/monitoreo/amenazas/ficha', [\App\Modulos\Monitoreo\Amenazas\SeveridadAmenazasController::class, 'profile'])->name('monitoreo.amenazas.ficha')->middleware('throttle:sialu-consultas');
                 Route::get('/fuentes-navegacion', [\App\Modulos\Catalogos\Fuentes\FuenteController::class, 'navigation'])->name('fuentes.navigation');
                 Route::get('/catalogos/fuentes/{id}/icono', [\App\Modulos\Catalogos\Fuentes\FuenteController::class, 'showIcon'])->whereNumber('id')->name('catalogos.fuentes.icono.show');
-                Route::get('/consultas/eventos', [\App\Modulos\Consultas\Eventos\ConsultaEventosController::class, 'index'])->name('consultas.eventos');
+                Route::get('/consultas/eventos', [\App\Modulos\Consultas\Eventos\ConsultaEventosController::class, 'index'])->name('consultas.eventos')->middleware('throttle:sialu-consultas');
             });
 
             Route::get('/integraciones/{adapter}/estado', [\App\Modulos\Integraciones\Cobertura\EstadoIntegracionController::class, 'show'])->middleware('sialu.role:ADMINISTRADOR');

@@ -105,7 +105,6 @@ return [
         ],
         'late_margin_minutes' => (int) env('INGESTION_LATE_MARGIN_MINUTES', 60),
     ],
-    'regenerate_interval' => (int) env('SESSION_REGENERATE_INTERVAL', 300),
     'procedures' => [
         'find_user' => env('DB_SP_FIND_USER', 'dbo.sp_catcUsuarios'),
         'sessions' => env('DB_SP_SESSIONS', 'dbo.sp_movcSesiones'),

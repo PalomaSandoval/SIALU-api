@@ -47,7 +47,9 @@ class CampusController extends Controller
                     throw ValidationException::withMessages(['nombre' => 'Ya existe un campus con ese nombre.']);
                 }
             }
-            $parameters = ['Nombre' => trim($data['nombre']), 'Descripcion' => trim($data['descripcion'] ?? '') ?: null];
+            // Update: an omitted descripcion keeps the stored one; null or "" clears it.
+            $descripcion = $current !== null && ! array_key_exists('descripcion', $data) ? $current['descripcion'] : ($data['descripcion'] ?? '');
+            $parameters = ['Nombre' => trim($data['nombre']), 'Descripcion' => trim($descripcion) ?: null];
             if ($id !== null) $parameters['IdCampus'] = $id;
             else $parameters['Vigente'] = (int) $data['vigente'];
             $saved = $this->call($id === null ? 1 : 3, $parameters)[0] ?? [];

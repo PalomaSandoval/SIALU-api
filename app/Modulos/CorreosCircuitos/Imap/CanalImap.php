@@ -11,7 +11,7 @@ interface CanalImap
     /** Exactamente $bytes bytes (literal IMAP). */
     public function read(int $bytes): string;
 
-    public function write(string $data): void;
+    public function write(#[\SensitiveParameter] string $data): void;
 
     public function enableTls(): void;
 

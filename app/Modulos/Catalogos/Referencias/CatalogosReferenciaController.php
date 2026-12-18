@@ -82,11 +82,18 @@ class CatalogosReferenciaController extends Controller
         if (($definition['manual_id'] ?? false) && $id === null) $rules['id'] = ['required','integer','min:0','max:255'];
         $data = $request->validate($rules);
         $result = DB::connection('sqlsrv')->transaction(function () use ($data, $reference, $id, $definition) {
+            if ($reference === 'usuarios' && $id !== null) app(GuardiaAdministradores::class)->lock();
             $current = $id === null ? null : $this->raw($reference, $id);
             $parameters = [];
             foreach ($definition['fields'] as $field => $spec) {
                 if ($reference === 'severidad' && $field === 'nivel') {
                     $parameters['Nivel'] = (int) $current['Nivel'];
+                    continue;
+                }
+                // Update: an omitted field keeps its stored value; an explicit null or "" (null after
+                // ConvertEmptyStringsToNull) clears an optional field.
+                if ($current !== null && ! array_key_exists($field, $data)) {
+                    $parameters[$spec['column']] = $current[$spec['column']] ?? null;
                     continue;
                 }
                 $value = $data[$field] ?? null;
@@ -112,6 +119,10 @@ class CatalogosReferenciaController extends Controller
             }
             if ($reference === 'usuarios') {
                 $this->validateUserRelations($parameters, $current);
+                // Changing the role of an active administrator must leave another administrator.
+                if ($current && (int) $current['IdTipoUsuario'] !== (int) $parameters['IdTipoUsuario'] && app(GuardiaAdministradores::class)->isActiveAdministrator($current)) {
+                    app(GuardiaAdministradores::class)->assertAnotherAdministrator((int) $current['IdUsuario']);
+                }
                 // Preserve access history; never clear it through the catalog form.
                 foreach (['Intentos','Bloqueado','Fecha_Alta','UltimoAcceso','UltimaIP','UltimoHost'] as $column) {
                     $parameters[$column] = $current[$column] ?? match ($column) {
@@ -148,7 +159,11 @@ class CatalogosReferenciaController extends Controller
     {
         if ($reference === 'severidad') abort(405, 'Los niveles de severidad no se pueden activar ni desactivar.');
         $result = DB::connection('sqlsrv')->transaction(function () use ($reference, $id, $active) {
-            $this->raw($reference, $id);
+            if ($reference === 'usuarios' && ! $active) app(GuardiaAdministradores::class)->lock();
+            $current = $this->raw($reference, $id);
+            if ($reference === 'usuarios' && ! $active && app(GuardiaAdministradores::class)->isActiveAdministrator($current)) {
+                app(GuardiaAdministradores::class)->assertAnotherAdministrator($id);
+            }
             if (!$active) app(\App\Modulos\Catalogos\Referencias\DependenciasCatalogo::class)->assertCanDeactivate($reference, $id);
             if (!$active) app(\App\Modulos\Catalogos\Ubicaciones\DependenciasUbicacion::class)->assertCanDeactivate($reference, $id);
             $this->call($reference, $active ? 6 : 2, [$this->definition($reference)['id'] => $id]);

@@ -67,7 +67,7 @@ final class AutenticacionService
      */
     public function login(
         string $uid,
-        string $password
+        #[\SensitiveParameter] string $password
     ): UsuarioAutenticado {
         $uid = $this->normalizeUid($uid);
 
@@ -102,7 +102,28 @@ final class AutenticacionService
 
         /*
          * ---------------------------------------------------------
-         * 1. AUTENTICACIÓN OPENLDAP
+         * 1. VALIDACIÓN DE USUARIO EN SIALU (antes de contactar LDAP)
+         * ---------------------------------------------------------
+         *
+         * Solo un usuario SIALU vigente, no bloqueado y con tipo vigente
+         * llega a OpenLDAP. Así SIALU no valida contraseñas de cuentas
+         * del directorio que no lo usan (oráculo por tiempo de respuesta)
+         * ni suma fallos de ppolicy a esas cuentas. Ambas comprobaciones
+         * siguen siendo obligatorias.
+         */
+
+        $applicationUser = $this->findApplicationUser(
+            $uid
+        );
+
+        $this->validateApplicationUser(
+            $applicationUser,
+            $uid
+        );
+
+        /*
+         * ---------------------------------------------------------
+         * 2. AUTENTICACIÓN OPENLDAP
          * ---------------------------------------------------------
          */
 
@@ -136,21 +157,6 @@ final class AutenticacionService
 
             throw AutenticacionException::invalidUser();
         }
-
-        /*
-         * ---------------------------------------------------------
-         * 2. VALIDACIÓN DE USUARIO EN SIALU
-         * ---------------------------------------------------------
-         */
-
-        $applicationUser = $this->findApplicationUser(
-            $uid
-        );
-
-        $this->validateApplicationUser(
-            $applicationUser,
-            $uid
-        );
 
         /*
          * ---------------------------------------------------------
@@ -423,7 +429,7 @@ final class AutenticacionService
      */
     private function authenticateLdap(
         string $uid,
-        string $password
+        #[\SensitiveParameter] string $password
     ): array {
         try {
             return $this->ldap->authenticate(
