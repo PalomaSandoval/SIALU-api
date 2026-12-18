@@ -4,7 +4,7 @@ namespace App\Modulos\CorreosCircuitos;
 
 use Carbon\CarbonImmutable;
 
-/** Asunto y cuerpo (texto plano) de los avisos. El identificador [SIALU INC-nnnnnn] permite asociar respuestas. */
+/** Asunto y cuerpo (texto plano) de los avisos. */
 final class CompositorMensajes
 {
     public function __construct(private ConfiguracionCorreos $config) {}
@@ -14,24 +14,17 @@ final class CompositorMensajes
         return 'INC-'.str_pad((string) $incidentId, 6, '0', STR_PAD_LEFT);
     }
 
-    /** Número de incidente que aparece en un asunto como "[SIALU INC-000123]", o null. */
-    public static function incidentFromSubject(?string $subject): ?int
-    {
-        return ($subject !== null && preg_match('/\[\s*SIALU\s+INC-(\d{1,18})\s*\]/i', $subject, $m)) ? (int) $m[1] : null;
-    }
-
     /**
      * @param array{id:int,node_id:int,provider:string,down:string,up:?string,circuits:list<array{cid:string,enlace:string,switch:string,capacidad:?int}>} $incident
      * @return array{subject:string,body:string}
      */
     public function compose(array $incident, string $type): array
     {
-        $token = self::token($incident['id']);
         $cids = implode(', ', array_map(fn ($c) => $c['cid'], $incident['circuits'])) ?: 'sin CID';
         $links = implode(', ', array_unique(array_map(fn ($c) => $c['enlace'], $incident['circuits'])));
         $down = CarbonImmutable::parse($incident['down'], 'UTC');
         $what = $type === 'CAIDA' ? 'Caída' : 'Recuperación';
-        $subject = mb_substr("[SIALU {$token}] {$what} de circuito {$incident['provider']} CID {$cids}".($links !== '' ? " ({$links})" : ''), 0, 300);
+        $subject = mb_substr("{$what} de enlace {$links} con CID {$cids}", 0, 300);
 
         $lines = [];
         if ($type === 'CAIDA') {
@@ -46,12 +39,13 @@ final class CompositorMensajes
             $lines[] = self::row('CID', $c['cid']);
             $lines[] = self::row('Enlace', $c['enlace']);
             $lines[] = self::row('Switch', $c['switch']);
+            if (! empty($c['nombre_responsable'])) $lines[] = self::row('Nombre de responsable', $c['nombre_responsable']);
+            if (! empty($c['direccion'])) $lines[] = self::row('Dirección', $c['direccion']);
             if ($c['capacidad'] !== null) {
                 $lines[] = self::row('Capacidad', $c['capacidad'].' Mbps');
             }
         }
         $lines[] = '';
-        $lines[] = self::row('NodeID (Orion)', $incident['node_id']);
         $lines[] = self::row('Proveedor', $incident['provider']);
         $lines[] = self::row('Hora de caída', $this->time($down));
         if ($type === 'RECUPERACION' && $incident['up'] !== null) {

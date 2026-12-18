@@ -47,7 +47,7 @@ class AnalizadorEventosOrion implements AnalizadorEventos
             $message = null;
         }
 
-        // Availability transitions have no source severity; alert severity is ingested by AnalizadorAlertasOrion.
+        // Availability transitions have no source severity.
         return [
             'external_id' => (string) $rawEvent['EventID'],
             'node_id' => (string) $rawEvent['NetworkNode'],

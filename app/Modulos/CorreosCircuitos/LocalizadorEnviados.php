@@ -7,24 +7,18 @@ use App\Modulos\CorreosCircuitos\Imap\ConectorImap;
 use App\Modulos\CorreosCircuitos\Imap\ExcepcionImap;
 
 /**
- * Comprueba en el buzón si un aviso ya salió, buscando su Message-ID en la carpeta "Todos" (\All) o, si no existe,
- * "Enviados" (\Sent). Gmail guarda ahí una copia de todo lo enviado por SMTP con la cuenta, así que antes de
+ * Comprueba si un aviso ya salió, buscando su Message-ID en "Enviados" (\Sent) y luego en "Todos" (\All).
+ * Gmail guarda ahí una copia de todo lo enviado por SMTP con la cuenta, así que antes de
  * reintentar un envío dudoso se puede saber si el primero llegó al servidor y no duplicar el aviso.
  */
 class LocalizadorEnviados
 {
     private ?ClienteImap $client = null;
 
-    private ?string $folder = null;
+    /** @var list<string>|null */
+    private ?array $folders = null;
 
     public function __construct(private ConectorImap $connector) {}
-
-    /** Usa una sesión ya abierta (la del procesamiento del buzón). */
-    public function useClient(ClienteImap $client): void
-    {
-        $this->client = $client;
-        $this->folder = null;
-    }
 
     /**
      * @return array{gm_msgid:?string,gm_thrid:?string}|null null si no está en el buzón
@@ -34,26 +28,33 @@ class LocalizadorEnviados
     public function find(string $messageId): ?array
     {
         $client = $this->client ??= $this->connector->connect();
-        if ($this->folder === null) {
-            $this->folder = $client->specialUse('\\All') ?? $client->specialUse('\\Sent')
-                ?? throw new ExcepcionImap('El buzón no expone carpetas \\All ni \\Sent (SPECIAL-USE).');
+        if ($this->folders === null) {
+            $this->folders = array_values(array_unique(array_filter([
+                $client->specialUse('\\Sent'), $client->specialUse('\\All'),
+            ])));
+            if ($this->folders === []) {
+                throw new ExcepcionImap('El buzón no expone carpetas \\All ni \\Sent (SPECIAL-USE).');
+            }
         }
-        if ($client->selected() !== $this->folder) {
-            $client->examine($this->folder);
-        }
-        $uids = $client->searchMessageId($messageId);
-        if ($uids === []) {
-            return null;
-        }
-        $meta = $client->fetchMeta(max($uids));
+        foreach ($this->folders as $folder) {
+            if ($client->selected() !== $folder) {
+                $client->examine($folder);
+            }
+            $uids = $client->searchMessageId($messageId);
+            if ($uids !== []) {
+                $meta = $client->fetchMeta(max($uids));
 
-        return ['gm_msgid' => $meta['gm_msgid'] ?? null, 'gm_thrid' => $meta['gm_thrid'] ?? null];
+                return ['gm_msgid' => $meta['gm_msgid'] ?? null, 'gm_thrid' => $meta['gm_thrid'] ?? null];
+            }
+        }
+
+        return null;
     }
 
     public function close(): void
     {
         $this->client?->logout();
         $this->client = null;
-        $this->folder = null;
+        $this->folders = null;
     }
 }

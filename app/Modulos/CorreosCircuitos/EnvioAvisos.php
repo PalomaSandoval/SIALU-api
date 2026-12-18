@@ -18,8 +18,8 @@ use Symfony\Component\Mime\Email;
  *
  * Garantía de un solo aviso: la fila se reclama con un UPDATE condicional (PENDIENTE/REINTENTO → ENVIANDO) y el
  * Message-ID se fija al crearla. Si un envío falla o el proceso muere a medias (ENVIANDO → INCIERTO), antes de volver
- * a enviar se busca ese Message-ID en el buzón (LocalizadorEnviados): si ya está, se marca ENVIADO sin reenviar. Sin
- * buzón habilitado los reintentos tras un error se envían igual, pero un INCIERTO nunca se reenvía solo (requiere
+ * a enviar se busca ese Message-ID en Enviados (LocalizadorEnviados): si ya está, se marca ENVIADO sin reenviar. Sin
+ * conciliación habilitada los reintentos tras un error se envían igual, pero un INCIERTO nunca se reenvía solo (requiere
  * sialu:circuit-mail:retry --force).
  */
 class EnvioAvisos
@@ -41,7 +41,7 @@ class EnvioAvisos
         $now ??= CarbonImmutable::now('UTC');
         $db = $this->db();
         $stats = ['enviados' => 0, 'conciliados' => 0, 'errores' => 0, 'fallidos' => 0, 'omitidos' => 0, 'inciertos' => 0, 'en_espera' => 0];
-        $canReconcile = $this->config->inboxEnabled();
+        $canReconcile = $this->config->reconcileEnabled();
 
         // 1. Envíos interrumpidos: no se sabe si el servidor los aceptó.
         $stale = $db->table('dbo.movdCorreoSaliente')->where('Estado', 'ENVIANDO')
@@ -58,7 +58,7 @@ class EnvioAvisos
         }
 
         try {
-            // 2. Inciertos: con buzón se concilian; sin buzón esperan una decisión manual.
+            // 2. Inciertos: con conciliación de enviados se verifican; sin ella esperan una decisión manual.
             if ($canReconcile) {
                 $uncertain = $db->table('dbo.movdCorreoSaliente')->where('Estado', 'INCIERTO')
                     ->where('FechaUltimoIntento', '<', $this->sql($now->subMinutes(2)))->orderBy('IdCorreoSaliente')
@@ -198,10 +198,13 @@ class EnvioAvisos
             ->to($to)
             ->subject((string) $row->Asunto)
             ->text((string) $row->Cuerpo, 'utf-8');
-        $db = $this->db();
-        $incident = $this->detector->incident($db, (int) $row->IdIncidente);
-        $contacts = $row->Tipo === 'CAIDA' ? $incident['contacts'] : [];
-        $email->html($this->htmlRenderer->render($incident, (string) $row->Tipo, $contacts), 'utf-8')
+        $html = $row->CuerpoHtml ?? null;
+        if ($html === null) { // aviso creado antes de la migración 048
+            $incident = $this->detector->incident($this->db(), (int) $row->IdIncidente);
+            $contacts = $row->Tipo === 'CAIDA' ? $incident['contacts'] : [];
+            $html = $this->htmlRenderer->render($incident, (string) $row->Tipo, $contacts);
+        }
+        $email->html($html, 'utf-8')
             ->embedFromPath(resource_path('reports/assets/logo-uach.jpg'), 'uach-logo', 'image/jpeg')
             ->embedFromPath(resource_path('reports/assets/logo-cert.jpg'), 'cert-logo', 'image/jpeg');
         $headers = $email->getHeaders();
@@ -210,7 +213,6 @@ class EnvioAvisos
             $headers->addIdHeader('In-Reply-To', (string) $row->InReplyTo);
             $headers->addIdHeader('References', [(string) $row->InReplyTo]);
         }
-        $headers->addTextHeader('X-SIALU-Incidente', CompositorMensajes::token((int) $row->IdIncidente));
         $headers->addTextHeader('X-SIALU-Aviso', (string) $row->Tipo);
         // RFC 3834: evita respuestas automáticas (fuera de oficina); las personas pueden responder normalmente.
         $headers->addTextHeader('Auto-Submitted', 'auto-generated');

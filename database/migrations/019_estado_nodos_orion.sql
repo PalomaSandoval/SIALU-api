@@ -2,7 +2,7 @@
 -- Una instantánea por consulta exitosa con la hora de consulta; una fila por nodo devuelto por Orion.
 -- Se ejecuta una vez desde scripts/migrate-orion-status.php dentro de una única transacción.
 -- El IdFuente de Orion llega por SESSION_CONTEXT(N'SialuOrionSourceId'); no se deduce del nombre visible.
--- No modifica movdEventos, movdDisponibilidad ni movdAlertasOrion.
+-- No modifica movdEventos ni movdDisponibilidad.
 SET NOCOUNT ON;
 IF @@TRANCOUNT = 0
     THROW 51900, 'La migración 019 debe ejecutarse dentro de la transacción de migrate-orion-status.php.', 1;

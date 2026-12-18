@@ -18,9 +18,9 @@ final class ConfiguracionCorreos
         return (bool) config('sialu.circuit_mail.send_enabled');
     }
 
-    public function inboxEnabled(): bool
+    public function reconcileEnabled(): bool
     {
-        return (bool) config('sialu.circuit_mail.inbox_enabled');
+        return (bool) config('sialu.circuit_mail.reconcile_enabled');
     }
 
     public function startAt(): CarbonImmutable
@@ -135,7 +135,7 @@ final class ConfiguracionCorreos
         return $this->int('stale_sending_minutes', 15, 2, 1440);
     }
 
-    /** @return array{host:string,port:int,encryption:string,username:string,password:string,folder:string,timeout:int,verify_peer:bool,max_messages:int,max_message_bytes:int} */
+    /** @return array{host:string,port:int,encryption:string,username:string,password:string,timeout:int,verify_peer:bool} */
     public function imap(): array
     {
         $c = (array) config('sialu.circuit_mail.imap', []);
@@ -155,11 +155,8 @@ final class ConfiguracionCorreos
             'encryption' => $encryption,
             'username' => $username,
             'password' => $password,
-            'folder' => (string) (($c['folder'] ?? '') ?: 'INBOX'),
             'timeout' => max(5, min(300, (int) ($c['timeout'] ?? 30))),
             'verify_peer' => (bool) ($c['verify_peer'] ?? true),
-            'max_messages' => max(1, min(1000, (int) ($c['max_messages'] ?? 50))),
-            'max_message_bytes' => max(65536, min(52428800, (int) ($c['max_message_bytes'] ?? 10485760))),
         ];
     }
 

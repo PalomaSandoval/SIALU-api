@@ -47,7 +47,7 @@ GRANT SELECT, INSERT, UPDATE ON dbo.movdDispCalculo TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCalculoNodo TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCalculoDia TO rol_SialuProgramador;
 GRANT SELECT, INSERT ON dbo.movdDispCalculoResumen TO rol_SialuProgramador;
--- Correos de circuitos (migración 047; sialu:circuit-mail:notify e inbox). Solo lectura de catálogos y de la ingesta;
+-- Correos de circuitos (migraciones 047 y 049; solo sialu:circuit-mail:notify). Solo lectura de catálogos y de la ingesta;
 -- escritura únicamente en sus tablas propias. Se omite si 047 aún no está aplicada.
 GRANT SELECT ON dbo.catdCircuitos TO rol_SialuProgramador;
 GRANT SELECT ON dbo.catdCircuitoNodoOrion TO rol_SialuProgramador;
@@ -59,8 +59,6 @@ BEGIN
     GRANT SELECT, INSERT ON dbo.movdIncidenteCircuitoDetalle TO rol_SialuProgramador;
     GRANT SELECT, INSERT, UPDATE ON dbo.movdCorreoSaliente TO rol_SialuProgramador;
     GRANT SELECT, INSERT, UPDATE ON dbo.movdCorreoSalienteIntento TO rol_SialuProgramador;
-    GRANT SELECT, INSERT, UPDATE ON dbo.movdCorreoEntrante TO rol_SialuProgramador;
-    GRANT SELECT, INSERT, UPDATE ON dbo.movdCorreoBuzon TO rol_SialuProgramador;
 END
 ELSE
     PRINT 'AVISO: migración 047 sin aplicar; volver a ejecutar este script después de aplicarla.';

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'session_absolute_lifetime' => (int) env('SIALU_SESSION_ABSOLUTE_LIFETIME', 480),
     'libreoffice_path' => env('SIALU_LIBREOFFICE_PATH'),
     'persistence_enabled' => env('SIALU_PERSISTENCE_ENABLED', false),
     'staging' => ['disk' => 'ingestion'],
@@ -9,10 +10,8 @@ return [
         'paloalto' => env('PALOALTO_SOURCE_ID'),
     ],
     'paloalto' => ['timezone' => env('PALOALTO_TIMEZONE')],
-    // Severity comes only from triggered Orion alerts. Re-read this many minutes of AlertHistory before the cursor.
     // Orion.Nodes.Status snapshots older than status_retention_days are purged.
-    'orion' => ['alert_history_overlap_minutes' => (int) env('ORION_ALERT_HISTORY_OVERLAP_MINUTES', 60),
-        'status_retention_days' => (int) env('ORION_STATUS_RETENTION_DAYS', 7),
+    'orion' => ['status_retention_days' => (int) env('ORION_STATUS_RETENTION_DAYS', 7),
         // Orion local time offset, used only until a monthly calculation has measured it on Orion's clock.
         'utc_offset_minutes' => (int) env('ORION_UTC_OFFSET_MINUTES', -360)],
     // Laravel Scheduler (routes/console.php), run every minute by the SialuScheduler Windows service.
@@ -39,8 +38,7 @@ return [
         // every 5 minutes the oldest closed month (from first_month) without a whole-month calculation is requested
         // (the month just ended from start_at, Orion local time, on day 1 of the next month) and one provisional
         // calculation of the current month per day.
-        // sialu:circuit-mail:notify (cada minuto) y sialu:circuit-mail:inbox (cada 5 minutos). Además de esto,
-        // cada comando respeta sialu.circuit_mail.enabled / send_enabled / inbox_enabled.
+        // sialu:circuit-mail:notify (cada minuto); no hay procesamiento de correos entrantes.
         'circuit_mail' => [
             'enabled' => (bool) env('CIRCUIT_MAIL_SCHEDULE_ENABLED', false),
         ],
@@ -57,7 +55,8 @@ return [
     'circuit_mail' => [
         'enabled' => (bool) env('CIRCUIT_MAIL_ENABLED', false),
         'send_enabled' => (bool) env('CIRCUIT_MAIL_SEND_ENABLED', false),
-        'inbox_enabled' => (bool) env('CIRCUIT_MAIL_INBOX_ENABLED', false),
+        // Consulta solo los enviados por Message-ID para evitar reenvíos duplicados.
+        'reconcile_enabled' => (bool) env('CIRCUIT_MAIL_RECONCILE_ENABLED', false),
         // Solo intervalos cuyo evento se procesó en SIALU desde este instante (UTC, ISO 8601). Obligatorio.
         'start_at' => env('CIRCUIT_MAIL_START_AT'),
         // Un DOWN procesado más de estos minutos después de ocurrir se trata como carga histórica (no se avisa).
@@ -82,12 +81,8 @@ return [
             'encryption' => env('CIRCUIT_MAIL_IMAP_ENCRYPTION', 'ssl'), // ssl | starttls
             'username' => env('CIRCUIT_MAIL_IMAP_USERNAME', env('MAIL_USERNAME')),
             'password' => env('CIRCUIT_MAIL_IMAP_PASSWORD', env('MAIL_PASSWORD')),
-            'folder' => env('CIRCUIT_MAIL_IMAP_FOLDER', 'INBOX'),
             'timeout' => (int) env('CIRCUIT_MAIL_IMAP_TIMEOUT', 30),
             'verify_peer' => (bool) env('CIRCUIT_MAIL_IMAP_VERIFY_PEER', true),
-            'max_messages' => (int) env('CIRCUIT_MAIL_IMAP_MAX_MESSAGES', 50),
-            // Mensajes más grandes se guardan sin FuenteCruda ni cuerpo completo (solo encabezados y Truncado = 1).
-            'max_message_bytes' => (int) env('CIRCUIT_MAIL_IMAP_MAX_MESSAGE_BYTES', 10485760),
         ],
     ],
     // Coverage and freshness of ingestion (read-only views; see App\Modulos\Integraciones\Cobertura).
@@ -101,12 +96,10 @@ return [
         'history_start' => env('SIALU_HISTORY_START'),
         'max_lag_minutes' => [
             'orion' => (int) env('ORION_EVENTS_MAX_LAG_MINUTES', 360),
-            'orion-alerts' => (int) env('ORION_ALERTS_MAX_LAG_MINUTES', 120),
             'paloalto' => (int) env('PALOALTO_MAX_LAG_MINUTES', 30),
         ],
         'observed_retention_days' => [
             'orion' => env('ORION_EVENTS_OBSERVED_RETENTION_DAYS', 30),
-            'orion-alerts' => env('ORION_ALERTS_OBSERVED_RETENTION_DAYS', 3),
             'paloalto-threat' => env('PALOALTO_OBSERVED_RETENTION_DAYS'),
             'paloalto-traffic' => env('PALOALTO_OBSERVED_RETENTION_DAYS'),
         ],

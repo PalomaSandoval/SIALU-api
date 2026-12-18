@@ -26,9 +26,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make('session')->extend('file', function ($app) {
-            return new \App\Modulos\Autenticacion\ManejadorSesionArchivo($app['files'], config('session.files'), 0);
-        });
         foreach (['application', 'error', 'security', 'ldap', 'database', 'audit'] as $channel) {
             config()->set('logging.channels.sialu_'.$channel, [
                 'driver' => 'daily',

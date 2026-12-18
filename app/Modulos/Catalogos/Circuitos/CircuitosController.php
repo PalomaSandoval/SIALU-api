@@ -90,6 +90,7 @@ class CircuitosController extends Controller
             $result = $this->database->callProcedureOne('dbo.sp_AltaCircuitoOrion', [
                 'IdProveedor' => $data['proveedor_id'], 'Switch' => $switchName, 'Enlace' => $data['enlace'],
                 'CapacidadMbps' => $data['capacidad_mbps'], 'CID' => $data['cid'], 'IdFuente' => $source, 'NodeID' => $data['node_id'],
+                'NombreResponsable' => $data['nombre_responsable'] ?? null, 'Direccion' => $data['direccion'] ?? null,
             ]);
             abort_if($result === null || (int) ($result['FilasAfectadas'] ?? 0) !== 1 || (int) ($result['IdCircuito'] ?? 0) < 1
                 || (int) ($result['NodeID'] ?? 0) !== $data['node_id'], 500, 'El procedimiento no confirmó el alta del circuito.');
@@ -113,6 +114,7 @@ class CircuitosController extends Controller
                 'Accion' => 3, 'IdCircuito' => $id, 'IdProveedor' => $data['proveedor_id'],
                 'Switch' => $switchName, 'Enlace' => $data['enlace'],
                 'CapacidadMbps' => $data['capacidad_mbps'], 'CID' => $data['cid'],
+                'NombreResponsable' => $data['nombre_responsable'] ?? null, 'Direccion' => $data['direccion'] ?? null,
             ], "El circuito {$circuit['cid']} cambió mientras lo editabas. Recarga la lista.");
             $link = $this->database->callProcedureOne('dbo.sp_AsignarNodoCircuitoOrion',
                 ['IdCircuito' => $id, 'IdFuente' => $source, 'NodeID' => $data['node_id']]);
@@ -129,6 +131,8 @@ class CircuitosController extends Controller
             'proveedor_id' => ['required', 'integer', 'min:1'],
             'cid' => ['required', 'string', 'max:30', 'regex:/^[\x21-\x7E](?:[\x20-\x7E]*[\x21-\x7E])?$/'],
             'enlace' => ['required', 'string', 'max:150'],
+            'nombre_responsable' => ['nullable', 'string', 'max:150'],
+            'direccion' => ['nullable', 'string', 'max:200'],
             'capacidad_mbps' => ['required', 'integer', 'min:1', 'max:32767'],
             'node_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
         ], [
@@ -441,6 +445,8 @@ class CircuitosController extends Controller
             'id' => (int) $row['IdCircuito'], 'proveedor_id' => (int) $row['IdProveedor'],
             'proveedor' => trim((string) $row['Proveedor']), 'proveedor_vigente' => (bool) $row['ProveedorVigente'],
             'cid' => trim((string) $row['CID']), 'switch' => trim((string) $row['Switch']), 'enlace' => trim((string) $row['Enlace']),
+            'nombre_responsable' => $row['NombreResponsable'] === null ? null : trim((string) $row['NombreResponsable']),
+            'direccion' => $row['Direccion'] === null ? null : trim((string) $row['Direccion']),
             'capacidad_mbps' => (int) $row['CapacidadMbps'], 'vigente' => (bool) $row['Vigente'],
         ], $this->database->callProcedureAll('dbo.sp_ConsultarAdminCircuitosOrion'));
     }

@@ -24,13 +24,15 @@ use Illuminate\Support\Facades\DB;
  */
 class DetectorIncidentes
 {
+    private ?bool $hasStoredHtml = null;
+
     public function __construct(
         private ConfiguracionCorreos $config,
         private CompositorMensajes $composer,
         private RenderizadorHtmlAvisos $htmlRenderer,
     ) {}
 
-    /** @return array{incidents:int,caida:int,recuperacion:int,omitidos:int,sin_destinatarios:int} */
+    /** @return array{incidents:int,caida:int,recuperacion:int,sin_destinatarios:int} */
     public function detect(?CarbonImmutable $now = null): array
     {
         $now ??= CarbonImmutable::now('UTC');
@@ -38,7 +40,7 @@ class DetectorIncidentes
         $source = IdentidadFuente::id('orion');
         $start = $this->config->startAt();
         $lag = $this->config->maxEventLagMinutes();
-        $stats = ['incidents' => 0, 'caida' => 0, 'recuperacion' => 0, 'omitidos' => 0, 'sin_destinatarios' => 0];
+        $stats = ['incidents' => 0, 'caida' => 0, 'recuperacion' => 0, 'sin_destinatarios' => 0];
 
         // Cota del índice IX_movdDisponibilidad_Fecha: nada anterior a start - lag, ni a "ahora - lag - 1 día"
         // (un DOWN más viejo ya no puede cumplir la regla de atraso con un procesamiento futuro).
@@ -46,12 +48,12 @@ class DetectorIncidentes
         $providers = $this->config->providers();
         $providerFilter = $providers === [] ? '' : ' AND p.Nombre IN ('.implode(',', array_fill(0, count($providers), '?')).')';
         $rows = $db->select(
-            "SELECT d.IdDisponibilidad, d.IdFuente, d.IdEventoDown, d.FechaDown, n.NodeID,
-                    c.IdCircuito, c.CID, c.Enlace, c.[Switch] AS [Switch], c.CapacidadMbps, p.IdProveedor, p.Nombre AS Proveedor
+            "SELECT d.IdDisponibilidad, d.IdFuente, d.IdEventoDown, d.FechaDown,
+                    c.IdCircuito, c.CID, c.Enlace, c.[Switch] AS [Switch], c.CapacidadMbps,
+                    c.NombreResponsable, c.Direccion, p.IdProveedor, p.Nombre AS Proveedor
                FROM dbo.movdDisponibilidad AS d
                JOIN dbo.movdEventos AS e ON e.IdEvento = d.IdEventoDown AND e.IdFuente = d.IdFuente
                JOIN dbo.catdCircuitoNodoOrion AS n ON n.IdFuente = d.IdFuente AND n.Vigente = 1
-                                                  AND n.NodeID = TRY_CONVERT(int, d.ObjetoExterno)
                JOIN dbo.catdCircuitos AS c ON c.IdCircuito = n.IdCircuito AND c.Vigente = 1
                JOIN dbo.catdProveedoresServicio AS p ON p.IdProveedor = c.IdProveedor AND p.Vigente = 1
               WHERE d.IdFuente = ? AND d.TipoObjeto = 'NODO' AND d.EnMantenimiento = 0
@@ -73,9 +75,8 @@ class DetectorIncidentes
                 continue;
             }
             $stats['incidents']++;
-            $stats['caida'] += $created['queued'];
-            $stats['omitidos'] += $created['skipped'];
-            $stats['sin_destinatarios'] += $created['queued'] + $created['skipped'] === 0 ? 1 : 0;
+            $stats['caida'] += $created;
+            $stats['sin_destinatarios'] += $created === 0 ? 1 : 0;
         }
 
         // Recuperaciones: el intervalo del incidente ya tiene IdEventoUp (lo cerró un UP real).
@@ -96,8 +97,8 @@ class DetectorIncidentes
         return $stats;
     }
 
-    /** @return array{queued:int,skipped:int}|null null si otro proceso ya creó el incidente */
-    private function createDownIncident(ConnectionInterface $db, array $group): ?array
+    /** @return int|null Número de avisos creados; null si otro proceso ya creó el incidente. */
+    private function createDownIncident(ConnectionInterface $db, array $group): ?int
     {
         $first = $group[0];
         try {
@@ -109,7 +110,7 @@ class DetectorIncidentes
                 }
                 $id = (int) $db->table('dbo.movdIncidenteCircuito')->insertGetId([
                     'IdFuente' => $first->IdFuente, 'IdDisponibilidad' => $first->IdDisponibilidad, 'IdEventoDown' => $first->IdEventoDown,
-                    'NodeID' => $first->NodeID, 'IdProveedor' => $first->IdProveedor, 'Proveedor' => $first->Proveedor,
+                   'IdProveedor' => $first->IdProveedor, 'Proveedor' => $first->Proveedor,
                     'FechaDown' => $this->sql(CarbonImmutable::parse($first->FechaDown, 'UTC')), 'EsEnsayo' => 0,
                 ], 'IdIncidente');
                 foreach ($group as $c) {
@@ -117,15 +118,15 @@ class DetectorIncidentes
                 }
                 $incident = $this->incident($db, $id);
                 $recipients = $this->config->recipients();
-                $queued = $skipped = 0;
+                $queued = 0;
                 foreach ($recipients as $address) {
-                    $ok = $this->insertOutbound($db, $incident, 'CAIDA', null, $address, null);
+                    $ok = $this->insertOutbound($db, $incident, 'CAIDA', $address, null);
                     if ($ok) {
                         $queued++;
                     }
                 }
 
-                return ['queued' => $queued, 'skipped' => $skipped];
+                return $queued;
             });
         } catch (QueryException $e) {
             if ($this->isDuplicate($e)) {
@@ -152,7 +153,7 @@ class DetectorIncidentes
                 ->whereNull('IdContacto')->whereIn('Destinatario', $this->config->recipients())
                 ->where('Estado', '<>', 'OMITIDO')->orderBy('IdCorreoSaliente')->get();
             foreach ($downs as $down) {
-                $count += $this->insertOutbound($db, $incident, 'RECUPERACION', null,
+                $count += $this->insertOutbound($db, $incident, 'RECUPERACION',
                     (string) $down->Destinatario, $down) ? 1 : 0;
             }
 
@@ -165,11 +166,12 @@ class DetectorIncidentes
         $db->table('dbo.movdIncidenteCircuitoDetalle')->insert([
             'IdIncidente' => $incidentId, 'IdCircuito' => $c->IdCircuito, 'CID' => $c->CID, 'Enlace' => $c->Enlace,
             'Switch' => $c->Switch, 'CapacidadMbps' => $c->CapacidadMbps,
+            'NombreResponsable' => $c->NombreResponsable, 'Direccion' => $c->Direccion,
         ]);
     }
 
     /** Inserta un aviso si no existe ya para ese incidente/intervalo, tipo y destinatario. */
-    private function insertOutbound(ConnectionInterface $db, array $incident, string $type, ?int $contactId, string $to, ?object $down, ?string $invalid = null): bool
+    private function insertOutbound(ConnectionInterface $db, array $incident, string $type, string $to, ?object $down): bool
     {
         $duplicate = $db->table('dbo.movdCorreoSaliente')->lockForUpdate()->where('Tipo', $type)->where('Destinatario', $to)
             ->where(function ($q) use ($incident) {
@@ -182,13 +184,19 @@ class DetectorIncidentes
             return false;
         }
         $message = $this->composer->compose($incident, $type);
-        $db->table('dbo.movdCorreoSaliente')->insert([
+        $outbound = [
             'IdIncidente' => $incident['id'], 'IdDisponibilidad' => $incident['interval'], 'Tipo' => $type,
-            'IdCorreoCaida' => $down?->IdCorreoSaliente, 'IdContacto' => $contactId, 'Destinatario' => $to,
+            'IdCorreoCaida' => $down?->IdCorreoSaliente, 'IdContacto' => null, 'Destinatario' => $to,
             'MessageId' => self::newMessageId($this->config->fromAddress()), 'InReplyTo' => $down?->MessageId,
             'Asunto' => $message['subject'], 'Cuerpo' => $message['body'],
-            'Estado' => $invalid === null ? 'PENDIENTE' : 'OMITIDO', 'UltimoError' => $invalid,
-        ]);
+            'Estado' => 'PENDIENTE',
+        ];
+        // La columna se despliega por separado; mientras no exista, el programador conserva el flujo anterior.
+        $this->hasStoredHtml ??= $db->getSchemaBuilder()->hasColumn('movdCorreoSaliente', 'CuerpoHtml');
+        if ($this->hasStoredHtml) {
+            $outbound['CuerpoHtml'] = $this->htmlRenderer->render($incident, $type, $type === 'CAIDA' ? $incident['contacts'] : []);
+        }
+        $db->table('dbo.movdCorreoSaliente')->insert($outbound);
 
         return true;
     }
@@ -204,7 +212,9 @@ class DetectorIncidentes
             'node_id' => (int) $i->NodeID, 'provider_id' => (int) $i->IdProveedor, 'provider' => (string) $i->Proveedor,
             'down' => (string) $i->FechaDown, 'up' => $i->FechaUp === null ? null : (string) $i->FechaUp,
             'circuits' => $circuits->map(fn ($c) => ['cid' => (string) $c->CID, 'enlace' => (string) $c->Enlace, 'switch' => (string) $c->Switch,
-                'capacidad' => $c->CapacidadMbps === null ? null : (int) $c->CapacidadMbps])->all(),
+                'capacidad' => $c->CapacidadMbps === null ? null : (int) $c->CapacidadMbps,
+                'nombre_responsable' => $c->NombreResponsable === null ? null : (string) $c->NombreResponsable,
+                'direccion' => $c->Direccion === null ? null : (string) $c->Direccion])->all(),
             'contacts' => $this->htmlRenderer->contacts($db, (int) $i->IdProveedor),
         ];
     }

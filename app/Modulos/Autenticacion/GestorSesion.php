@@ -3,6 +3,7 @@
 namespace App\Modulos\Autenticacion;
 
 use App\Modulos\Autenticacion\Modelos\UsuarioAutenticado;
+use App\Modulos\Autenticacion\Modelos\UsuarioAplicacion;
 use Illuminate\Http\Request;
 use RuntimeException;
 
@@ -54,7 +55,33 @@ class GestorSesion
 
     public function inactivitySeconds(): int
     {
-        return max(0, time() - (int) $this->request->session()->get('auth.last_activity', time()));
+        return max(0, time() - (int) $this->request->session()->get('auth.last_activity', 0));
+    }
+
+    public function startedAt(): ?int
+    {
+        $value = $this->request->session()->get('auth.started_at');
+
+        return is_int($value) && $value > 0 ? $value : null;
+    }
+
+    public function lastActivityAt(): ?int
+    {
+        $value = $this->request->session()->get('auth.last_activity');
+
+        return is_int($value) && $value > 0 ? $value : null;
+    }
+
+    public function refreshAuthorization(UsuarioAplicacion $user): void
+    {
+        $sessionUser = $this->user();
+        if ($sessionUser === null) {
+            return;
+        }
+
+        $sessionUser['IdTipoUsuario'] = $user->idTipoUsuario();
+        $sessionUser['TipoUsuario'] = $user->tipoUsuario();
+        $this->request->session()->put('auth.user', $sessionUser);
     }
 
     public function touch(): void

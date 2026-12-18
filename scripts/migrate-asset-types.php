@@ -76,11 +76,12 @@ function behaviourSnapshot($db,$app,$rows,$until): array {
     $references=$rows($db,"SELECT OBJECT_NAME(fk.parent_object_id) tabla, COL_NAME(fc.parent_object_id,fc.parent_column_id) col FROM sys.foreign_keys fk
         JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id WHERE fk.referenced_object_id=OBJECT_ID('dbo.catdActivos') ORDER BY 1,2");
     $orion=App\Modulos\Integraciones\Ingesta\IdentidadFuente::id('orion');
-    $alerts=new App\Modulos\Integraciones\Orion\AlertasOrionRepository;
-    $resolve=new ReflectionMethod($alerts,'asset');
     $nodes=[];
     foreach ($db->table('dbo.catdActivoIdentificadorFuente')->where('IdFuente',$orion)->where('TipoIdentificador','NODE_ID')->orderBy('ValorIdentificador')->pluck('ValorIdentificador') as $node)
-        $nodes[$node]=$resolve->invoke($alerts,$db,$orion,$node,$until->format('Y-m-d H:i:s.v'));
+        $nodes[$node]=$db->table('dbo.catdActivoIdentificadorFuente')->where('IdFuente',$orion)->where('TipoIdentificador','NODE_ID')->where('ValorIdentificador',$node)
+            ->where(fn($q)=>$q->whereNull('FechaInicio')->orWhere('FechaInicio','<=',$until->format('Y-m-d H:i:s.v')))
+            ->where(fn($q)=>$q->whereNull('FechaFin')->orWhere('FechaFin','>',$until->format('Y-m-d H:i:s.v')))
+            ->pluck('IdActivo')->all();
     $catalogs=$app->make(App\Modulos\Catalogos\Referencias\CatalogosReferenciaController::class);
     $locations=$app->make(App\Modulos\Catalogos\Ubicaciones\UbicacionesController::class);
     return [

@@ -68,7 +68,7 @@ class DisponibilidadOrionRepository
                     ?: (strlen($a['external_id']) <=> strlen($b['external_id']) ?: strcmp($a['external_id'], $b['external_id'])));
                 $stored = $duplicates = 0;
                 foreach ($events as $event) {
-                    // Orion.Events DOWN/UP carry no severity; the real one belongs to the triggered alert (movdAlertasOrion).
+                    // Orion.Events DOWN/UP carry no severity.
                     $severityId = $severity[0]->IdSeveridad;
                     $date = $event['occurred_at']->format('Y-m-d H:i:s.v');
                     $assets = $db->table('dbo.catdActivoIdentificadorFuente as i')->join(DB::raw('dbo.catdActivos as a WITH (HOLDLOCK)'), 'a.IdActivo', '=', 'i.IdActivo')

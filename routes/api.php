@@ -59,7 +59,8 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/ubicaciones/activos', [\App\Modulos\Catalogos\Ubicaciones\UbicacionesController::class, 'assets'])->name('ubicaciones.assets');
                 Route::get('/equivalencias-acciones', [\App\Modulos\Catalogos\EquivalenciasAcciones\EquivalenciasAccionesController::class, 'index']);
                 Route::put('/equivalencias-acciones/{id}', [\App\Modulos\Catalogos\EquivalenciasAcciones\EquivalenciasAccionesController::class, 'update'])->whereNumber('id');
-                // Circuitos Orion: alta (circuito y NodeID en una transacción), actualización (incluye su NodeID, de cualquier área y grupo)
+                // Circuitos Orion: alta (circuito y NodeID 
+                // en una transacción), actualización (incluye su NodeID, de cualquier área y grupo)
                 // baja lógica, reactivación y eliminación permanente con sus asociaciones de nodo (sin baja del proveedor).
                 // Medios de contacto del proveedor: alta, actualización, baja lógica y reactivación del contacto completo.
                 Route::prefix('/circuitos-bestel')->name('circuitos-bestel.')->group(function (): void {

@@ -38,7 +38,7 @@ class NotificarCorreosCircuitosCommand extends Command
             try {
                 if (! $this->option('send-only')) {
                     $d = $detector->detect();
-                    $this->info("Detección: incidentes {$d['incidents']}; avisos de caída {$d['caida']}; recuperaciones {$d['recuperacion']}; omitidos {$d['omitidos']}; sin destinatarios {$d['sin_destinatarios']}.");
+                    $this->info("Detección: incidentes {$d['incidents']}; avisos de caída {$d['caida']}; recuperaciones {$d['recuperacion']}; sin destinatarios {$d['sin_destinatarios']}.");
                 }
                 if (! $this->option('detect-only')) {
                     if (! $config->sendEnabled()) {

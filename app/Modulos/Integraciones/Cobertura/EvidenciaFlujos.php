@@ -2,7 +2,6 @@
 
 namespace App\Modulos\Integraciones\Cobertura;
 
-use App\Modulos\Integraciones\Orion\AlertasOrionRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +11,7 @@ use Throwable;
 
 /**
  * Read-only evidence for coverage and freshness of each ingestion stream:
- * stored events (movdEventos / movdAlertasOrion), attempts (movdProcesamiento) and cursor positions.
+ * stored events (movdEventos), attempts (movdProcesamiento) and cursor positions.
  * Cursor files are read only to derive dates; their contents are never returned.
  * With a history start (InicioHistoria) every piece of evidence before it is ignored.
  */
@@ -21,14 +20,12 @@ class EvidenciaFlujos
     /** stream => [adapter, lot process, movdEventos.TipoEventoOrigen filter, cursor stream] */
     public const STREAMS = [
         'orion' => ['orion', 'orion-node-v1', null, 'orion'],
-        'orion-alerts' => ['orion', AlertasOrionRepository::PROCESS, null, 'orion-alerts'],
         'paloalto-threat' => ['paloalto', 'paloalto-v1', 'THREAT', 'paloalto-threat'],
         'paloalto-traffic' => ['paloalto', 'paloalto-v1', 'TRAFFIC', 'paloalto-traffic'],
     ];
 
     public const LABELS = [
         'orion' => 'Eventos de disponibilidad',
-        'orion-alerts' => 'Alertas',
         'paloalto-threat' => 'Registros THREAT',
         'paloalto-traffic' => 'Registros TRAFFIC',
     ];
@@ -51,7 +48,7 @@ class EvidenciaFlujos
     public function freshness(string $stream, int $sourceId, CarbonImmutable $now): array
     {
         [, $process, $type] = $this->definition($stream);
-        $installed = $stream !== 'orion-alerts' || $this->db->getSchemaBuilder()->hasTable('movdAlertasOrion');
+        $installed = true;
         $cursor = self::cursorEvidence($stream, $this->readCursor($sourceId, $stream), $this->historyStart);
 
         $attempts = $this->db->table('dbo.movdProcesamiento')->where('IdFuente', $sourceId)->where('Proceso', $process);
@@ -117,9 +114,8 @@ class EvidenciaFlujos
     }
 
     /**
-     * Dates a cursor proves, by stream format (see SincronizarIngestaCommand and SincronizarAlertasOrionCommand):
+     * Dates a cursor proves, by stream format (see SincronizarIngestaCommand):
      * - paloalto-*: {initial_since, completed_until}; completed_until advances only after a whole window was read and committed.
-     * - orion-alerts: {initial_since, last_time, history_gaps, last_reconciled_at}; last_time is only saved after commit.
      * - orion: {last_time, last_id[, read_from, read_until]}; without the read span it proves progress but not a covered
      *   range. read_until is saved only after a read reached the end of its window (every EventTime <= read_until read).
      * An invalid cursor proves nothing. With a history start, ranges are cut to it and earlier positions are dropped.
@@ -141,20 +137,6 @@ class EvidenciaFlujos
                 $result['comprobado'] = $end > $start ? [[$start, $end]] : [];
                 $result['avance'] = $end;
                 $result['exito'] = $end > $start ? VigenciaIngesta::format($end) : null;
-            } elseif ($stream === 'orion-alerts') {
-                [$start, $end] = [$date('initial_since'), $date('last_time')];
-                if ($start === null || $end === null || $end < $start) {
-                    return ['estado' => 'invalido'] + $empty;
-                }
-                foreach ($state['history_gaps'] ?? [] as $gap) {
-                    if (! is_array($gap) || ! is_string($gap['desde'] ?? null) || ! is_string($gap['hasta'] ?? null)) {
-                        return ['estado' => 'invalido'] + $empty;
-                    }
-                    $result['huecos'][] = [CarbonImmutable::parse($gap['desde'])->utc(), CarbonImmutable::parse($gap['hasta'])->utc()];
-                }
-                $result['comprobado'] = $end > $start ? [[$start, $end]] : [];
-                $result['avance'] = $end;
-                $result['exito'] = VigenciaIngesta::format($date('last_reconciled_at'));
             } else {
                 $result['avance'] = $date('last_time');
                 if ($result['avance'] === null) {
@@ -214,20 +196,14 @@ class EvidenciaFlujos
 
     private function lastEvent(string $stream, int $sourceId, ?string $type): ?string
     {
-        if ($stream === 'orion-alerts') {
-            $value = $this->db->table(AlertasOrionRepository::TABLE)->where('IdFuente', $sourceId)
-                ->when($this->historyStart !== null, fn ($q) => $q->whereRaw('COALESCE(FechaDisparo, FechaResolucion) >= ?', [VigenciaIngesta::format($this->historyStart)]))
-                ->selectRaw('MAX(COALESCE(FechaDisparo, FechaResolucion)) AS m')->value('m');
-        } else {
-            $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);
-            if ($type !== null) {
-                $q->where('TipoEventoOrigen', $type);
-            }
-            if ($this->historyStart !== null) {
-                $q->where('FechaEvento', '>=', VigenciaIngesta::format($this->historyStart));
-            }
-            $value = $q->max('FechaEvento');
+        $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);
+        if ($type !== null) {
+            $q->where('TipoEventoOrigen', $type);
         }
+        if ($this->historyStart !== null) {
+            $q->where('FechaEvento', '>=', VigenciaIngesta::format($this->historyStart));
+        }
+        $value = $q->max('FechaEvento');
 
         return $value === null ? null : (string) $value;
     }
@@ -238,15 +214,10 @@ class EvidenciaFlujos
         $start = $from->utc()->startOfDay();
         $start = ($this->historyStart === null ? $start : $start->max($this->historyStart))->format('Y-m-d H:i:s');
         $end = $to->utc()->startOfDay()->addDay()->format('Y-m-d H:i:s');
-        if ($stream === 'orion-alerts') {
-            $column = 'COALESCE(FechaDisparo, FechaResolucion)';
-            $q = $this->db->table(AlertasOrionRepository::TABLE)->where('IdFuente', $sourceId);
-        } else {
-            $column = 'FechaEvento';
-            $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);
-            if ($type !== null) {
-                $q->where('TipoEventoOrigen', $type);
-            }
+        $column = 'FechaEvento';
+        $q = $this->db->table('dbo.movdEventos')->where('IdFuente', $sourceId);
+        if ($type !== null) {
+            $q->where('TipoEventoOrigen', $type);
         }
         $rows = $q->whereRaw("{$column} >= ? AND {$column} < ?", [$start, $end])
             ->selectRaw("CONVERT(char(10), CAST({$column} AS date), 23) AS dia, COUNT_BIG(*) AS n")

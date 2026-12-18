@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use Throwable;
 
-/** Comprueba configuración, tablas y conexiones SMTP/IMAP sin enviar correos ni mostrar credenciales. */
+/** Comprueba configuración, tablas y conexiones SMTP/IMAP de enviados sin enviar correos ni mostrar credenciales. */
 class VerificarCorreosCircuitosCommand extends Command
 {
     protected $signature = 'sialu:circuit-mail:check {--no-smtp} {--no-imap}';
 
-    protected $description = 'Circuitos: verifica configuración, tablas, autenticación SMTP e IMAP (no envía ni modifica el buzón).';
+    protected $description = 'Circuitos: verifica configuración, tablas, autenticación SMTP e IMAP de enviados.';
 
     public function handle(ConfiguracionCorreos $config, EnvioAvisos $mailer, ConectorImap $connector): int
     {
@@ -33,7 +33,8 @@ class VerificarCorreosCircuitosCommand extends Command
         };
 
         $this->line('Habilitado: '.($config->enabled() ? 'sí' : 'no').'; envío: '.($config->sendEnabled() ? 'sí' : 'no')
-            .'; buzón: '.($config->inboxEnabled() ? 'sí' : 'no').'; programador: '.(config('sialu.schedule.circuit_mail.enabled') ? 'sí' : 'no'));
+            .'; conciliación de enviados: '.($config->reconcileEnabled() ? 'sí' : 'no')
+            .'; programador: '.(config('sialu.schedule.circuit_mail.enabled') ? 'sí' : 'no'));
         $step('Configuración', function () use ($config) {
             $start = $config->startAt()->toIso8601String();
             return "desde {$start}; atraso máximo {$config->maxEventLagMinutes()} min; proveedores "
@@ -41,10 +42,10 @@ class VerificarCorreosCircuitosCommand extends Command
                 .'; destinatarios '.implode(', ', $config->recipients())
                 .'; remitente @'.substr(strrchr($config->fromAddress(), '@'), 1);
         });
-        $step('Tablas (047)', function () {
+        $step('Tablas de avisos salientes', function () {
             BaseDatosIngesta::verifyConfiguredConnection();
             $db = DB::connection(BaseDatosIngesta::name());
-            foreach (['movdIncidenteCircuito', 'movdIncidenteCircuitoDetalle', 'movdCorreoSaliente', 'movdCorreoSalienteIntento', 'movdCorreoEntrante', 'movdCorreoBuzon'] as $t) {
+            foreach (['movdIncidenteCircuito', 'movdIncidenteCircuitoDetalle', 'movdCorreoSaliente', 'movdCorreoSalienteIntento'] as $t) {
                 if ($db->selectOne('SELECT OBJECT_ID(?, N\'U\') AS id', ['dbo.'.$t])->id === null) {
                     throw new \RuntimeException("Falta dbo.{$t}: aplique scripts/migrate-circuit-mail.php --apply.");
                 }
@@ -66,17 +67,24 @@ class VerificarCorreosCircuitosCommand extends Command
             });
         }
         if (! $this->option('no-imap')) {
-            $step('IMAP (inicio de sesión y EXAMINE; solo lectura)', function () use ($config, $connector) {
+            $step('IMAP (búsqueda de avisos enviados; solo lectura)', function () use ($config, $connector) {
                 $c = $config->imap();
                 $client = $connector->connect();
                 try {
-                    $box = $client->examine($c['folder']);
-                    $all = $client->specialUse('\\All');
                     $sent = $client->specialUse('\\Sent');
+                    $all = $client->specialUse('\\All');
+                    $folders = array_values(array_unique(array_filter([$sent, $all])));
+                    if ($folders === []) {
+                        throw new \RuntimeException('No hay carpeta de Enviados ni Todos para conciliar avisos.');
+                    }
+                    $counts = [];
+                    foreach ($folders as $folder) {
+                        $counts[] = $folder.': '.$client->examine($folder)['exists'].' mensajes';
+                    }
 
-                    return "{$c['host']}:{$c['port']} ({$c['encryption']}); {$c['folder']}: {$box['exists']} mensajes, UIDVALIDITY {$box['uidvalidity']}; "
+                    return "{$c['host']}:{$c['port']} ({$c['encryption']}); ".implode('; ', $counts).'; '
                         .'Gmail X-GM-EXT-1: '.($client->has('X-GM-EXT-1') ? 'sí' : 'no')
-                        .'; carpeta para conciliar envíos: '.($all ?? $sent ?? 'ninguna (no se podrá conciliar)');
+                        .'; búsqueda por Message-ID sin leer contenido';
                 } finally {
                     $client->logout();
                 }

@@ -47,21 +47,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Cuenta administrativa
-    |--------------------------------------------------------------------------
-    |
-    | Se conserva para operaciones administrativas futuras. No debe usarse
-    | para autenticar usuarios ni para búsquedas ordinarias.
-    |
-    */
-
-    'admin' => [
-        'dn' => env('LDAP_USER_DN'),
-        'password' => env('LDAP_PASSWORD'),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Grupo autorizado para soporte
     |--------------------------------------------------------------------------
     */

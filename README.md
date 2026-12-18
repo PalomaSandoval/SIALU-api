@@ -7,6 +7,10 @@ Laravel conserva sus carpetas: `public/`, `bootstrap/`, `routes/`, `config/`, `d
 `storage/`. En `app/` solo quedan fuera de `Modulos/` las dos clases de andamiaje del framework:
 `app/Http/Controllers/Controller.php` (base de los controladores) y `app/Providers/AppServiceProvider.php`.
 
+Para preparar una instalación, copie `.env.example` a `.env`, complete las credenciales y ejecute
+`php artisan key:generate`. Los avisos de circuitos se describen en [docs/correos-circuitos.md](docs/correos-circuitos.md)
+y las migraciones en [database/README.md](database/README.md).
+
 ## Árbol
 
 ```
@@ -49,8 +53,8 @@ app/Modulos/
     PaloAlto/                   Cliente API, analizador y repositorio de eventos
     Cobertura/                  /integraciones/{adapter}/estado y /cobertura
   CorreosCircuitos/           Avisos de caída y recuperación de circuitos por correo
-    Imap/, Mime/
-    Comandos/                   sialu:circuit-mail:check, notify, inbox, retry, status
+    Imap/                      Consulta de avisos propios en Enviados/Todos para evitar duplicados
+    Comandos/                   sialu:circuit-mail:check, notify, retry, status
 ```
 
 Los módulos `Compartido`, `Catalogos/Ubicaciones`, `Catalogos/Referencias`, `Catalogos/Activos`,
@@ -65,7 +69,7 @@ así que no se crearon archivos vacíos.
 - **Namespace = ruta** (PSR-4): `app/Modulos/Catalogos/Circuitos/CircuitosController.php` declara
   `App\Modulos\Catalogos\Circuitos\CircuitosController`.
 - **Nombres en español**, con el sufijo de Laravel cuando aplica: `…Controller`, `…Service`, `…Repository`,
-  `…Request`, `…Command`. Los nombres propios se conservan (Orion, Palo Alto, LDAP, IMAP, MIME).
+  `…Request`, `…Command`. Los nombres propios se conservan (Orion, Palo Alto, LDAP, IMAP).
 - **Comandos**: cada módulo guarda los suyos en su carpeta `Comandos/`. Laravel solo descubre por sí mismo
   `app/Console/Commands`, así que **cada carpeta `Comandos/` debe estar listada en `withCommands()` de
   `bootstrap/app.php`**. Un comando en una carpeta no listada no aparece en `php artisan list` ni lo ejecuta el
@@ -73,17 +77,13 @@ así que no se crearon archivos vacíos.
 - Las clases auxiliares de un módulo (por ejemplo `Modelos/`, `Middleware/`, `Imap/`) van en subcarpetas.
   Si algo lo usan varios módulos, va en `Compartido/`.
 
-## Qué no cambió (contratos externos)
+## Contratos conservados
 
 - Rutas HTTP (URI, métodos, nombres y middleware) y respuestas JSON.
-- Nombres, argumentos y opciones de los comandos `sialu:*`, y las tareas del programador (`routes/console.php`).
-- Variables de entorno y archivos de `config/`.
-- Tablas, columnas y procedimientos SQL, migraciones y scripts de `scripts/` (solo se actualizaron las clases
-  que citan).
 - Alias de middleware (`sialu.auth`, `sialu.role`, `sialu.permission`, `sialu.read`) y enlaces del contenedor.
 
 Las sesiones guardan solo arreglos, no objetos serializados, así que renombrar clases no invalida las sesiones
-abiertas. Lo único observable que cambia es el nombre de clase en algunos mensajes técnicos: el campo
+abiertas. La reorganización de carpetas cambió nombres de clase en algunos mensajes técnicos: el campo
 `exception` de las bitácoras y el `Tipo: …` que imprimen algunos comandos al fallar (por ejemplo
 `ExcepcionImap` en lugar de `ImapException`).
 
@@ -197,12 +197,9 @@ conserva su historia. Los de `CorreosCircuitos` aún no estaban en Git y se movi
 |---|---|
 | `app/Integrations/Orion/OrionClient.php` | `app/Modulos/Integraciones/Orion/ClienteOrion.php` |
 | `app/Integrations/Orion/OrionPortUnavailable.php` | `app/Modulos/Integraciones/Orion/PuertoOrionNoDisponible.php` *(misma clase secundaria en el archivo de `ClienteOrion`)* |
-| `app/Integrations/Orion/OrionAlertParser.php` | `app/Modulos/Integraciones/Orion/AnalizadorAlertasOrion.php` |
-| `app/Integrations/Orion/OrionAlertSource.php` | `app/Modulos/Integraciones/Orion/FuenteAlertasOrion.php` |
 | `app/Integrations/Orion/OrionEventSource.php` | `app/Modulos/Integraciones/Orion/FuenteEventosOrion.php` |
 | `app/Integrations/Orion/OrionNodeStatusParser.php` | `app/Modulos/Integraciones/Orion/AnalizadorEstadoNodosOrion.php` |
 | `app/Integrations/Orion/OrionParser.php` | `app/Modulos/Integraciones/Orion/AnalizadorEventosOrion.php` |
-| `app/Repositories/SqlServerOrionAlertRepository.php` | `app/Modulos/Integraciones/Orion/AlertasOrionRepository.php` |
 | `app/Repositories/SqlServerOrionAvailabilityRepository.php` | `app/Modulos/Integraciones/Orion/DisponibilidadOrionRepository.php` |
 | `app/Repositories/SqlServerOrionStatusRepository.php` | `app/Modulos/Integraciones/Orion/EstadoNodosOrionRepository.php` |
 | `app/Services/Catalogos/OrionAssetMetadata.php` | `app/Modulos/Integraciones/Orion/MetadatosActivosOrion.php` |
@@ -211,7 +208,6 @@ conserva su historia. Los de `CorreosCircuitos` aún no estaban en Git y se movi
 | `app/Console/Commands/ImportOrionAssetMetadata.php` | `app/Modulos/Integraciones/Orion/Comandos/ImportarMetadatosActivosOrionCommand.php` |
 | `app/Console/Commands/ImportOrionLocations.php` | `app/Modulos/Integraciones/Orion/Comandos/ImportarUbicacionesOrionCommand.php` |
 | `app/Console/Commands/ReplayOrionCommand.php` | `app/Modulos/Integraciones/Orion/Comandos/ReprocesarLoteOrionCommand.php` |
-| `app/Console/Commands/SyncOrionAlertsCommand.php` | `app/Modulos/Integraciones/Orion/Comandos/SincronizarAlertasOrionCommand.php` |
 | `app/Console/Commands/SyncOrionStatusCommand.php` | `app/Modulos/Integraciones/Orion/Comandos/SincronizarEstadoNodosOrionCommand.php` |
 
 ### Integraciones/PaloAlto
@@ -271,13 +267,14 @@ conserva su historia. Los de `CorreosCircuitos` aún no estaban en Git y se movi
 
 ### CorreosCircuitos
 
+Solo se registran los avisos salientes. La migración 049 retira las tablas y el procesamiento de correo entrante;
+después de instalar la migración 047, aplique también la 048 y la 049.
+
 | Antes | Ahora |
 |---|---|
 | `app/Services/CircuitMail/CircuitMailConfig.php` | `app/Modulos/CorreosCircuitos/ConfiguracionCorreos.php` |
 | `app/Services/CircuitMail/CircuitMailHtmlRenderer.php` | `app/Modulos/CorreosCircuitos/RenderizadorHtmlAvisos.php` |
-| `app/Services/CircuitMail/InboxProcessor.php` | `app/Modulos/CorreosCircuitos/ProcesadorBuzon.php` |
 | `app/Services/CircuitMail/IncidentDetector.php` | `app/Modulos/CorreosCircuitos/DetectorIncidentes.php` |
-| `app/Services/CircuitMail/MessageAssociator.php` | `app/Modulos/CorreosCircuitos/AsociadorMensajes.php` |
 | `app/Services/CircuitMail/MessageComposer.php` | `app/Modulos/CorreosCircuitos/CompositorMensajes.php` |
 | `app/Services/CircuitMail/OutboundMailer.php` | `app/Modulos/CorreosCircuitos/EnvioAvisos.php` |
 | `app/Services/CircuitMail/Redactor.php` | `app/Modulos/CorreosCircuitos/OcultadorCredenciales.php` |
@@ -287,9 +284,7 @@ conserva su historia. Los de `CorreosCircuitos` aún no estaban en Git y se movi
 | `app/Services/CircuitMail/Imap/ImapException.php` | `app/Modulos/CorreosCircuitos/Imap/ExcepcionImap.php` |
 | `app/Services/CircuitMail/Imap/ImapStream.php` | `app/Modulos/CorreosCircuitos/Imap/CanalImap.php` |
 | `app/Services/CircuitMail/Imap/SocketImapStream.php` | `app/Modulos/CorreosCircuitos/Imap/CanalImapSocket.php` |
-| `app/Services/CircuitMail/Mime/MimeMessageParser.php` | `app/Modulos/CorreosCircuitos/Mime/AnalizadorMensajeMime.php` |
 | `app/Console/Commands/CircuitMail/CircuitMailCheckCommand.php` | `app/Modulos/CorreosCircuitos/Comandos/VerificarCorreosCircuitosCommand.php` |
-| `app/Console/Commands/CircuitMail/CircuitMailInboxCommand.php` | `app/Modulos/CorreosCircuitos/Comandos/BuzonCorreosCircuitosCommand.php` |
 | `app/Console/Commands/CircuitMail/CircuitMailNotifyCommand.php` | `app/Modulos/CorreosCircuitos/Comandos/NotificarCorreosCircuitosCommand.php` |
 | `app/Console/Commands/CircuitMail/CircuitMailRetryCommand.php` | `app/Modulos/CorreosCircuitos/Comandos/ReintentarCorreoCircuitoCommand.php` |
 | `app/Console/Commands/CircuitMail/CircuitMailStatusCommand.php` | `app/Modulos/CorreosCircuitos/Comandos/EstadoCorreosCircuitosCommand.php` |

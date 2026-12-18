@@ -16,17 +16,26 @@
             </tr>
           </table>
           <div style="border-top:1px solid #d9dde1;margin:28px 0 30px;"></div>
-          <p style="margin:0 0 10px;font-size:15px;color:#59636d;">Aviso automático de monitoreo</p>
-          <h1 style="margin:0 0 18px;font-size:27px;line-height:1.25;font-weight:600;color:#202124;">Caída de circuito Bestel</h1>
-          <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">Se detectó una interrupción en el {{ $nodeLabel }} que se detalla a continuación.</p>
+          <p style="margin:0 0 10px;font-size:15px;color:#59636d;">Aviso automático de monitoreo SIALU</p>
+          <h1 style="margin:0 0 18px;font-size:27px;line-height:1.25;font-weight:600;color:#202124;">Caída de circuito {{ $provider }}</h1>
+          <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">Se detectó una interrupción en {{ count($circuits) === 1 ? 'el circuito que se detalla' : 'los circuitos que se detallan' }} a continuación.</p>
           @foreach ($circuits as $circuit)
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #e3e6e9;border-radius:8px;border-collapse:separate;background:#fafbfc;">
             <tr><td colspan="2" style="padding:18px 20px 12px;font-size:14px;font-weight:bold;color:#a02a32;">Nodo caído</td></tr>
             <tr><td style="padding:7px 20px;width:38%;font-size:14px;color:#64707b;">CID</td><td style="padding:7px 20px;font-size:14px;font-weight:bold;">{{ $circuit['cid'] }}</td></tr>
             <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Enlace</td><td style="padding:7px 20px;font-size:14px;">{{ $circuit['enlace'] }}</td></tr>
             <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Switch</td><td style="padding:7px 20px;font-size:14px;">{{ $circuit['switch'] }}</td></tr>
-            <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Nodo Orion</td><td style="padding:7px 20px;font-size:14px;">{{ $nodeId }}</td></tr>
-            <tr><td style="padding:7px 20px 18px;font-size:14px;color:#64707b;">Inicio de la caída</td><td style="padding:7px 20px 18px;font-size:14px;">{{ $downAt }}</td></tr>
+            @if (!empty($circuit['nombre_responsable']))
+            <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Nombre de responsable</td><td style="padding:7px 20px;font-size:14px;">{{ $circuit['nombre_responsable'] }}</td></tr>
+            @endif
+            @if (!empty($circuit['direccion']))
+            <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Dirección</td><td style="padding:7px 20px;font-size:14px;">{{ $circuit['direccion'] }}</td></tr>
+            @endif
+            @if ($circuit['capacidad'] !== null)
+            <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Capacidad</td><td style="padding:7px 20px;font-size:14px;">{{ $circuit['capacidad'] }} Mbps</td></tr>
+            @endif
+            <tr><td style="padding:7px 20px;font-size:14px;color:#64707b;">Proveedor</td><td style="padding:7px 20px;font-size:14px;">{{ $provider }}</td></tr>
+            <tr><td style="padding:7px 20px 18px;font-size:14px;color:#64707b;">Hora de caída</td><td style="padding:7px 20px 18px;font-size:14px;">{{ $downAt }}</td></tr>
           </table>
           @endforeach
           @if (count($contacts) > 0)
@@ -44,9 +53,7 @@
           @endforeach
           @endif
           <div style="border-top:1px solid #d9dde1;margin:36px 0 26px;"></div>
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-            <tr><td valign="middle" style="font-size:13px;line-height:1.5;color:#69717a;">© Universidad Autónoma de Chihuahua<br>CERT UACH</td><td align="right" valign="middle"><img src="cid:uach-logo" width="55" alt="UACH" style="display:inline-block;width:55px;height:auto;vertical-align:middle;border:0;"><img src="cid:cert-logo" width="39" alt="CERT UACH" style="display:inline-block;width:39px;height:auto;vertical-align:middle;margin-left:14px;border:0;"></td></tr>
-          </table>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#69717a;">© Universidad Autónoma de Chihuahua<br>CERT UACH</p>
         </td></tr>
       </table>
     </td></tr>

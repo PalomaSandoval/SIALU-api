@@ -5,8 +5,8 @@ namespace App\Modulos\CorreosCircuitos\Imap;
 use App\Modulos\CorreosCircuitos\OcultadorCredenciales;
 
 /**
- * Cliente IMAP4rev1 mínimo (RFC 3501) para leer sin modificar: EXAMINE (solo lectura) y BODY.PEEK, así que no
- * cambia marcas \Seen ni mueve mensajes. Usa las extensiones de Gmail (X-GM-MSGID, X-GM-THRID, X-GM-RAW) cuando
+ * Cliente IMAP4rev1 para localizar avisos propios por Message-ID; EXAMINE no modifica mensajes.
+ * Usa las extensiones de Gmail (X-GM-MSGID, X-GM-THRID, X-GM-RAW) cuando
  * el servidor anuncia X-GM-EXT-1, y SPECIAL-USE (RFC 6154) para hallar "Todos" / "Enviados" sin depender del idioma.
  */
 final class ClienteImap
@@ -163,9 +163,14 @@ final class ClienteImap
             throw new ExcepcionImap('Message-ID no apto para búsqueda.');
         }
 
-        return $this->has('X-GM-EXT-1')
-            ? $this->uidSearch('X-GM-RAW "rfc822msgid:'.$messageId.'"')
-            : $this->uidSearch('HEADER Message-ID "<'.$messageId.'>"');
+        if ($this->has('X-GM-EXT-1')) {
+            $uids = $this->uidSearch('X-GM-RAW "rfc822msgid:'.$messageId.'"');
+            if ($uids !== []) {
+                return $uids;
+            }
+        }
+
+        return $this->uidSearch('HEADER Message-ID "<'.$messageId.'>"');
     }
 
     /** @return array{uid:int,size:int,internaldate:?string,gm_msgid:?string,gm_thrid:?string}|null */
@@ -186,29 +191,6 @@ final class ClienteImap
                 'gm_msgid' => preg_match('/\bX-GM-MSGID (\d+)/i', $line, $m) ? $m[1] : null,
                 'gm_thrid' => preg_match('/\bX-GM-THRID (\d+)/i', $line, $m) ? $m[1] : null,
             ];
-        }
-
-        return null;
-    }
-
-    /** Contenido de BODY.PEEK[$section] ('' = mensaje completo, 'HEADER' = encabezados), o null si no existe. */
-    public function fetchBody(int $uid, string $section = ''): ?string
-    {
-        if (! preg_match('/^[A-Z0-9.]*$/i', $section)) {
-            throw new ExcepcionImap('Sección IMAP inválida.');
-        }
-        $r = $this->command("UID FETCH {$uid} (UID BODY.PEEK[{$section}])", 'FETCH');
-        foreach ($r['untagged'] as $item) {
-            $line = $item['line'];
-            if (! preg_match('/^\* \d+ FETCH \(/i', $line) || ! preg_match('/\bUID (\d+)/i', $line, $u) || (int) $u[1] !== $uid) {
-                continue;
-            }
-            if (preg_match('/BODY\[[^\]]*\](?:<\d+>)? \x00LIT(\d+)\x00/i', $line, $m)) {
-                return $item['literals'][(int) $m[1]];
-            }
-            if (preg_match('/BODY\[[^\]]*\](?:<\d+>)? "((?:[^"\\\\]|\\\\.)*)"/i', $line, $m)) {
-                return stripcslashes($m[1]);
-            }
         }
 
         return null;

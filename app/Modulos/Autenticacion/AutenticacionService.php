@@ -334,9 +334,65 @@ final class AutenticacionService
      */
     public function validateSession(): bool
     {
-        if (!$this->session->authenticated()) {
+        if (! $this->session->authenticated()) {
             return false;
         }
+
+        $now = time();
+        $startedAt = $this->session->startedAt();
+        $lastActivityAt = $this->session->lastActivityAt();
+        $sessionId = $this->session->sessionRecordId();
+        $userId = $this->session->userValue('IdUsuario');
+        $uid = $this->session->userValue('uid');
+        $idleLimit = (int) config('session.lifetime', 120) * 60;
+        $absoluteLimit = (int) config('sialu.session_absolute_lifetime', 480) * 60;
+
+        if ($startedAt === null || $lastActivityAt === null || $startedAt > $now
+            || $lastActivityAt < $startedAt || $lastActivityAt > $now
+            || $sessionId === null || ! is_int($userId) || $userId < 1
+            || ! is_string($uid) || $uid === '' || $idleLimit <= 0 || $absoluteLimit <= 0) {
+            $this->session->destroy();
+            return false;
+        }
+
+        if ($now - $lastActivityAt >= $idleLimit || $now - $startedAt >= $absoluteLimit) {
+            try {
+                $this->sesiones->expire($sessionId);
+            } catch (Throwable $exception) {
+                $this->logger->database('No fue posible expirar la sesión en SQL Server.', [
+                    'IdSesion' => $sessionId,
+                    'exception' => get_class($exception),
+                ], 'error');
+            }
+            $this->session->destroy();
+            return false;
+        }
+
+        try {
+            $databaseSession = $this->sesiones->find($sessionId);
+            if ($databaseSession === null || ! $databaseSession->activa()
+                || $databaseSession->idUsuario() !== $userId) {
+                $this->session->destroy();
+                return false;
+            }
+
+            $user = $this->usuarios->findByUid($uid);
+            if ($user === null || $user->idUsuario() !== $userId
+                || ! $user->vigente() || $user->bloqueado()
+                || ! $user->tipoUsuarioVigente()) {
+                $this->session->destroy();
+                return false;
+            }
+        } catch (Throwable $exception) {
+            $this->logger->security('Error al revalidar sesión y usuario.', [
+                'IdSesion' => $sessionId,
+                'exception' => get_class($exception),
+            ], 'error');
+            $this->session->destroy();
+            return false;
+        }
+
+        $this->session->refreshAuthorization($user);
         $this->session->touch();
         return true;
     }

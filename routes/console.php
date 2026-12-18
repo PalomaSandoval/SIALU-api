@@ -104,19 +104,12 @@ Schedule::command('sialu:orion-monthly-capture --ensure-current')
 
 // Correos de caída y recuperación de circuitos (App\Modulos\CorreosCircuitos). Es un proceso aparte que solo LEE lo que
 // la ingesta de Orion dejó en movdDisponibilidad: si falla o el correo no responde, la ingesta no se entera.
-// notify cada minuto (detecta intervalos abiertos/cerrados y envía); inbox cada 5 minutos (IMAP, solo lectura).
-// Además de CIRCUIT_MAIL_SCHEDULE_ENABLED, cada comando respeta CIRCUIT_MAIL_ENABLED, _SEND_ENABLED e _INBOX_ENABLED.
+// notify cada minuto (detecta intervalos abiertos/cerrados y envía). No se leen respuestas entrantes.
+// Además de CIRCUIT_MAIL_SCHEDULE_ENABLED, el comando respeta CIRCUIT_MAIL_ENABLED y _SEND_ENABLED.
 Schedule::command('sialu:circuit-mail:notify')
     ->name('sialu-circuit-mail-notify')
     ->description('Circuitos: avisos de caída y recuperación')
     ->everyMinute()
     ->withoutOverlapping(15)
     ->when(fn () => (bool) config('sialu.schedule.circuit_mail.enabled'))
-    ->appendOutputTo(storage_path('logs/circuit-mail-schedule.log'));
-Schedule::command('sialu:circuit-mail:inbox')
-    ->name('sialu-circuit-mail-inbox')
-    ->description('Circuitos: respuestas recibidas por IMAP')
-    ->everyFiveMinutes()
-    ->withoutOverlapping(15)
-    ->when(fn () => (bool) config('sialu.schedule.circuit_mail.enabled') && (bool) config('sialu.circuit_mail.inbox_enabled'))
     ->appendOutputTo(storage_path('logs/circuit-mail-schedule.log'));
