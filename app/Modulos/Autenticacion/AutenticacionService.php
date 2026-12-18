@@ -139,7 +139,7 @@ final class AutenticacionService
 
         /*
          * ---------------------------------------------------------
-         * 2. VALIDACIÓN CONTRA SGUU
+         * 2. VALIDACIÓN DE USUARIO EN SIALU
          * ---------------------------------------------------------
          */
 
@@ -437,44 +437,14 @@ final class AutenticacionService
                 $exception
             );
 
+        } catch (RechazoLdap $exception) {
+            throw match ($exception->motivo) {
+                RechazoLdap::BLOQUEADA => AutenticacionException::ldapLocked($exception),
+                RechazoLdap::GRUPO => AutenticacionException::unauthorizedGroup($exception),
+                default => AutenticacionException::invalidCredentials($exception),
+            };
+
         } catch (RuntimeException $exception) {
-
-            $message = strtolower(
-                $exception->getMessage()
-            );
-
-            if (
-                strpos(
-                    $message,
-                    'usuario o contraseña incorrectos'
-                ) !== false
-            ) {
-                throw AutenticacionException::invalidCredentials(
-                    $exception
-                );
-            }
-
-            if (
-                strpos(
-                    $message,
-                    'bloqueada'
-                ) !== false
-            ) {
-                throw AutenticacionException::ldapLocked(
-                    $exception
-                );
-            }
-
-            if (
-                strpos(
-                    $message,
-                    'grupo autorizado'
-                ) !== false
-            ) {
-                throw AutenticacionException::unauthorizedGroup(
-                    $exception
-                );
-            }
 
             $this->logger->ldap(
                 'Fallo de infraestructura durante login.',
@@ -505,7 +475,7 @@ final class AutenticacionService
 
             if ($user === null) {
                 $this->logger->security(
-                    'Usuario LDAP no registrado en SGUU.',
+                    'Usuario LDAP no registrado en SIALU.',
                     [
                         'uid' => $uid,
                         'ip' => $this->request->ip(),
@@ -538,7 +508,7 @@ final class AutenticacionService
     }
 
     /**
-     * Valida las reglas de autorización de SGUU.
+     * Valida las reglas de autorización de SIALU.
      */
     private function validateApplicationUser(
         UsuarioAplicacion $user,
@@ -546,7 +516,7 @@ final class AutenticacionService
     ): void {
         if (! $user->vigente()) {
             $this->logger->security(
-                'Usuario SGUU no vigente.',
+                'Usuario SIALU no vigente.',
                 [
                     'uid' => $uid,
                     'IdUsuario' => $user->idUsuario(),
@@ -558,7 +528,7 @@ final class AutenticacionService
 
         if ($user->bloqueado()) {
             $this->logger->security(
-                'Usuario SGUU bloqueado.',
+                'Usuario SIALU bloqueado.',
                 [
                     'uid' => $uid,
                     'IdUsuario' => $user->idUsuario(),
@@ -570,7 +540,7 @@ final class AutenticacionService
 
         if (! $user->tipoUsuarioVigente()) {
             $this->logger->security(
-                'Tipo de usuario SGUU no vigente.',
+                'Tipo de usuario SIALU no vigente.',
                 [
                     'uid' => $uid,
                     'IdUsuario' => $user->idUsuario(),
@@ -584,7 +554,7 @@ final class AutenticacionService
     }
 
     /**
-     * Combina atributos LDAP con autorización SGUU.
+     * Combina atributos LDAP con autorización SIALU.
      *
      * @param  array<string, mixed>  $ldapUser
      */

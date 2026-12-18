@@ -3,8 +3,11 @@
 namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Autenticacion\GestorSesion;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
 use Throwable;
 
@@ -47,8 +50,17 @@ class ReporteMensualController extends Controller
      * report changed meanwhile the export is refused (409) so the PDF never differs from what the user saw. It is
      * required for an area, group or node, which are validated against that same calculation (AlcanceReporteMensual).
      */
-    public function pdf(Request $request, string $month)
+    public function pdf(Request $request, string $month, GestorSesion $session)
     {
+        $userId = $session->userValue('IdUsuario');
+        $limitKey = 'sialu-monthly-pdf:'.(string) $userId;
+        $maxDownloads = (int) config('security.monthly_pdf.max_downloads', 6);
+        $windowSeconds = (int) config('security.monthly_pdf.window_seconds', 300);
+        if (RateLimiter::tooManyAttempts($limitKey, $maxDownloads)) {
+            return response()->json(['message' => 'Demasiadas descargas de PDF. Intente nuevamente más tarde.'], 429)
+                ->header('Retry-After', (string) RateLimiter::availableIn($limitKey));
+        }
+
         try {
             $report = $this->service()->report($month);
             $expected = $request->query('calculo', $request->query('captura'));
@@ -87,12 +99,20 @@ class ReporteMensualController extends Controller
             || ($table === 'areas' && $scope->type !== 'general') || ($table === 'grupos' && $scope->type !== 'area')) {
             return $this->invalid(new InvalidArgumentException('La tabla solicitada no corresponde a la vista del reporte.'), 'tabla');
         }
+        $lock = Cache::lock('sialu-monthly-pdf-conversion', 240);
+        if (! $lock->get()) {
+            return response()->json(['message' => 'Ya se está generando un PDF. Intente nuevamente en un momento.'], 409);
+        }
+
         try {
+            RateLimiter::hit($limitKey, $windowSeconds);
             $pdf = PdfReporteMensual::render($report, $scope, $charts, $table);
         } catch (Throwable $e) {
             Log::warning('No fue posible generar el PDF de disponibilidad mensual.', ['exception' => $e]);
 
             return response()->json(['message' => 'No fue posible generar el PDF.'], 500);
+        } finally {
+            $lock->release();
         }
 
         return response($pdf, 200, [

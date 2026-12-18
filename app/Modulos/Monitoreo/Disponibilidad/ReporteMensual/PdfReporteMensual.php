@@ -5,6 +5,7 @@ namespace App\Modulos\Monitoreo\Disponibilidad\ReporteMensual;
 use Carbon\CarbonImmutable;
 use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\Element\Text;
+use PhpOffice\PhpWord\Settings;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -46,6 +47,8 @@ class PdfReporteMensual
         if (! mkdir($directory, 0700)) {
             throw new RuntimeException('No se pudo crear el directorio temporal del reporte.');
         }
+        $previousEscaping = Settings::isOutputEscapingEnabled();
+        Settings::setOutputEscapingEnabled(true);
         try {
             $template = new PlantillaReporteMensual($templatePath);
             if ($tableMode === 'areas') {
@@ -107,6 +110,7 @@ class PdfReporteMensual
 
             return $pdf;
         } finally {
+            Settings::setOutputEscapingEnabled($previousEscaping);
             self::removeTemporaryDirectory($directory);
         }
     }

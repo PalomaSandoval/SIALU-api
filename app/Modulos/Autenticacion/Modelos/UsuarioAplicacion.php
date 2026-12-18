@@ -7,7 +7,7 @@ namespace App\Modulos\Autenticacion\Modelos;
 use InvalidArgumentException;
 
 /**
- * Datos del usuario y su autorización devueltos por SGUU.
+ * Datos del usuario y su autorización guardados en SIALU.
  */
 final class UsuarioAplicacion
 {

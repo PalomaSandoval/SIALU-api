@@ -13,7 +13,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Acceso a usuarios de la aplicación SGUU.
+ * Acceso a usuarios de SIALU.
  *
  * Las consultas de usuario usan procedimientos almacenados; el último acceso
  * se actualiza directamente después de autenticar la sesión.
@@ -68,7 +68,7 @@ final class UsuarioRepository
 
             if ($row === null) {
                 $this->logger->database(
-                    'El usuario LDAP no está registrado en SGUU.',
+                    'El usuario LDAP no está registrado en SIALU.',
                     [
                         'uid' => $uid,
                         'procedure' => $procedure,
@@ -83,7 +83,7 @@ final class UsuarioRepository
             $user = $this->mapUser($row);
 
             $this->logger->database(
-                'Usuario de SGUU localizado correctamente.',
+                'Usuario de SIALU localizado correctamente.',
                 [
                     'uid' => $user->uid(),
                     'IdUsuario' => $user->idUsuario(),
@@ -101,7 +101,7 @@ final class UsuarioRepository
             throw $exception;
         } catch (Throwable $exception) {
             $this->logger->database(
-                'Error al consultar el usuario de SGUU.',
+                'Error al consultar el usuario de SIALU.',
                 [
                     'uid' => $uid,
                     'procedure' => $procedure,

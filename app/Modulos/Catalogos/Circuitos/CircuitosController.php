@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use PDOException;
@@ -114,7 +115,10 @@ class CircuitosController extends Controller
                 'Accion' => 3, 'IdCircuito' => $id, 'IdProveedor' => $data['proveedor_id'],
                 'Switch' => $switchName, 'Enlace' => $data['enlace'],
                 'CapacidadMbps' => $data['capacidad_mbps'], 'CID' => $data['cid'],
-                'NombreResponsable' => $data['nombre_responsable'] ?? null, 'Direccion' => $data['direccion'] ?? null,
+                'NombreResponsable' => array_key_exists('nombre_responsable', $data)
+                    ? $data['nombre_responsable'] : $circuit['nombre_responsable'],
+                'Direccion' => array_key_exists('direccion', $data)
+                    ? $data['direccion'] : $circuit['direccion'],
             ], "El circuito {$circuit['cid']} cambió mientras lo editabas. Recarga la lista.");
             $link = $this->database->callProcedureOne('dbo.sp_AsignarNodoCircuitoOrion',
                 ['IdCircuito' => $id, 'IdFuente' => $source, 'NodeID' => $data['node_id']]);
@@ -428,7 +432,8 @@ class CircuitosController extends Controller
         try {
             return IdentidadFuente::id('orion');
         } catch (RuntimeException $e) {
-            abort(503, $e->getMessage());
+            Log::error('No fue posible resolver la fuente Orion para circuitos.', ['exception' => $e]);
+            abort(503, 'No fue posible consultar los circuitos. Intenta de nuevo más tarde.');
         }
     }
 
@@ -508,7 +513,7 @@ class CircuitosController extends Controller
 
     private function trimmed(array $data): array
     {
-        return array_map(fn ($value) => is_string($value) ? trim($value) : (int) $value, $data);
+        return array_map(fn ($value) => is_string($value) ? trim($value) : ($value === null ? null : (int) $value), $data);
     }
 
     /**

@@ -56,10 +56,9 @@ final class LdapService implements DirectorioLdap
      *
      * 1. Valida el formato del uid.
      * 2. Busca el usuario mediante la cuenta de consultas.
-     * 3. Verifica que la cuenta no esté bloqueada.
-     * 4. Realiza bind con el DN del usuario y su contraseña.
-     * 5. Verifica la pertenencia al grupo Soporte.
-     * 6. Devuelve los atributos LDAP.
+     * 3. Realiza bind con el DN del usuario y su contraseña.
+     * 4. Verifica la pertenencia al grupo Soporte.
+     * 5. Devuelve los atributos LDAP.
      *
      * @return array<string, mixed>
      */
@@ -91,23 +90,7 @@ final class LdapService implements DirectorioLdap
                     ]
                 );
 
-                throw new RuntimeException(
-                    'Usuario o contraseña incorrectos.'
-                );
-            }
-
-            if ($this->isAccountLocked($user)) {
-                $this->logger->security(
-                    'Intento de autenticación con cuenta LDAP bloqueada.',
-                    [
-                        'uid' => $uid,
-                        'dn' => $user['dn'] ?? null,
-                    ]
-                );
-
-                throw new RuntimeException(
-                    'La cuenta del usuario se encuentra bloqueada.'
-                );
+                throw new RechazoLdap(RechazoLdap::CREDENCIALES);
             }
 
             $userDn = (string) ($user['dn'] ?? '');
@@ -126,6 +109,15 @@ final class LdapService implements DirectorioLdap
             $userConnection = $this->createConnection();
 
             if (! $this->bind($userConnection, $userDn, $password)) {
+                if ($this->isAccountLocked($user)) {
+                    $this->logger->security(
+                        'Intento de autenticación con cuenta LDAP bloqueada.',
+                        ['uid' => $uid, 'dn' => $userDn]
+                    );
+
+                    throw new RechazoLdap(RechazoLdap::BLOQUEADA);
+                }
+
                 $this->logger->security(
                     'Credenciales LDAP inválidas.',
                     [
@@ -134,9 +126,7 @@ final class LdapService implements DirectorioLdap
                     ]
                 );
 
-                throw new RuntimeException(
-                    'Usuario o contraseña incorrectos.'
-                );
+                throw new RechazoLdap(RechazoLdap::CREDENCIALES);
             }
 
             if (
@@ -155,9 +145,7 @@ final class LdapService implements DirectorioLdap
                     ]
                 );
 
-                throw new RuntimeException(
-                    'El usuario no pertenece al grupo autorizado.'
-                );
+                throw new RechazoLdap(RechazoLdap::GRUPO);
             }
 
             $this->logger->ldap(

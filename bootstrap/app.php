@@ -46,16 +46,14 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 $status = match ($exception->reason()) {
                     AutenticacionException::SERVICE_UNAVAILABLE => 503,
-                    AutenticacionException::INVALID_CREDENTIALS => 401,
-                    default => 403,
+                    default => 401,
                 };
 
-                return response()->json(['message' => $exception->userMessage()], $status);
-            }
-        });
-        $exceptions->render(function (InvalidArgumentException $exception, Request $request) {
-            if ($request->is('api/*')) {
-                return response()->json(['message' => $exception->getMessage()], 422);
+                $message = $status === 401
+                    ? 'Usuario o contraseña incorrectos.'
+                    : $exception->userMessage();
+
+                return response()->json(['message' => $message], $status);
             }
         });
         $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {

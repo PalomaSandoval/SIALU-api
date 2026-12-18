@@ -14,7 +14,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Repositorio de sesiones de SGUU.
+ * Repositorio de sesiones de SIALU.
  *
  * Toda interacción con SQL Server se realiza exclusivamente
  * mediante procedimientos almacenados.

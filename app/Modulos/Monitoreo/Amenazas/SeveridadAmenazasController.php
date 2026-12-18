@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Palo Alto THREAT detections by severity for the dashboard period. Orion events are never counted.
@@ -151,6 +152,9 @@ class SeveridadAmenazasController extends Controller
         if ($period === 'custom') {
             $from = CarbonImmutable::createFromFormat('!Y-m-d', $data['desde'], 'UTC');
             $to = CarbonImmutable::createFromFormat('!Y-m-d', $data['hasta'], 'UTC');
+            if ($from->diffInDays($to) > 365) {
+                throw ValidationException::withMessages(['hasta' => 'El rango máximo es de 366 días.']);
+            }
         } else {
             $to = $period === 'yesterday' ? $today->subDay() : $today;
             $from = $to->subDays(self::DAYS[$period]);
